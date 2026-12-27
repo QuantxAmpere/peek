@@ -138,7 +138,12 @@ void HyprlandCompositor::focus(const QByteArray& address) {
 // One connection per request; Hyprland closes it after the answer.
 void HyprlandCompositor::request(const QByteArray& command, std::function<void(const QByteArray&)> answered) {
   auto* socket = new QLocalSocket(this);
-  connect(socket, &QLocalSocket::connected, socket, [socket, command] { socket->write(command); });
+  connect(socket, &QLocalSocket::connected, socket, [socket, command] {
+    socket->write(command);
+    // Hyprland stands still until it has read the request. If that waited for the event loop, and this thread
+    // first waited for Hyprland, for example to create a window, the whole desktop would freeze for seconds.
+    socket->flush();
+  });
   connect(socket, &QLocalSocket::disconnected, socket, [socket, answered = std::move(answered)] {
     answered(socket->readAll());
     socket->deleteLater();

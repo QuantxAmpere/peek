@@ -1,9 +1,15 @@
 #include "shell/HyprlandCompositor.hpp"
 
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QTemporaryDir>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <cstring>
 
 #include "Wait.hpp"
 
@@ -126,4 +132,31 @@ TEST_CASE("After opening a file the focus goes where the setting says") {
     fixture.hyprland.tell("openwindow>>fff,1,other,title");
     CHECK(fixture.hyprland.focused() == QList{focusLua("aaa"), focusLua("aaa")});
   }
+}
+
+// While a connection is open without a request, Hyprland answers nobody, and the desktop stands still. So the
+// request has to be there without waiting for the event loop.
+TEST_CASE("A request is sent together with its connection") {
+  const QTemporaryDir folder;
+  QLocalServer events;
+  REQUIRE(events.listen(folder.filePath(u".socket2.sock"_s)));
+  const int server = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  sockaddr_un address{.sun_family = AF_UNIX, .sun_path = {}};
+  const QByteArray path = folder.filePath(u".socket.sock"_s).toUtf8();
+  REQUIRE(static_cast<std::size_t>(path.size()) < sizeof(address.sun_path));
+  std::memcpy(static_cast<char*>(address.sun_path), path.constData(), static_cast<std::size_t>(path.size()));
+  REQUIRE(::bind(server, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0);
+  REQUIRE(::listen(server, 8) == 0);
+
+  const HyprlandCompositor compositor(folder.path());
+  for (const char* expected : {"j/monitors", "j/activewindow"}) {
+    pollfd waiting{.fd = server, .events = POLLIN, .revents = 0};
+    REQUIRE(::poll(&waiting, 1, 1000) == 1);
+    const int connection = ::accept4(server, nullptr, nullptr, SOCK_CLOEXEC);
+    std::array<char, 64> text{};
+    CHECK(::recv(connection, text.data(), text.size(), MSG_DONTWAIT) > 0);
+    CHECK(QByteArray(text.data()) == expected);
+    ::close(connection);
+  }
+  ::close(server);
 }
