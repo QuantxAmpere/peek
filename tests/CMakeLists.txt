@@ -16,6 +16,7 @@ function(peek_test name)
   target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_definitions(${name} PRIVATE PEEK_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
   target_link_libraries(${name} PRIVATE peek_warnings Catch2::Catch2 Qt6::Gui ${arg_LIBRARIES})
+  peek_precompile(${name})
   catch_discover_tests(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=detect_leaks=0)
 endfunction()
 

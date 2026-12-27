@@ -18,7 +18,9 @@
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined",
+        "PEEK_PRECOMPILE": "ON",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "env;CCACHE_SLOPPINESS=pch_defines,time_macros;ccache",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer -fpch-validate-input-files-content -fpch-instantiate-templates -fsanitize=address,undefined",
         "CMAKE_C_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined"
       }
     },

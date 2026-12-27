@@ -35,7 +35,7 @@ NixOS or Nix with flakes:
 
 ```sh
 direnv allow     # once; or enter the shell by hand with `nix develop`
-cmake --preset dev && cmake --build --preset dev && ctest --preset dev
+cmake --preset dev && cmake --build --preset dev && tools/test --all
 tools/check      # format, size limits, build, tests, linters
 ```
 

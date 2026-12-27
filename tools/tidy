@@ -1,82 +1,63 @@
 #!/usr/bin/env python3
-"""Runs clang-tidy on every source file whose result is not known yet.
+"""Runs the rules of .clang-tidy on every C++ file that has changed since it last passed.
 
     tools/tidy
 
-A result counts for exactly one state of the file, of everything it includes from this project, of its compiler command and
-of .clang-tidy. Whatever changes one of them has the file checked again. build/dev must be up to date.
+clangd does it, because it only looks at the file itself. clang-tidy also searches the headers of Qt with every rule, which takes
+five times as long. Only the rules of clang-analyzer are missing; the sanitizers and the compiler's warnings remain.
+Headers are checked like any other file. build/dev must be configured.
 """
 import concurrent.futures
 import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build/dev"
 KNOWN = BUILD / "tidy"
-
-
-def digest(path: pathlib.Path, seen: dict = {}) -> bytes:
-    if path not in seen:
-        seen[path] = hashlib.sha256(path.read_bytes()).digest() if path.exists() else b""
-    return seen[path]
-
-
-def includes() -> dict:
-    """What each object file was made from, as the compiler told ninja."""
-    listing = subprocess.run(["ninja", "-C", BUILD, "-t", "deps"], capture_output=True, text=True, check=True).stdout
-    result, current = {}, []
-    for line in listing.splitlines():
-        if line.startswith("    "):
-            current.append(line.strip())
-        elif ": #deps" in line:
-            current = result.setdefault(line.split(": #deps")[0], [])
-    return result
-
-
-def key(entry: dict, deps: dict, configs: list) -> str:
-    total = hashlib.sha256(entry["command"].encode())
-    for config in configs:
-        total.update(digest(config))
-    sources = deps.get(os.path.relpath(entry["output"], BUILD))
-    if sources is None:
-        total.update(os.urandom(16))  # never seen by ninja: always check
-    for source in sorted(sources or []):
-        path = (BUILD / source).resolve()
-        total.update(str(path).encode())
-        # What comes from the Nix store never changes under the same name.
-        if not str(path).startswith("/nix/store/"):
-            total.update(digest(path))
-    return total.hexdigest()
+# The compiler of Nix adds options of its own, with which clangd cannot read what was compiled in advance.
+PRECOMPILED = re.compile(r" -Winvalid-pch| -Xclang -include-pch -Xclang \S+| -Xclang -include -Xclang \S+")
+# Also the rules that clangd finds too slow for an editor. Includes are only advice.
+CONFIG = """Diagnostics:
+  ClangTidy:
+    FastCheckFilter: None
+  UnusedIncludes: None
+  MissingIncludes: None
+"""
 
 
 def main() -> int:
-    KNOWN.mkdir(exist_ok=True)
-    tracked = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.cpp"], cwd=ROOT, capture_output=True, text=True,
-                             check=True).stdout.split()
-    files = {str(ROOT / name) for name in tracked}
-    entries = [each for each in json.loads((BUILD / "compile_commands.json").read_text()) if each["file"] in files]
-    configs = [ROOT / ".clang-tidy", ROOT / "tests/.clang-tidy"]
-    deps = includes()
-    todo = {}
-    for entry in entries:
-        stamp = KNOWN / key(entry, deps, configs)
-        if not stamp.exists():
-            todo.setdefault(entry["file"], []).append(stamp)
-    print(f"{len(todo)} of {len(files)} files to check")
+    (KNOWN / "clangd").mkdir(parents=True, exist_ok=True)
+    (KNOWN / "clangd/config.yaml").write_text(CONFIG)
+    listing = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "src", "plugin", "tests"], cwd=ROOT, capture_output=True,
+                             text=True, check=True).stdout.split()
+    files = [name for name in listing if name.endswith((".cpp", ".hpp")) and (ROOT / name).exists()]
+    commands = json.loads((BUILD / "compile_commands.json").read_text())
+    for each in commands:
+        each["command"] = PRECOMPILED.sub("", each["command"])
+    (KNOWN / "compile_commands.json").write_text(json.dumps(commands))
 
-    def check(file: str) -> bool:
-        run = subprocess.run(["clang-tidy", "-quiet", "-p", BUILD, file], capture_output=True, text=True)
+    rules = b"".join((ROOT / name).read_bytes() for name in [".clang-tidy", "tests/.clang-tidy", "tools/tidy"])
+    todo = {}
+    for name in files:
+        stamp = KNOWN / hashlib.sha256(rules + name.encode() + (ROOT / name).read_bytes()).hexdigest()
+        if not stamp.exists():
+            todo[name] = stamp
+    print(f"{len(todo)} of {len(files)} files to check", flush=True)
+
+    def check(name: str) -> bool:
+        run = subprocess.run(["clangd", f"--check={name}", "--check-locations=false", "--enable-config", "--background-index=false",
+                              f"--compile-commands-dir={KNOWN}"], cwd=ROOT, capture_output=True, text=True,
+                             env=os.environ | {"XDG_CONFIG_HOME": str(KNOWN)})
         if run.returncode == 0:
-            for stamp in todo[file]:
-                stamp.touch()
+            todo[name].touch()
             return True
-        print(run.stdout, flush=True)
-        if "error:" not in run.stdout:
-            print(run.stderr, flush=True)
+        found = re.findall(r"^E\[[^]]*\] (.*)$", run.stderr, re.MULTILINE)
+        print("\n".join(f"{name}: {line}" for line in found) or f"{name}: {run.stderr[-2000:]}", flush=True)
         return False
 
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:

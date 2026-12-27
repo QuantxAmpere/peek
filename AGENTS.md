@@ -11,16 +11,19 @@ Everything runs in the dev shell: `direnv allow` once, or put `nix develop -c` i
 
 ```sh
 cmake --preset dev && cmake --build --preset dev   # debug build with address and undefined behavior sanitizers
-ctest --preset dev                                 # tests
+tools/test                                         # unit tests that are affected; name end-to-end tests to run them too
 tools/format                                       # format everything
 tools/check                                        # all of it: format, sizes, build, tests, clang-tidy, qmllint
 tools/check --fast                                 # format, sizes and scripts; the commit hook runs this
-tools/tidy                                         # clang-tidy for what has changed since it last passed
-tools/bench-all                                    # every benchmark against its budget, in two minutes
+tools/tidy                                         # the rules of .clang-tidy for what has changed since it last passed
+tools/bench-all                                    # every benchmark against its budget, in some minutes; tools/bench-<kind> for one
 tools/headless <command>                           # run something in an invisible session of its own
 cmake --preset release && cmake --build --preset release   # for every measurement
 ```
 
+- Keep the rounds short. While working: build, `tools/test`, and only the end-to-end test of what you change (`tools/test gcode`).
+  `tools/check` once, when it is done. Nothing that passed runs again until something that it depends on has changed.
+- Benchmarks: only those of what you changed. `nix build` only when files, dependencies or the package itself changed.
 - Look at your work: `tools/headless sh -c 'build/dev/bin/peek file.png & sleep 1; grim shot.png'`.
 - `wtype` needs pauses, because keys pressed right after a window opens or gets the focus are lost:
   `wtype -s 200 -k Down -s 100 -k space -s 200`. Put all keys of a sequence into one call.

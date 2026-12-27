@@ -23,7 +23,7 @@ step build
 cmake --build --preset dev
 
 step tests
-ctest --preset dev
+tools/test --all
 
 step clang-tidy
 # Warnings of the compiler are the build's job; the sanitizers only slow this down.

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Runs the tests whose result is not known yet.
+
+    tools/test                 the unit tests; one second if little has changed
+    tools/test gcode models    the unit tests and these end-to-end tests
+    tools/test --all           all of them; tools/check runs this
+    --again                    also those that passed already
+
+A test that passed is not run again until its program or one of the files that it uses is different. An end-to-end test names
+its viewers in a line "# viewers: gcode"; what changes in other viewers does not concern it. build/dev must be up to date. `ctest --preset dev` runs the same tests, one process for each, without remembering anything.
+"""
+import concurrent.futures
+import functools
+import hashlib
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BUILD = ROOT / "build/dev"
+KNOWN = BUILD / "passed"
+TIMEOUT = 90
+
+
+@functools.cache
+def digest(path: pathlib.Path) -> bytes:
+    return hashlib.sha256(path.read_bytes()).digest()
+
+
+def key(name: str, files: list) -> str:
+    total = hashlib.sha256(name.encode())
+    for file in sorted(files):
+        total.update(str(file.relative_to(ROOT)).encode() + digest(file))
+    return total.hexdigest()
+
+
+def everything(folder: str) -> list:
+    return [each for each in (ROOT / folder).rglob("*") if each.is_file()]
+
+
+def run(name: str, command: list, stamp: pathlib.Path) -> bool:
+    start = time.monotonic()
+    log = KNOWN / f"{name}.log"
+    with open(log, "w") as out:
+        try:
+            code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=TIMEOUT,
+                                  env=os.environ | {"ASAN_OPTIONS": "detect_leaks=0"}).returncode
+        except subprocess.TimeoutExpired:
+            code = f"more than {TIMEOUT} seconds"
+    print(f"{'ok    ' if code == 0 else 'FAILED'} {name} ({time.monotonic() - start:.1f} s)", flush=True)
+    if code == 0:
+        stamp.touch()
+        return True
+    print(f"{log.read_text(errors='replace')[-8000:]}\nexit code: {code}", flush=True)
+    return False
+
+
+def main() -> int:
+    options = {each for each in sys.argv[1:] if each.startswith("-")}
+    names = [each for each in sys.argv[1:] if not each.startswith("-")]
+    scripts = {each.stem: each for each in (ROOT / "tests/e2e").glob("*.sh") if each.stem != "lib"}
+    unknown = [each for each in names if each not in scripts] + sorted(options - {"--all", "--again"})
+    if unknown:
+        print(f"unknown: {' '.join(unknown)}; there are {' '.join(sorted(scripts))}", file=sys.stderr)
+        return 2
+    KNOWN.mkdir(exist_ok=True)
+
+    data = everything("tests/data")
+    jobs = []
+    for program in sorted((BUILD / "bin").glob("*_test")):
+        jobs.append((program.name, [str(program)], key(program.name, [program, *data])))
+    viewers = ROOT / "src/viewers"
+    sources = [each for folder in ("src", "plugin", "cmake") for each in everything(folder)]
+    sources += [ROOT / "tests/tools/pointer.cpp", ROOT / "tests/e2e/lib.sh", ROOT / "tools/headless", ROOT / "flake.lock", *data]
+    for name in sorted(scripts) if "--all" in options else names:
+        line = re.search(r"^# viewers: (.*)$", scripts[name].read_text(), re.MULTILINE)
+        used = ["other", *line[1].split()] if line else [each.name for each in viewers.iterdir()]
+        concerned = [each for each in sources
+                     if viewers not in each.parents or each.relative_to(viewers).parts[0] in used]
+        jobs.append((f"e2e_{name}", ["tools/headless", str(scripts[name]), str(BUILD)], key(name, [scripts[name], *concerned])))
+
+    todo = [(name, command, KNOWN / stamp) for name, command, stamp in jobs if "--again" in options or not (KNOWN / stamp).exists()]
+    print(f"{len(todo)} of {len(jobs)} test programs to run")
+    # The end-to-end tests mostly wait.
+    with concurrent.futures.ThreadPoolExecutor(12) as pool:
+        good = list(pool.map(lambda job: run(*job), todo))
+    return 0 if all(good) else 1
+
+
+sys.exit(main())
