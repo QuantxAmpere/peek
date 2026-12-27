@@ -10,35 +10,7 @@ Item {
   readonly property alias scroller: scroller
 
   function act(name: string, pressed: bool, held: bool) {
-    switch (name) {
-    case "up":
-    case "down":
-      if (!held)
-        scroller.hold(!pressed ? 0 : name === "up" ? -1 : 1);
-      return;
-    }
-    if (!pressed)
-      return;
-    switch (name) {
-    case "pageUp":
-      scroller.scrollViews(-0.9);
-      break;
-    case "pageDown":
-      scroller.scrollViews(0.9);
-      break;
-    case "halfPageUp":
-      scroller.scrollViews(-0.5);
-      break;
-    case "halfPageDown":
-      scroller.scrollViews(0.5);
-      break;
-    case "start":
-      scroller.toStart();
-      break;
-    case "end":
-      scroller.toEnd();
-      break;
-    }
+    scroller.act(name, pressed, held);
   }
 
   Scroller {

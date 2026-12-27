@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Scrolls and zooms through heavy PDF files in an invisible session, with the release build, and compares the numbers with
+# the budgets in docs/spec/performance.md.
+#
+#   tools/bench-pdf [files...]     default: the test set of tests/data/make-pdfs
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ -z "${PEEK_BENCH_INSIDE:-}" ]; then
+  [ -f build/release/build.ninja ] || cmake --preset release
+  cmake --build --preset release >/dev/null
+  tests/data/make-pdfs build/bench/pdf
+  [ $# -gt 0 ] || set -- build/bench/pdf/*.pdf
+  PEEK_BENCH_INSIDE=1 exec tools/headless "$0" "$@"
+fi
+
+failed=0
+for file in "$@"; do
+  result=$(build/release/bin/peek --bench pdf-scroll "$file" 2>/dev/null)
+  # Pages with photos or thousands of paths may take longer until they are sharp.
+  case $file in
+    */photos.pdf | */vectors.pdf) sharp=300 ;;
+    *) sharp=120 ;;
+  esac
+  jq -r --arg name "$(basename "$file")" \
+    '"\($name): \(.missedPercent) % of \(.frames) frames missed, \(.missedInARow) in a row; blank \(.blankMs) ms; sharp after \(.sharpAfterMs) ms; \(.memory / 1e6 | round) MB"' \
+    <<<"$result"
+  jq -e --argjson sharp "$sharp" \
+    '.missedPercent <= 0.5 and .missedInARow <= 3 and .blankMs == 0 and .sharpAfterMs <= $sharp' <<<"$result" >/dev/null || {
+    echo "  over the budget"
+    failed=1
+  }
+done
+exit "$failed"

@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Runs clang-tidy on every source file whose result is not known yet.
+
+    tools/tidy
+
+A result counts for exactly one state of the file, of everything it includes from this project, of its compiler command and
+of .clang-tidy. Whatever changes one of them has the file checked again. build/dev must be up to date.
+"""
+import concurrent.futures
+import hashlib
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BUILD = ROOT / "build/dev"
+KNOWN = BUILD / "tidy"
+
+
+def digest(path: pathlib.Path, seen: dict = {}) -> bytes:
+    if path not in seen:
+        seen[path] = hashlib.sha256(path.read_bytes()).digest() if path.exists() else b""
+    return seen[path]
+
+
+def includes() -> dict:
+    """What each object file was made from, as the compiler told ninja."""
+    listing = subprocess.run(["ninja", "-C", BUILD, "-t", "deps"], capture_output=True, text=True, check=True).stdout
+    result, current = {}, []
+    for line in listing.splitlines():
+        if line.startswith("    "):
+            current.append(line.strip())
+        elif ": #deps" in line:
+            current = result.setdefault(line.split(": #deps")[0], [])
+    return result
+
+
+def key(entry: dict, deps: dict, configs: list) -> str:
+    total = hashlib.sha256(entry["command"].encode())
+    for config in configs:
+        total.update(digest(config))
+    sources = deps.get(os.path.relpath(entry["output"], BUILD))
+    if sources is None:
+        total.update(os.urandom(16))  # never seen by ninja: always check
+    for source in sorted(sources or []):
+        path = (BUILD / source).resolve()
+        total.update(str(path).encode())
+        # What comes from the Nix store never changes under the same name.
+        if not str(path).startswith("/nix/store/"):
+            total.update(digest(path))
+    return total.hexdigest()
+
+
+def main() -> int:
+    KNOWN.mkdir(exist_ok=True)
+    tracked = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.cpp"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.split()
+    files = {str(ROOT / name) for name in tracked}
+    entries = [each for each in json.loads((BUILD / "compile_commands.json").read_text()) if each["file"] in files]
+    configs = [ROOT / ".clang-tidy", ROOT / "tests/.clang-tidy"]
+    deps = includes()
+    todo = {}
+    for entry in entries:
+        stamp = KNOWN / key(entry, deps, configs)
+        if not stamp.exists():
+            todo.setdefault(entry["file"], []).append(stamp)
+    print(f"{len(todo)} of {len(files)} files to check")
+
+    def check(file: str) -> bool:
+        run = subprocess.run(["clang-tidy", "-quiet", "-p", BUILD, file], capture_output=True, text=True)
+        if run.returncode == 0:
+            for stamp in todo[file]:
+                stamp.touch()
+            return True
+        print(run.stdout, flush=True)
+        if "error:" not in run.stdout:
+            print(run.stderr, flush=True)
+        return False
+
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        good = list(pool.map(check, todo))
+    return 0 if all(good) else 1
+
+
+sys.exit(main())

@@ -16,18 +16,22 @@ All calls live in `src/viewers/pdf/MuPdf.cpp`, behind a small class; nothing els
   threads at once, without the mutex. Keep the lists of the 40 pages seen last.
 - `render`: `fz_new_pixmap_with_bbox` with exactly the tile's pixels in `fz_device_bgr`, white background, `fz_run_display_list`
   with the tile as the area. An `fz_cookie` whose `abort` is set by the stop token ends it early.
-- Pages with one huge image do not get faster with more threads (217 ms). The low layer covers for that.
+- Pages with one huge image do not get faster with more threads (217 ms), and MuPDF decodes the image again for every tile.
+  So pages with a picture of more than a megapixel are drawn in blocks of 2048 pixels, from which the tiles are cut.
+- The store keeps decoded pictures even after their document is gone. It is emptied with the last document.
 
 ### Behavior
 
-- Pages below each other, 12 pixels apart, centered, with a thin border, on `surface`. The page on the screen is shown as
+- Pages below each other, 8 points apart, centered, with a thin border, on `surface`. The page on the screen is shown as
   "3 / 21" in the header.
 - Opens at the width of the window, but no wider than 1100 pixels per page. Zoom from 10 % to 800 %. A double click changes
-  between the whole page and the width.
+  between the whole page and the width. Dragging moves the page.
 - The size of every page is needed to scroll. Read the first 20 at once and the rest in a job; until then assume the size of
   the first page. When a real size arrives, the visible page does not move.
 - Links: internal ones scroll, external ones open in the browser. The pointer shows which is which.
-- Outline before the first tile: the boxes of text blocks and images from `fz_new_bbox_device` or structured text.
+- Outline before the first tile: the boxes of text blocks and images from the structured text.
+- A preload draws the first screen in the size that pages had in the window last time, so it opens sharp. The same is done
+  after closing, for the place where the user stopped. A cold start shows the preview of the first page.
 - **Position:** page, offset within the page as a fraction, and zoom. Saved 500 ms after the last movement and on closing, in
   `positions.json` by path, so it also survives a new version of the file (LaTeX). Restored before the first frame.
 - With a password: the error card says so. No text search and no selection for now.

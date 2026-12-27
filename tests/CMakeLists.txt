@@ -20,15 +20,16 @@ function(peek_test name)
 endfunction()
 
 peek_test(core_test LIBRARIES peek_core
-  SOURCES core/FileInfoTest.cpp core/FileUriTest.cpp core/FormatTest.cpp core/JobPoolTest.cpp core/SettingsTest.cpp)
+  SOURCES core/FileInfoTest.cpp core/FileUriTest.cpp core/FormatTest.cpp core/JobPoolTest.cpp core/PositionsTest.cpp
+    core/SettingsTest.cpp)
 peek_test(ipc_test LIBRARIES peek_ipc SOURCES ipc/ProtocolTest.cpp ipc/ServerTest.cpp)
 peek_test(session_test LIBRARIES peek_session SOURCES session/FakeDocument.hpp session/DocumentStoreTest.cpp session/SessionTest.cpp)
 peek_test(shell_test LIBRARIES peek_shell
   SOURCES shell/HyprlandCompositorTest.cpp shell/KeyMapTest.cpp shell/LauncherTest.cpp)
 peek_test(theme_test LIBRARIES peek_theme SOURCES theme/PaletteTest.cpp)
 peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
-peek_test(viewers_test LIBRARIES peek_viewer_image peek_viewer_other
-  SOURCES viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp)
+peek_test(viewers_test LIBRARIES peek_viewer_image peek_viewer_other peek_viewer_pdf
+  SOURCES viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp viewers/PdfTest.cpp)
 
 # The parts of the plugin that do not need Thunar.
 peek_test(plugin_test
@@ -36,7 +37,7 @@ peek_test(plugin_test
 target_include_directories(plugin_test PRIVATE ${PROJECT_SOURCE_DIR}/plugin)
 
 # With Thunar, in invisible sessions of their own.
-foreach(name follow images open panes settings typing)
+foreach(name follow images open panes pdf settings typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Every benchmark against its budget, one after the other, because they would disturb each other.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+failed=0
+for bench in open image pdf; do
+  echo "== $bench"
+  "tools/bench-$bench" || failed=1
+done
+exit "$failed"

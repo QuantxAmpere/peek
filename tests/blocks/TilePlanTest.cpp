@@ -78,6 +78,21 @@ TEST_CASE("Nothing is planned outside of the parts") {
       plan.tiles, [&](const TileKey& key) { return tileArea(pages[0], key).isEmpty() && key.part == 0; }));
 }
 
+TEST_CASE("Small pictures are planned for parts far away, those ahead first") {
+  std::vector<TilePart> pages;
+  pages.reserve(100);
+  for (int i = 0; i < 100; ++i)
+    pages.push_back({.position = {0, i * 1'000.0}, .size = {600, 980}});
+  TileView view = lookingAt({300, 50'500});
+  view.direction = {0, -1};
+  const PartPlan plan = planParts(pages, view, 8);
+  REQUIRE(plan.visible >= 1);
+  CHECK(plan.parts.front() == 50);
+  CHECK(plan.parts[plan.visible] == 49);
+  CHECK(std::ranges::min(plan.parts) == 42);
+  CHECK(std::ranges::max(plan.parts) == 58);
+}
+
 TEST_CASE("The cache forgets what nobody has looked at, and nothing that is seen now") {
   const qint64 size = tile().sizeInBytes();
   TileCache cache(2 * size);

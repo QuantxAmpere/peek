@@ -20,3 +20,6 @@ Open Thunar in a folder with a few files.
 9. **Images with the mouse.** Open a photo. The wheel zooms at the pointer, dragging moves it and letting go lets it glide,
    a double click switches between all of it and 100 %. The buttons at the bottom appear when the mouse moves and leave when it
    rests; each one shows its key. On a touchpad, two fingers zoom by pinching.
+10. **Your own PDFs.** Open the ones that are slow elsewhere. Scroll with the wheel, with held keys and by dragging the scroll
+    bar; zoom with `ctrl` and the wheel; double click for the whole page. It should be at least as smooth as pdf.js, and no
+    page should ever stay white. Close it and open it again: it is at the same place.

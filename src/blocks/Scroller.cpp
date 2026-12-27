@@ -2,10 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <utility>
 
 namespace peek {
 namespace {
+
+using Qt::StringLiterals::operator""_L1;
+using Qt::StringLiterals::operator""_s;
 
 constexpr double kPixelsPerStep = 90;
 constexpr double kAnglePerStep = 120;
@@ -17,6 +21,7 @@ constexpr double kHoldStop = 0.08;
 constexpr double kShortPress = 60;
 constexpr double kStillVelocity = 12;
 constexpr double kJumpViews = 5;
+constexpr double kPage = 0.9;  // so that a line or two stay for the eyes
 
 }  // namespace
 
@@ -91,6 +96,43 @@ void Scroller::hold(int direction) {
 
 void Scroller::scrollViews(double count) {
   glideTo((mode_ == Mode::kApproach ? target_ : position_) + count * view_);
+}
+
+void Scroller::fling(double velocity) {
+  velocity_ = velocity;
+  setMode(Mode::kGlide);
+}
+
+bool Scroller::act(const QString& name, bool pressed, bool held) {
+  if (name == "up"_L1 || name == "down"_L1) {
+    const int direction = name == "up"_L1 ? -1 : 1;
+    if (!held) hold(pressed ? direction : 0);
+    return true;
+  }
+  const bool isStart = name == "start"_L1;
+  if (isStart || name == "end"_L1) {
+    if (pressed) goFar(isStart ? 0 : limit());
+    return true;
+  }
+  static const std::map<QString, double> kViews = {
+      {u"pageUp"_s, -kPage}, {u"pageDown"_s, kPage}, {u"halfPageUp"_s, -0.5}, {u"halfPageDown"_s, 0.5}};
+  const auto views = kViews.find(name);
+  if (views == kViews.end()) return false;
+  if (pressed) scrollViews(views->second);
+  return true;
+}
+
+void Scroller::transform(double factor, double shift, double content) {
+  const double position = position_ * factor + shift;
+  target_ = target_ * factor + shift;
+  holdStart_ = holdStart_ * factor + shift;
+  const bool isLonger = content_ != content;
+  content_ = content;
+  target_ = std::clamp(target_, 0.0, limit());
+  setPosition(position);
+  if (!isLonger) return;
+  Q_EMIT contentChanged();
+  Q_EMIT limitChanged();
 }
 
 void Scroller::advance(double seconds) {

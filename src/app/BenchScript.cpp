@@ -1,0 +1,50 @@
+#include "app/BenchScript.hpp"
+
+#include <map>
+
+namespace peek {
+namespace {
+
+using std::chrono_literals::operator""ms;
+
+constexpr QPoint kIn(0, 120);
+constexpr QPoint kOut(0, -120);
+constexpr QPoint kUp(0, 120);
+constexpr QPoint kDown(0, -120);
+
+const std::map<QByteArray, std::vector<BenchStep>>& scripts() {
+  // A step of the wheel is 90 pixels, so one every 15 ms is 6000 pixels per second.
+  static const std::map<QByteArray, std::vector<BenchStep>> kAll = {
+      {"image-zoom",
+       {{.times = 45, .every = 30ms, .wheel = kIn, .modifiers = {}, .rests = false},
+        {.times = 45, .every = 30ms, .wheel = kOut, .modifiers = {}, .rests = false},
+        {.times = 45, .every = 30ms, .wheel = kIn, .modifiers = {}},
+        {.times = 45, .every = 30ms, .wheel = kOut, .modifiers = {}}}},
+      {"pdf-scroll",
+       {{.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
+        {.times = 3, .every = 100ms, .wheel = kDown, .modifiers = {}},
+        {.times = 130, .every = 15ms, .wheel = kDown, .modifiers = {}},
+        {.times = 100, .every = 15ms, .wheel = kUp, .modifiers = {}},
+        {.times = 8, .every = 40ms, .wheel = kIn, .modifiers = Qt::ControlModifier},
+        {.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
+        {.times = 16, .every = 40ms, .wheel = kOut, .modifiers = Qt::ControlModifier},
+        {.times = 60, .every = 15ms, .wheel = kDown, .modifiers = {}}}},
+  };
+  return kAll;
+}
+
+}  // namespace
+
+QByteArrayList benchNames() {
+  QByteArrayList names;
+  for (const auto& [name, script] : scripts())
+    names.append(name);
+  return names;
+}
+
+std::vector<BenchStep> benchScript(const QByteArray& name) {
+  const auto script = scripts().find(name);
+  return script == scripts().end() ? std::vector<BenchStep>() : script->second;
+}
+
+}  // namespace peek

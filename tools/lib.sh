@@ -10,5 +10,5 @@ sources() {
 
 cpp_files() { sources '*.cpp' '*.hpp' '*.h'; }
 qml_files() { sources '*.qml'; }
-shell_files() { sources '*.sh' 'tools/*' '.githooks/*' | grep -v '\.md$'; }
+shell_files() { sources '*.sh' 'tools/*' '.githooks/*' 'tests/data/make-*' | xargs -r grep -lE '^#!/usr/bin/env bash|shell=bash'; }
 nix_files() { sources '*.nix'; }

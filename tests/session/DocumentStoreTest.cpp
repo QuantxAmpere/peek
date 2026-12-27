@@ -19,8 +19,9 @@ struct Fixture {
   void show(const QByteArray& uri) { store.show(store.open(fakeFile(uri)).document.get()); }
 
   JobPool jobs;
+  Positions positions{jobs, QStringLiteral("/nowhere")};
   ViewerRegistry registry{{test::fakeType("any", [](const FileInfo&) { return 1; })}};
-  DocumentStore store{registry, Context{.jobs = jobs}};
+  DocumentStore store{registry, Context{.jobs = jobs, .positions = positions}};
 };
 
 }  // namespace

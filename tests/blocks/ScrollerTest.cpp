@@ -28,6 +28,22 @@ struct Fixture {
 
 }  // namespace
 
+TEST_CASE("A new size of the content does not stop the motion") {
+  Scroller scroller;
+  scroller.setView(100);
+  scroller.setContent(10'000);
+  scroller.jumpTo(1'000);
+  scroller.glideTo(2'000);
+  scroller.advance(0.01);
+  const double before = scroller.position();
+  scroller.transform(2, 50, 20'000);
+  CHECK(scroller.position() == Catch::Approx((before * 2) + 50));
+  CHECK(scroller.isMoving());
+  for (int i = 0; i < 300; ++i)
+    scroller.advance(0.01);
+  CHECK(scroller.position() == Catch::Approx(4'050));
+}
+
 TEST_CASE("Wheel steps add up and arrive") {
   Fixture fixture;
   for (int i = 0; i < 3; ++i)

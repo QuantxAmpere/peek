@@ -13,6 +13,7 @@
 #include "ui/SettingsSingleton.hpp"
 #include "viewers/image/ImageDocument.hpp"
 #include "viewers/other/OtherDocument.hpp"
+#include "viewers/pdf/PdfDocument.hpp"
 
 namespace peek {
 namespace {
@@ -24,7 +25,7 @@ const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
 
 // The one list of viewers. The last one fits everything.
 std::vector<ViewerType> viewerTypes() {
-  return {ImageDocument::kType, OtherDocument::kType};
+  return {ImageDocument::kType, PdfDocument::kType, OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -56,13 +57,14 @@ FileInfo warmUpFile(const QByteArray& resource) {
 Daemon::Daemon()
     : settings_(jobs_, paths::config() + u"/settings.json"_s),
       memory_(jobs_, paths::state() + u"/state.json"_s),
+      positions_(jobs_, paths::state() + u"/positions.json"_s),
       theme_(jobs_),
       motion_(nullptr),
       previewState_(nullptr),
       fileIcons_(jobs_),
       registry_(viewerTypes()),
       compositor_(Compositor::create()),
-      store_(registry_, Context{.jobs = jobs_}),
+      store_(registry_, Context{.jobs = jobs_, .positions = positions_}),
       window_(previewState_, *compositor_, memory_),
       session_(store_,
                Session::Ports{
@@ -134,6 +136,7 @@ void Daemon::connectWindow() {
     compositor_->focusOrigin();
   };
   connect(&window_, &PreviewWindow::closeRequested, this, close);
+  connect(&previewState_, &PreviewState::linkOpened, this, &Daemon::openLink);
 }
 
 void Daemon::prepareWarmUp() {
@@ -213,6 +216,14 @@ void Daemon::openFile() {
     return;
   }
   launch(info);
+}
+
+void Daemon::openLink(const QUrl& url) {
+  openingLink_ = jobs_.run(
+      JobPriority::kInteractive, this, [url](const std::stop_token&) { return launcher::openLink(url); },
+      [this](const Result<void>& opened) {
+        if (!opened) Q_EMIT previewState_.message(opened.error().detail);
+      });
 }
 
 void Daemon::launch(const FileInfo& info) {

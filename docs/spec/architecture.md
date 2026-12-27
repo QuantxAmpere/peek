@@ -166,7 +166,7 @@ without a display.
 | Path | Content |
 |---|---|
 | `$XDG_CONFIG_HOME/peek/settings.json` | Settings ([shell.md](shell.md#settings)) |
-| `$XDG_STATE_HOME/peek/positions.json` | Last position per PDF path, the newest 500 |
+| `$XDG_STATE_HOME/peek/positions.json` | Last position per path of a file, the newest 500 |
 | `$XDG_STATE_HOME/peek/state.json` | Volume, mute, window size |
 | `$XDG_CACHE_HOME/peek/<kind>/<hash>` | `office` (PDF), `mesh`, `waveform` |
 

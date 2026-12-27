@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <map>
+#include <vector>
 
 #include "blocks/TilePlan.hpp"
 
@@ -31,6 +32,7 @@ class TileCache {
   // Drops what is over the limit, but nothing that was seen in this frame.
   void trim();
   void dropOtherGenerations(int generation);
+  void dropParts(const std::vector<bool>& isDropped);  // by part
 
   void clear();
 

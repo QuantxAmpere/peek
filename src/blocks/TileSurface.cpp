@@ -1,198 +1,110 @@
 #include "blocks/TileSurface.hpp"
 
 #include <QQuickWindow>
-#include <QSGImageNode>
-#include <QSGOpacityNode>
-#include <QSGTextureMaterial>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <set>
+#include <functional>
+#include <tuple>
+
+#include "blocks/TileNode.hpp"
 
 namespace peek {
 namespace {
 
 using std::chrono_literals::operator""ms;
 
-constexpr auto kSettles = 80ms;
+constexpr auto kSettles = 40ms;
+constexpr auto kRests = 40ms;
 constexpr qint64 kCacheLimit = qint64{384} * 1024 * 1024;
+constexpr qint64 kPreviewLimit = qint64{64} * 1024 * 1024;
+constexpr double kPreviewScreens = 8;
+constexpr double kRushing = 3;                               // screens per second
 constexpr qint64 kUploadPerFrame = qint64{4} * 1024 * 1024;  // takes 1 to 2 ms
 constexpr double kHardPixels = 3;                            // zoom from which on pixels are squares
 constexpr int kBlurred = 96;                                 // size of the picture for the reveal
-constexpr int kCheckerCell = 8;
+constexpr double kBaseStep = 8192;
 
 bool isUpright(double angle) {
   return std::fmod(std::abs(angle), 90) < 1e-6;
 }
 
+QRect wholePart(QSizeF partSize, double scale) {
+  return {0, 0, static_cast<int>(std::ceil(partSize.width() * scale)),
+          static_cast<int>(std::ceil(partSize.height() * scale))};
+}
+
 // The rectangle in pixels that a job draws for a tile: one more on every side, so that no seams show when it
 // is enlarged.
 QRect withBorder(QRect pixels, QSizeF partSize, double scale) {
-  const QRect whole(0, 0, static_cast<int>(std::ceil(partSize.width() * scale)),
-                    static_cast<int>(std::ceil(partSize.height() * scale)));
-  return pixels.adjusted(-1, -1, 1, 1) & whole;
+  return pixels.adjusted(-1, -1, 1, 1) & wholePart(partSize, scale);
 }
 
 QImage blurred(const QImage& overview) {
   return overview.scaled(kBlurred, kBlurred, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }
 
+QPointF rounded(QPointF point) {
+  return {std::round(point.x()), std::round(point.y())};
+}
+
 }  // namespace
 
-// Lives on the render thread. Owns the textures.
-class TileSurface::Node : public QSGTransformNode {
- public:
-  explicit Node(QQuickWindow* window) : window_(window) {
-    appendChildNode(&checker_);
-    appendChildNode(&content_);
-    appendChildNode(&veil_);
-    checker_.setFlag(OwnedByParent, false);
-    content_.setFlag(OwnedByParent, false);
-    veil_.setFlag(OwnedByParent, false);
-    checkerGeometry_.setDrawingMode(QSGGeometry::DrawTriangleStrip);
-    checker_.setGeometry(&checkerGeometry_);
-    checker_.setMaterial(&checkerMaterial_);
-    checkerMaterial_.setFiltering(QSGTexture::Nearest);
-    checkerMaterial_.setHorizontalWrapMode(QSGTexture::Repeat);
-    checkerMaterial_.setVerticalWrapMode(QSGTexture::Repeat);
-  }
-
-  ~Node() override {
-    removeAllChildNodes();
-    content_.removeAllChildNodes();
-    veil_.removeAllChildNodes();
-  }
-
-  Q_DISABLE_COPY_MOVE(Node)
-
-  // A texture for a picture that is always there. Replaced when the picture is another one.
-  struct Picture {
-    qint64 key = 0;
-    std::unique_ptr<QSGTexture> texture;
-  };
-
-  QSGTexture* update(Picture& picture, const QImage& image) {
-    if (picture.key != image.cacheKey()) {
-      picture.texture.reset(window_->createTextureFromImage(image));
-      picture.key = image.cacheKey();
-    }
-    return picture.texture.get();
-  }
-
-  void startLayer() { used_ = 0; }
-
-  void add(QSGTexture* texture, const QRectF& area, const QRectF& source, QSGTexture::Filtering filtering) {
-    if (used_ == images_.size()) {
-      images_.emplace_back(window_->createImageNode());
-      images_.back()->setFlag(OwnedByParent, false);
-    }
-    QSGImageNode* image = images_[used_++].get();
-    if (image->parent() == nullptr) content_.appendChildNode(image);
-    if (image->texture() != texture) image->setTexture(texture);
-    if (image->rect() != area) image->setRect(area);
-    if (image->sourceRect() != source) image->setSourceRect(source);
-    if (image->filtering() != filtering) image->setFiltering(filtering);
-  }
-
-  void finishLayer() {
-    for (std::size_t i = used_; i < images_.size(); ++i) {
-      if (images_[i]->parent() != nullptr) content_.removeChildNode(images_[i].get());
-    }
-  }
-
-  void setVeil(QSGTexture* texture, const QRectF& area, double opacity) {
-    if (texture == nullptr || opacity <= 0) {
-      veil_.setOpacity(0);
-      return;
-    }
-    if (!veilImage_) {
-      veilImage_.reset(window_->createImageNode());
-      veilImage_->setFlag(OwnedByParent, false);
-      veilImage_->setFiltering(QSGTexture::Linear);
-      veil_.appendChildNode(veilImage_.get());
-    }
-    veilImage_->setTexture(texture);
-    veilImage_->setRect(area);
-    veil_.setOpacity(opacity);
-  }
-
-  // Squares that stand still on the screen while the content moves over them.
-  void setChecker(const QRectF& area, const QTransform& toScreen, QColor light, QColor dark) {
-    if (area.isEmpty()) {
-      checkerGeometry_.allocate(0);
-      checker_.markDirty(QSGNode::DirtyGeometry);
-      return;
-    }
-    if (light != checkerLight_ || dark != checkerDark_ || !checkerTexture_) {
-      checkerLight_ = light;
-      checkerDark_ = dark;
-      QImage image(2 * kCheckerCell, 2 * kCheckerCell, QImage::Format_RGB32);
-      for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x)
-          image.setPixelColor(x, y, (x < kCheckerCell) == (y < kCheckerCell) ? light : dark);
-      }
-      checkerTexture_.reset(window_->createTextureFromImage(image));
-      checkerMaterial_.setTexture(checkerTexture_.get());
-      checker_.markDirty(QSGNode::DirtyMaterial);
-    }
-    checkerGeometry_.allocate(4);
-    auto* vertex = checkerGeometry_.vertexDataAsTexturedPoint2D();
-    for (const QPointF corner : {area.topLeft(), area.bottomLeft(), area.topRight(), area.bottomRight()}) {
-      const QPointF onScreen = toScreen.map(corner) / (2 * kCheckerCell);
-      vertex->set(static_cast<float>(corner.x()), static_cast<float>(corner.y()),
-                  static_cast<float>(onScreen.x()), static_cast<float>(onScreen.y()));
-      ++vertex;
-    }
-    checker_.markDirty(QSGNode::DirtyGeometry);
-  }
-
-  std::map<TileKey, std::unique_ptr<QSGTexture>> tiles;
-  Picture overview;
-  Picture blurredOverview;
-  qint64 blurredFrom = 0;
-
- private:
-  QQuickWindow* window_;
-  QSGGeometry checkerGeometry_{QSGGeometry::defaultAttributes_TexturedPoint2D(), 0};
-  QSGOpaqueTextureMaterial checkerMaterial_;
-  std::unique_ptr<QSGTexture> checkerTexture_;
-  QColor checkerLight_;
-  QColor checkerDark_;
-  QSGGeometryNode checker_;
-  QSGNode content_;
-  QSGOpacityNode veil_;
-  std::vector<std::unique_ptr<QSGImageNode>> images_;
-  std::size_t used_ = 0;
-  std::unique_ptr<QSGImageNode> veilImage_;
-};
-
-TileSurface::TileSurface(QQuickItem* parent) : QQuickItem(parent), cache_(kCacheLimit) {
+TileSurface::TileSurface(QQuickItem* parent)
+    : QQuickItem(parent), cache_(kCacheLimit), previews_(kPreviewLimit) {
   setFlag(ItemHasContents);
   settleTimer_.setSingleShot(true);
   settleTimer_.setInterval(kSettles);
   connect(&settleTimer_, &QTimer::timeout, this, &TileSurface::settle);
+  restTimer_.setSingleShot(true);
+  restTimer_.setInterval(kRests);
+  connect(&restTimer_, &QTimer::timeout, this, &TileSurface::settle);
 }
 
 void TileSurface::setProvider(TileProvider* provider) {
   if (provider_ == provider) return;
   if (provider_) disconnect(provider_, nullptr, this, nullptr);
   provider_ = provider;
-  running_.clear();
   cache_.clear();
-  source_.reset();
-  if (provider_) connect(provider_, &TileProvider::sourceChanged, this, &TileSurface::sourceChanged);
+  previews_.clear();
+  if (provider_) {
+    connect(provider_, &TileProvider::sourceChanged, this, &TileSurface::sourceChanged);
+    connect(provider_, &TileProvider::layoutChanged, this, &TileSurface::layoutChanged);
+  }
+  direction_ = {};
   sourceChanged();
   Q_EMIT providerChanged();
 }
 
 void TileSurface::sourceChanged() {
-  source_ = provider_ ? provider_->source() : nullptr;
   running_.clear();
+  runningPreviews_.clear();
   ++generation_;
-  parts_.clear();
-  for (int i = 0; source_ && i < source_->partCount(); ++i)
-    parts_.push_back({.position = source_->partPosition(i), .size = source_->partSize(i)});
+  readParts();
   settle();
+}
+
+void TileSurface::layoutChanged() {
+  const std::vector<TilePart> before = std::move(parts_);
+  readParts();
+  std::vector<bool> isChanged(parts_.size());
+  for (std::size_t i = 0; i < parts_.size(); ++i)
+    isChanged[i] = i >= before.size() || before[i].size != parts_[i].size;
+  const auto drop = [&](const auto& job) { return isChanged[static_cast<std::size_t>(job.first.part)]; };
+  std::erase_if(running_, drop);
+  std::erase_if(runningPreviews_, drop);
+  cache_.dropParts(isChanged);
+  previews_.dropParts(isChanged);
+  settle();
+}
+
+void TileSurface::readParts() {
+  source_ = provider_ ? provider_->source() : nullptr;
+  parts_.clear();
+  const int count = source_ ? source_->partCount() : 0;
+  parts_.reserve(static_cast<std::size_t>(count));
+  for (int i = 0; i < count; ++i)
+    parts_.push_back({.position = source_->partPosition(i), .size = source_->partSize(i)});
 }
 
 void TileSurface::setCenter(QPointF center) {
@@ -233,6 +145,18 @@ void TileSurface::setCheckerDark(const QColor& color) {
   Q_EMIT checkerChanged();
 }
 
+void TileSurface::setPaper(const QColor& color) {
+  paper_ = color;
+  update();
+  Q_EMIT paperChanged();
+}
+
+void TileSurface::setPaperEdge(const QColor& color) {
+  paperEdge_ = color;
+  update();
+  Q_EMIT paperChanged();
+}
+
 void TileSurface::viewMoved() {
   polish();
   update();
@@ -241,70 +165,151 @@ void TileSurface::viewMoved() {
 
 void TileSurface::settle() {
   settleTimer_.stop();
+  restTimer_.stop();
+  isRushing_ = false;
   polish();
   update();
 }
 
 TileView TileSurface::view() const {
   const double ratio = window() == nullptr ? 1 : window()->effectiveDevicePixelRatio();
-  return {.size = size() * ratio, .center = center_, .zoom = zoom_, .angle = angle_, .direction = {}};
+  return {.size = size() * ratio, .center = center_, .zoom = zoom_, .angle = angle_, .direction = direction_};
+}
+
+bool TileSurface::isOverviewSharp(int part) const {
+  return source_->overviewScale(part) == sharpScale_ && !source_->overview(part).isNull();
 }
 
 void TileSurface::updatePolish() {
   if (!source_ || window() == nullptr) {
     plan_ = {};
+    partPlan_ = {};
+    previewPlan_.clear();
     drawn_.clear();
     setSharp(false);
+    setBlank(false);
     return;
   }
-  // While the zoom changes, every frame would want other tiles.
-  if (!settleTimer_.isActive()) {
-    sharpScale_ = source_->sharpScale(zoom_);
-    TileView wanted = view();
-    wanted.direction = center_ - plannedCenter_;
-    plannedCenter_ = center_;
-    const bool isInOverview = parts_.size() == 1 && source_->overviewScale(0) == sharpScale_;
-    plan_ = isInOverview ? TilePlan{} : planTiles(parts_, wanted, sharpScale_, generation_);
-    runJobs();
-  }
+  plan();
+  runJobs();
   collectDrawn();
 }
 
+void TileSurface::plan() {
+  if (const QPointF moved = center_ - plannedCenter_; !moved.isNull()) {
+    direction_ = moved;
+    plannedCenter_ = center_;
+    // Sharp tiles would be out of sight before they are there, so the small pictures come first.
+    const double seconds = sincePlan_.isValid() ? static_cast<double>(sincePlan_.nsecsElapsed()) / 1e9 : 1;
+    const TileView now = view();
+    const double screens =
+        std::max(std::abs(moved.x()) / now.area().width(), std::abs(moved.y()) / now.area().height());
+    isRushing_ = screens > kRushing * std::max(seconds, 0.004);
+    if (isRushing_) restTimer_.start();
+    sincePlan_.start();
+  }
+  partPlan_ = planParts(parts_, view(), kPreviewScreens);
+  planPreviews();
+  // While the zoom changes, every frame would want other tiles.
+  if (settleTimer_.isActive()) return;
+  sharpScale_ = source_->sharpScale(zoom_);
+  plan_ = planTiles(parts_, view(), sharpScale_, generation_);
+  const auto isNeeded = [this](const TileKey& key) { return !isOverviewSharp(key.part); };
+  const auto visibleEnd = plan_.tiles.begin() + static_cast<std::ptrdiff_t>(plan_.visible);
+  plan_.visible = static_cast<std::size_t>(std::count_if(plan_.tiles.begin(), visibleEnd, isNeeded));
+  std::erase_if(plan_.tiles, std::not_fn(isNeeded));
+}
+
+void TileSurface::planPreviews() {
+  previewPlan_.clear();
+  visiblePreviews_ = 0;
+  qint64 bytes = 0;
+  for (std::size_t i = 0; i < partPlan_.parts.size(); ++i) {
+    const int part = partPlan_.parts[i];
+    const double scale = source_->previewScale(part);
+    if (scale <= 0 || !source_->overview(part).isNull()) continue;
+    const QSize pixels = wholePart(parts_[static_cast<std::size_t>(part)].size, scale).size();
+    bytes += qint64{4} * pixels.width() * pixels.height();
+    const bool isVisible = i < partPlan_.visible;
+    if (bytes > kPreviewLimit && !isVisible) return;
+    previewPlan_.push_back({.generation = generation_, .part = part, .scale = scale, .x = 0, .y = 0});
+    if (isVisible) ++visiblePreviews_;
+  }
+}
+
 void TileSurface::runJobs() {
-  std::erase_if(running_, [this](const auto& each) {
-    return std::ranges::find(plan_.tiles, each.first) == plan_.tiles.end();
-  });
+  if (source_->isUnfinished()) return;
+  const auto isPlanned = [](const std::vector<TileKey>& plan) {
+    return [&plan](const auto& job) { return std::ranges::find(plan, job.first) != plan.end(); };
+  };
+  std::erase_if(running_, std::not_fn(isPlanned(plan_.tiles)));
+  std::erase_if(runningPreviews_, std::not_fn(isPlanned(previewPlan_)));
+
   // Few at a time, because the order may be another one in the next frame.
   const auto most = static_cast<std::size_t>(std::max(1, provider_->jobs().interactiveThreads() - 1));
-  for (const TileKey& key : plan_.tiles) {
-    if (running_.size() >= most) return;
-    if (cache_.contains(key) || running_.contains(key)) continue;
-    const QSizeF partSize = parts_[static_cast<std::size_t>(key.part)].size;
-    const QRect pixels = withBorder(tilePixels(partSize, key), partSize, key.scale);
-    running_.emplace(key, provider_->jobs().run(
-                              JobPriority::kInteractive, this,
-                              [source = source_, key, pixels](const std::stop_token& stop) {
-                                return source->render(key.part, key.scale, pixels, stop);
-                              },
-                              [this, key, pixels](QImage image) {
-                                running_.erase(key);
-                                cache_.insert(key, std::move(image), pixels);
-                                polish();
-                                update();
-                              }));
-  }
+  const auto hasRoom = [&] { return running_.size() + runningPreviews_.size() < most; };
+  const auto partSize = [this](const TileKey& key) {
+    return parts_[static_cast<std::size_t>(key.part)].size;
+  };
+  const auto startPreviews = [&](std::span<const TileKey> keys) {
+    for (const TileKey& key : keys) {
+      if (!hasRoom()) return;
+      if (!previews_.contains(key) && !runningPreviews_.contains(key))
+        render(key, wholePart(partSize(key), key.scale), previews_, runningPreviews_);
+    }
+  };
+  const auto startTiles = [&](std::span<const TileKey> keys) {
+    if (settleTimer_.isActive()) return;
+    for (const TileKey& key : keys) {
+      if (!hasRoom()) return;
+      // A heavy page needs all threads for its sharp tiles. The small picture is there much sooner alone.
+      if (hasNoPicture(key.part)) continue;
+      if (!cache_.contains(key) && !running_.contains(key))
+        render(key, withBorder(tilePixels(partSize(key), key), partSize(key), key.scale), cache_, running_);
+    }
+  };
+  const std::span previews(previewPlan_);
+  const std::span tiles(plan_.tiles);
+  startPreviews(previews.first(visiblePreviews_));
+  if (!isRushing_) startTiles(tiles.first(plan_.visible));
+  startPreviews(previews.subspan(visiblePreviews_));
+  startTiles(isRushing_ ? tiles.first(plan_.visible) : tiles.subspan(plan_.visible));
+}
+
+bool TileSurface::hasNoPicture(int part) const {
+  const double scale = source_->previewScale(part);
+  return scale > 0 && source_->overview(part).isNull() &&
+         !previews_.contains({.generation = generation_, .part = part, .scale = scale, .x = 0, .y = 0});
+}
+
+void TileSurface::render(const TileKey& key, QRect pixels, TileCache& cache,
+                         std::map<TileKey, Job>& running) {
+  running.emplace(key, provider_->jobs().run(
+                           JobPriority::kInteractive, this,
+                           [source = source_, key, pixels](const std::stop_token& stop) {
+                             return source->render(key.part, key.scale, pixels, stop);
+                           },
+                           [this, key, pixels, &cache, &running](QImage image) {
+                             running.erase(key);
+                             cache.insert(key, std::move(image), pixels);
+                             runJobs();  // now, because the next frame is several tiles away
+                             polish();
+                             update();
+                           }));
 }
 
 void TileSurface::collectDrawn() {
   cache_.startFrame();
+  previews_.startFrame();
   drawn_.clear();
   const QRectF visible = view().area();
   const auto isWaiting = [this](const TileKey& key) { return !cache_.contains(key); };
-  const bool isZooming = settleTimer_.isActive();
   const auto shown = std::span(plan_.tiles).first(plan_.visible);
-  const bool isComplete = !isZooming && std::ranges::none_of(shown, isWaiting);
-  for (const TileKey& key : shown)
+  const bool isComplete = !settleTimer_.isActive() && std::ranges::none_of(shown, isWaiting);
+  for (const TileKey& key : plan_.tiles)
     cache_.see(key);
+  for (const TileKey& key : previewPlan_)
+    previews_.see(key);
   if (isComplete) {
     drawn_.assign(shown.begin(), shown.end());
     cache_.dropOtherGenerations(generation_);
@@ -315,12 +320,17 @@ void TileSurface::collectDrawn() {
       if (tileArea(parts_[static_cast<std::size_t>(key.part)], key).intersects(visible))
         drawn_.push_back(key);
     }
-    std::ranges::sort(drawn_, {}, [](const TileKey& key) { return std::pair(key.generation, key.scale); });
+    std::ranges::sort(drawn_, {}, [this](const TileKey& key) {
+      return std::tuple(key.generation, key.scale == sharpScale_, key.scale);
+    });
     for (const TileKey& key : drawn_)
       cache_.see(key);
   }
   cache_.trim();
+  previews_.trim();
   setSharp(isComplete);
+  const auto isMissing = [this](const TileKey& key) { return !previews_.contains(key); };
+  setBlank(!isComplete && std::ranges::any_of(std::span(previewPlan_).first(visiblePreviews_), isMissing));
 }
 
 void TileSurface::setSharp(bool sharp) {
@@ -329,78 +339,192 @@ void TileSurface::setSharp(bool sharp) {
   Q_EMIT sharpChanged();
 }
 
+void TileSurface::setBlank(bool blank) {
+  if (isBlank_ == blank) return;
+  isBlank_ = blank;
+  Q_EMIT blankChanged();
+}
+
+// One frame. Runs on the render thread while the GUI thread waits.
+class TileSurface::Painter {
+ public:
+  Painter(TileSurface& surface, TileNode& node)
+      : surface_(surface),
+        node_(node),
+        isOnPixels_(isUpright(surface.angle_) && !surface.settleTimer_.isActive()) {
+    const TileSource& source = *surface.source_;
+    filtering_ = source.isPixels() && surface.zoom_ > kHardPixels ? QSGTexture::Nearest : QSGTexture::Linear;
+    toScreen_ = surface.view().transform();
+    if (isOnPixels_) {
+      const QPointF origin = toScreen_.map(QPointF());
+      const QPointF shift = rounded(origin) - origin;
+      toScreen_ *= QTransform::fromTranslate(shift.x(), shift.y());
+    }
+    // The graphics card counts with few digits, which would show far down in a long document.
+    base_ = rounded(surface.center_ / kBaseStep) * kBaseStep;
+    toScreen_ = QTransform::fromTranslate(base_.x(), base_.y()) * toScreen_;
+  }
+
+  void paint() {
+    const double ratio = surface_.window()->effectiveDevicePixelRatio();
+    const TileSource& source = *surface_.source_;
+    node_.setMatrix(QMatrix4x4(toScreen_ * QTransform::fromScale(1 / ratio, 1 / ratio)));
+    std::erase_if(node_.tiles, [this](const auto& each) { return !surface_.cache_.contains(each.first); });
+    std::erase_if(node_.previews,
+                  [this](const auto& each) { return !surface_.previews_.contains(each.first); });
+    std::erase_if(node_.overviews, [&](const auto& each) {
+      return each.first >= source.partCount() || source.overview(each.first).isNull();
+    });
+
+    node_.startLayer();
+    if (source.isPaper()) addPaper();
+    // First find out which tiles are there, because that decides what has to be below them.
+    std::vector<std::pair<TileKey, QSGTexture*>> tiles;
+    tiles.reserve(surface_.plan_.tiles.size());
+    for (const TileKey& key : surface_.drawn_) {
+      if (QSGTexture* texture = textureFor(key, surface_.cache_, node_.tiles))
+        tiles.emplace_back(key, texture);
+    }
+    const bool isCovered = surface_.isSharp_ && tiles.size() == surface_.drawn_.size();
+    addWholeParts(isCovered);
+    if (isCovered || !source.hasAlpha()) {
+      for (const auto& [key, texture] : tiles)
+        addTile(key, texture, surface_.cache_);
+    }
+    if (isCovered) addAhead();
+    node_.finishLayer();
+
+    if (surface_.parts_.size() == 1) {
+      addVeil();
+      const bool hasChecker = source.hasAlpha() && !source.isUnfinished();
+      node_.setChecker(hasChecker ? partArea(0) : QRectF(), toScreen_, surface_.checkerLight_,
+                       surface_.checkerDark_);
+    }
+    if (isLeftOver_) QMetaObject::invokeMethod(&surface_, &QQuickItem::update, Qt::QueuedConnection);
+  }
+
+ private:
+  // Where a part begins for the node.
+  QPointF partOrigin(int part) const {
+    QPointF position = surface_.parts_[static_cast<std::size_t>(part)].position;
+    if (isOnPixels_) position = rounded(position * surface_.zoom_) / surface_.zoom_;
+    return position - base_;
+  }
+
+  QRectF partArea(int part) const {
+    return {partOrigin(part), surface_.parts_[static_cast<std::size_t>(part)].size};
+  }
+
+  // Null if there is none yet, or if this frame has uploaded enough already.
+  QSGTexture* textureFor(const TileKey& key, TileCache& cache,
+                         std::map<TileKey, std::unique_ptr<QSGTexture>>& textures) {
+    if (const auto known = textures.find(key); known != textures.end()) return known->second.get();
+    Tile* tile = cache.find(key);
+    if (tile == nullptr || tile->image.isNull()) return nullptr;
+    if (uploaded_ >= kUploadPerFrame) {
+      isLeftOver_ = true;
+      return nullptr;
+    }
+    uploaded_ += tile->bytes;
+    auto& texture = textures[key];
+    texture.reset(surface_.window()->createTextureFromImage(std::exchange(tile->image, {})));
+    return texture.get();
+  }
+
+  void addTile(const TileKey& key, QSGTexture* texture, TileCache& cache) {
+    const TilePart part{.position = partOrigin(key.part),
+                        .size = surface_.parts_[static_cast<std::size_t>(key.part)].size};
+    const QRectF area = tileArea(part, key);
+    const QPointF corner = cache.find(key)->pixels.topLeft();
+    const QRectF source((area.topLeft() - part.position) * key.scale - corner, area.size() * key.scale);
+    node_.add(texture, area, source, filtering_);
+  }
+
+  void addPaper() {
+    QSGTexture* paper = node_.color(node_.paper, surface_.paper_);
+    QSGTexture* edge = node_.color(node_.paperEdge, surface_.paperEdge_);
+    const QRectF pixel(0, 0, 1, 1);
+    const double line = surface_.window()->effectiveDevicePixelRatio() / surface_.zoom_;
+    for (const int part : visibleParts()) {
+      const QRectF area = partArea(part);
+      node_.add(edge, area.adjusted(-line, -line, line, line), pixel, QSGTexture::Nearest);
+      node_.add(paper, area, pixel, QSGTexture::Nearest);
+    }
+  }
+
+  // The pictures of whole parts, where the tiles do not cover them.
+  void addWholeParts(bool isCovered) {
+    for (const int part : visibleParts()) {
+      const QImage overview = surface_.source_->overview(part);
+      if (overview.isNull() || (isCovered && !surface_.isOverviewSharp(part))) continue;
+      const double scale = surface_.source_->overviewScale(part);
+      const QSizeF pixels =
+          (surface_.parts_[static_cast<std::size_t>(part)].size * scale).boundedTo(QSizeF(overview.size()));
+      node_.add(node_.update(node_.overviews[part], overview), partArea(part), QRectF(QPointF(), pixels),
+                filtering_);
+    }
+    if (isCovered) return;
+    for (const TileKey& key : std::span(surface_.previewPlan_).first(surface_.visiblePreviews_)) {
+      if (QSGTexture* texture = textureFor(key, surface_.previews_, node_.previews))
+        node_.add(texture, partArea(key.part),
+                  QRectF(QPointF(), surface_.parts_[static_cast<std::size_t>(key.part)].size * key.scale),
+                  filtering_);
+    }
+  }
+
+  // What is not visible yet. Drawing it is what makes Qt upload it, so that nothing has to wait when it
+  // comes into view.
+  void addAhead() {
+    for (const TileKey& key : std::span(surface_.previewPlan_)) {
+      if (node_.previews.contains(key)) continue;
+      if (QSGTexture* texture = textureFor(key, surface_.previews_, node_.previews))
+        node_.add(texture, outside(), QRectF(0, 0, 1, 1), filtering_);
+    }
+    for (const TileKey& key : std::span(surface_.plan_.tiles).subspan(surface_.plan_.visible)) {
+      if (node_.tiles.contains(key)) continue;
+      if (QSGTexture* texture = textureFor(key, surface_.cache_, node_.tiles))
+        node_.add(texture, outside(), QRectF(0, 0, 1, 1), filtering_);
+    }
+  }
+
+  // A place that is not in the window.
+  QRectF outside() const {
+    const double pixel = 1 / surface_.zoom_;
+    return {toScreen_.inverted().map(QPointF(-10, -10)), QSizeF(pixel, pixel)};
+  }
+
+  void addVeil() {
+    const QImage overview = surface_.source_->overview(0);
+    const bool hasVeil = surface_.reveal_ < 1 && !surface_.source_->hasAlpha() && !overview.isNull();
+    if (hasVeil && node_.blurredFrom != overview.cacheKey()) {
+      node_.update(node_.blurredOverview, blurred(overview));
+      node_.blurredFrom = overview.cacheKey();
+    }
+    node_.setVeil(hasVeil ? node_.blurredOverview.texture.get() : nullptr, partArea(0), 1 - surface_.reveal_);
+  }
+
+  std::span<const int> visibleParts() const {
+    return std::span(surface_.partPlan_.parts).first(surface_.partPlan_.visible);
+  }
+
+  TileSurface& surface_;
+  TileNode& node_;
+  bool isOnPixels_;  // tiles have the pixels of the screen, so they have to lie exactly on them
+  QSGTexture::Filtering filtering_ = QSGTexture::Linear;
+  QTransform toScreen_;  // from the coordinates of the node
+  QPointF base_;         // the place of the content that is zero for the node
+  qint64 uploaded_ = 0;
+  bool isLeftOver_ = false;
+};
+
 QSGNode* TileSurface::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/) {
-  auto* root = static_cast<Node*>(node);
-  const QImage overview = source_ ? source_->overview(0) : QImage();
-  if (overview.isNull()) {
+  auto* root = static_cast<TileNode*>(node);
+  if (!source_ || parts_.empty()) {
     delete root;
     return nullptr;
   }
-  if (root == nullptr) root = new Node(window());
-
-  const double ratio = window()->effectiveDevicePixelRatio();
-  QTransform toScreen = view().transform();
-  // Tiles have the pixels of the screen, so they have to lie exactly on them.
-  if (isUpright(angle_) && !settleTimer_.isActive()) {
-    const QPointF origin = toScreen.map(QPointF());
-    const QPointF shift = QPointF(std::round(origin.x()), std::round(origin.y())) - origin;
-    toScreen *= QTransform::fromTranslate(shift.x(), shift.y());
-  }
-  root->setMatrix(QMatrix4x4(toScreen * QTransform::fromScale(1 / ratio, 1 / ratio)));
-
-  std::erase_if(root->tiles, [this](const auto& each) { return !cache_.contains(each.first); });
-
-  const auto filtering =
-      source_->isPixels() && zoom_ > kHardPixels ? QSGTexture::Nearest : QSGTexture::Linear;
-  const QRectF whole(parts_[0].position, parts_[0].size);
-  root->startLayer();
-
-  // Textures for what is drawn, and as many of those ahead as fit into this frame.
-  qint64 uploaded = 0;
-  bool isLeftOver = false;
-  const auto textureFor = [&](const TileKey& key) -> QSGTexture* {
-    const auto known = root->tiles.find(key);
-    if (known != root->tiles.end()) return known->second.get();
-    TileCache::Tile* tile = cache_.find(key);
-    if (tile == nullptr || tile->image.isNull()) return nullptr;
-    if (uploaded >= kUploadPerFrame) {
-      isLeftOver = true;
-      return nullptr;
-    }
-    uploaded += tile->bytes;
-    auto& texture = root->tiles[key];
-    texture.reset(window()->createTextureFromImage(std::exchange(tile->image, {})));
-    return texture.get();
-  };
-  std::vector<std::pair<TileKey, QSGTexture*>> textures;
-  textures.reserve(drawn_.size());
-  for (const TileKey& key : drawn_) {
-    if (QSGTexture* texture = textureFor(key)) textures.emplace_back(key, texture);
-  }
-  const bool isCovered = isSharp_ && textures.size() == drawn_.size() && !drawn_.empty();
-  if (!isCovered)
-    root->add(root->update(root->overview, overview), whole, QRectF(QPointF(), overview.size()), filtering);
-  if (isCovered || !source_->hasAlpha()) {
-    for (const auto& [key, texture] : textures) {
-      const TilePart& part = parts_[static_cast<std::size_t>(key.part)];
-      const QRectF area = tileArea(part, key);
-      const QPointF corner = cache_.find(key)->pixels.topLeft();
-      const QRectF source((area.topLeft() - part.position) * key.scale - corner, area.size() * key.scale);
-      root->add(texture, area, source, filtering);
-    }
-  }
-  root->finishLayer();
-
-  const bool hasVeil = reveal_ < 1 && !source_->hasAlpha();
-  if (hasVeil && root->blurredFrom != overview.cacheKey()) {
-    root->update(root->blurredOverview, blurred(overview));
-    root->blurredFrom = overview.cacheKey();
-  }
-  root->setVeil(hasVeil ? root->blurredOverview.texture.get() : nullptr, whole, 1 - reveal_);
-  root->setChecker(source_->hasAlpha() && !source_->isUnfinished() ? whole : QRectF(), toScreen,
-                   checkerLight_, checkerDark_);
-
-  if (isLeftOver) QMetaObject::invokeMethod(this, &QQuickItem::update, Qt::QueuedConnection);
+  if (root == nullptr) root = new TileNode(window());
+  Painter(*this, *root).paint();
   return root;
 }
 

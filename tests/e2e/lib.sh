@@ -38,7 +38,7 @@ shot() { [ -z "${PEEK_E2E_SHOTS:-}" ] || grim "$PEEK_E2E_SHOTS/$1.png"; } # <nam
 
 # wtype numbers its keys in the order of their first use, and GTK remembers which key a number was in an earlier call. So
 # every call names all keys in the same order, by releasing them, which does nothing.
-all_keys=(space Escape Return Home End Left Right Up Down Tab BackSpace F3 F10 comma plus R)
+all_keys=(space Escape Return Home End Left Right Up Down Tab BackSpace F3 F10 comma plus R Page_Up Page_Down)
 for key in {a..z} {0..9}; do all_keys+=("$key"); done
 
 # All keys of a sequence in one call; a key right after a window opened or got the focus would be lost.

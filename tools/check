@@ -27,7 +27,7 @@ ctest --preset dev
 
 step clang-tidy
 # Warnings of the compiler are the build's job; the sanitizers only slow this down.
-cpp_files | grep '\.cpp$' | xargs -r run-clang-tidy -quiet -p build/dev -j "$(nproc)"
+tools/tidy
 
 if [ -n "$(qml_files)" ]; then
   step qmllint

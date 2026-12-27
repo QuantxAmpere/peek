@@ -40,9 +40,15 @@ JsonFile::~JsonFile() {
   if (saveTimer_.isActive() || isSaving_) writeObject(path_, values_);
 }
 
-void JsonFile::setValue(QLatin1StringView key, const QJsonValue& value) {
+void JsonFile::setValue(const QString& key, const QJsonValue& value) {
   if (values_.value(key) == value) return;
   values_.insert(key, value);
+  saveTimer_.start();
+}
+
+void JsonFile::remove(const QString& key) {
+  if (!values_.contains(key)) return;
+  values_.remove(key);
   saveTimer_.start();
 }
 

@@ -19,9 +19,12 @@ class JsonFile : public QObject {
   ~JsonFile() override;  // writes what has not been written yet
   Q_DISABLE_COPY_MOVE(JsonFile)
 
-  QJsonValue value(QLatin1StringView key) const { return values_.value(key); }
+  QJsonValue value(const QString& key) const { return values_.value(key); }
 
-  void setValue(QLatin1StringView key, const QJsonValue& value);
+  void setValue(const QString& key, const QJsonValue& value);
+  void remove(const QString& key);
+
+  const QJsonObject& values() const { return values_; }
 
   // Also picks up changes that others make to the file, from now on.
   void watch();

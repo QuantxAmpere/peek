@@ -1,4 +1,4 @@
 peek_library(peek_core
   SOURCES Error.cpp Error.hpp FileInfo.cpp FileInfo.hpp FileUri.cpp FileUri.hpp Format.cpp Format.hpp JobPool.cpp
-    JobPool.hpp JsonFile.cpp JsonFile.hpp Paths.cpp Paths.hpp Settings.cpp Settings.hpp Trace.cpp Trace.hpp
+    JobPool.hpp JsonFile.cpp JsonFile.hpp Paths.cpp Paths.hpp Positions.cpp Positions.hpp Settings.cpp Settings.hpp Trace.cpp Trace.hpp
   LIBRARIES Qt6::Core PkgConfig::Gio)

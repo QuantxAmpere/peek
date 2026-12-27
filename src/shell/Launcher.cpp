@@ -59,6 +59,20 @@ bool hasSystemd() {
          QFile::exists(qEnvironmentVariable("XDG_RUNTIME_DIR") + u"/systemd/private"_s);
 }
 
+// The program of a desktop file, with the file in its command.
+Result<Program> programOf(GAppInfo* app, const FileInfo& info, const QString& terminal) {
+  GDesktopAppInfo* desktop = G_DESKTOP_APP_INFO(app);
+  const QString name = QString::fromUtf8(g_app_info_get_display_name(app));
+  const std::unique_ptr<char, GFree> exec(g_desktop_app_info_get_string(desktop, "Exec"));
+  QByteArrayList command = expandExec(exec.get(), info, name);
+  if (command.isEmpty()) {
+    return std::unexpected(
+        Error{.kind = Error::Kind::kUnsupported, .detail = u"%1 cannot be started"_s.arg(name)});
+  }
+  if (g_desktop_app_info_get_boolean(desktop, "Terminal") != FALSE) command = inTerminal(terminal, command);
+  return Program{.name = name, .command = command};
+}
+
 }  // namespace
 
 Result<Program> findProgram(const FileInfo& info, const QString& terminal) {
@@ -69,16 +83,24 @@ Result<Program> findProgram(const FileInfo& info, const QString& terminal) {
     return std::unexpected(
         Error{.kind = Error::Kind::kUnsupported, .detail = u"No program is set for this kind of file"_s});
   }
-  GDesktopAppInfo* desktop = G_DESKTOP_APP_INFO(app.get());
-  const QString name = QString::fromUtf8(g_app_info_get_display_name(app.get()));
-  const std::unique_ptr<char, GFree> exec(g_desktop_app_info_get_string(desktop, "Exec"));
-  QByteArrayList command = expandExec(exec.get(), info, name);
-  if (command.isEmpty()) {
-    return std::unexpected(
-        Error{.kind = Error::Kind::kUnsupported, .detail = u"%1 cannot be started"_s.arg(name)});
+  return programOf(app.get(), info, terminal);
+}
+
+Result<void> openLink(const QUrl& url) {
+  const QByteArray scheme = url.scheme().toLatin1();
+  if (scheme != "https" && scheme != "http" && scheme != "mailto") {
+    return std::unexpected(Error{.kind = Error::Kind::kUnsupported,
+                                 .detail = u"peek does not open %1 links"_s.arg(url.scheme())});
   }
-  if (g_desktop_app_info_get_boolean(desktop, "Terminal") != FALSE) command = inTerminal(terminal, command);
-  return Program{.name = name, .command = command};
+  const GObjectPointer<GAppInfo> app(g_app_info_get_default_for_uri_scheme(scheme.constData()));
+  if (app == nullptr || !G_IS_DESKTOP_APP_INFO(app.get()))
+    return std::unexpected(
+        Error{.kind = Error::Kind::kUnsupported, .detail = u"No program is set for links"_s});
+  FileInfo link;
+  link.uri = url.toEncoded();
+  const auto program = programOf(app.get(), link, {});
+  if (!program) return std::unexpected(program.error());
+  return start(*program);
 }
 
 Result<void> start(const Program& program) {

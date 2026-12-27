@@ -47,6 +47,7 @@ struct Fixture {
   }
 
   JobPool jobs;
+  Positions positions{jobs, QStringLiteral("/nowhere")};
   std::chrono::milliseconds diskTakes{0};
   int probes = 0;
   QList<std::pair<int, int>> moves;
@@ -57,7 +58,7 @@ struct Fixture {
           Preload::kAfterPause),
       test::fakeType("any", [](const FileInfo&) { return 1; }),
   }};
-  DocumentStore store{registry, Context{.jobs = jobs}};
+  DocumentStore store{registry, Context{.jobs = jobs, .positions = positions}};
   Session session{
       store,
       Session::Ports{.surface = surface,

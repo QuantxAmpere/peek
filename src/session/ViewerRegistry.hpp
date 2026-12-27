@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/JobPool.hpp"
+#include "core/Positions.hpp"
 #include "session/Document.hpp"
 
 namespace peek {
@@ -14,6 +15,7 @@ namespace peek {
 // What documents may use.
 struct Context {
   JobPool& jobs;
+  Positions& positions;
 };
 
 enum class Preload : std::uint8_t {

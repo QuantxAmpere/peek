@@ -4,6 +4,7 @@
 #include <QByteArrayList>
 #include <QProcessEnvironment>
 #include <QString>
+#include <QUrl>
 
 #include "core/Error.hpp"
 #include "core/FileInfo.hpp"
@@ -22,6 +23,10 @@ Result<Program> findProgram(const FileInfo& info, const QString& terminal);
 
 // Starts it so that it lives on when the daemon ends.
 Result<void> start(const Program& program);
+
+// Opens a link from a document in the browser. Only links into the web and to mail addresses: a document must
+// not start anything else. Only call it in a job.
+Result<void> openLink(const QUrl& url);
 
 // The parts that can go wrong, for the tests:
 

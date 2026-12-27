@@ -27,8 +27,16 @@ class TileProvider : public QObject {
     Q_EMIT sourceChanged();
   }
 
+  // The same content, but its parts have other places or sizes, or more overviews. What is drawn already
+  // stays.
+  void setLayout(std::shared_ptr<const TileSource> source) {
+    source_ = std::move(source);
+    Q_EMIT layoutChanged();
+  }
+
  Q_SIGNALS:
   void sourceChanged();
+  void layoutChanged();
 
  private:
   JobPool& jobs_;

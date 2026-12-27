@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Makes the PDF files that the PDF viewer is measured with: long, heavy, huge, and of mixed sizes.
+#
+#   tests/data/make-pdfs <folder>
+set -euo pipefail
+mkdir -p "$1"
+cd "$1"
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+
+# text_pages <prefix> <pages> <lines per page>: pages full of words, as input for `mutool create`
+text_pages() {
+  awk -v prefix="$work/$1" -v pages="$2" -v lines="$3" 'BEGIN {
+    srand(7)
+    split("the page moves under light and every word stays sharp while nothing waits for paper glass river stone", word, " ")
+    for (page = 1; page <= pages; page++) {
+      file = sprintf("%s%05d.txt", prefix, page)
+      print "%%MediaBox 0 0 595 842\n%%Font T Times-Roman\n%%Font B Helvetica-Bold" > file
+      printf "BT /B 18 Tf 60 770 Td (Page %d) Tj ET\n", page > file
+      for (line = 0; line < lines; line++) {
+        text = ""
+        while (length(text) < 88) text = text word[1 + int(rand() * 18)] " "
+        printf "BT /T 11 Tf 60 %d Td (%s) Tj ET\n", 740 - line * 15, text > file
+      }
+      close(file)
+    }
+  }'
+}
+
+text() {
+  text_pages text 300 46
+  mutool create -o text.pdf "$work"/text*.txt
+}
+
+short() {
+  text_pages short 3000 6
+  mutool create -o short.pdf "$work"/short*.txt
+}
+
+photos() {
+  for i in {0..9}; do
+    magick -size 1000x1250 -seed "$i" plasma:fractal -resize 4000x5000! -attenuate 0.15 +noise Gaussian -quality 90 \
+      "$work/photo$i.jpg" &
+  done
+  wait
+  for page in {10..49}; do
+    printf '%%%%MediaBox 0 0 595 842\n%%%%Image I %s\nq 555 0 0 694 20 74 cm /I Do Q\n' "$work/photo$((page % 10)).jpg" \
+      >"$work/photos$page.txt"
+  done
+  mutool create -o photos.pdf "$work"/photos*.txt
+}
+
+vectors() {
+  awk -v prefix="$work/vectors" 'BEGIN {
+    srand(3)
+    for (page = 10; page < 30; page++) {
+      file = prefix page ".txt"
+      print "%%MediaBox 0 0 842 595\n0.4 w" > file
+      for (i = 0; i < 20000; i++) {
+        x = rand() * 842; y = rand() * 595
+        printf "%.2f %.2f %.2f RG %.1f %.1f m %.1f %.1f %.1f %.1f %.1f %.1f c S\n", rand(), rand(), rand(), x, y,
+          x + rand() * 10, y, x, y + rand() * 10, x + rand() * 16 - 8, y + rand() * 16 - 8 > file
+      }
+      close(file)
+    }
+  }'
+  mutool create -o vectors.pdf "$work"/vectors*.txt
+}
+
+poster() {
+  awk 'BEGIN {
+    srand(5)
+    print "%%MediaBox 0 0 2384 3370\n%%Font T Times-Roman"
+    print "0.9 0.93 0.97 rg 0 0 2384 3370 re f 0 g"
+    for (i = 0; i < 260; i++)
+      printf "BT /T 14 Tf %d %d Td (Every poster has far too much small text that nobody can read from there) Tj ET\n",
+        100 + (i % 5) * 440, 3200 - int(i / 5) * 56
+    for (i = 0; i < 6000; i++)
+      printf "%.2f %.2f %.2f rg %.1f %.1f %.1f %.1f re f\n", rand(), rand(), rand(), 100 + rand() * 2100, 80 + rand() * 300,
+        rand() * 30, rand() * 30
+  }' >"$work/poster.txt"
+  mutool create -o poster.pdf "$work/poster.txt"
+}
+
+mixed() {
+  local page=100 size
+  for size in "595 842" "842 595" "595 842" "1191 842" "298 420" "595 842" "420 595" "1684 1191" "300 1200" "1000 200"; do
+    for _ in 1 2 3 4; do
+      printf '%%%%MediaBox 0 0 %s\n%%%%Font T Times-Roman\nBT /T 20 Tf 30 100 Td (Page of %s points) Tj ET\n' "$size" "$size" \
+        >"$work/mixed$page.txt"
+      page=$((page + 1))
+    done
+  done
+  mutool create -o mixed.pdf "$work"/mixed*.txt
+}
+
+for each in text short photos vectors poster mixed; do
+  [ -f "$each.pdf" ] || "$each" &
+done
+wait

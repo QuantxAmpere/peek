@@ -57,4 +57,12 @@ struct TilePlan {
 // then those behind.
 TilePlan planTiles(std::span<const TilePart> parts, const TileView& view, double scale, int generation);
 
+struct PartPlan {
+  std::vector<int> parts;   // the most urgent first
+  std::size_t visible = 0;  // that many of them, from the start, are visible
+};
+
+// The parts that are visible, and those up to `screens` screens away: first ahead, then behind.
+PartPlan planParts(std::span<const TilePart> parts, const TileView& view, double screens);
+
 }  // namespace peek

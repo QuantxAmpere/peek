@@ -2,6 +2,7 @@
 
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <QColor>
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QQuickItem>
 #include <QTimer>
@@ -30,8 +31,13 @@ class TileSurface : public QQuickItem {
   // The two colors behind transparent content.
   Q_PROPERTY(QColor checkerLight MEMBER checkerLight_ WRITE setCheckerLight NOTIFY checkerChanged)
   Q_PROPERTY(QColor checkerDark MEMBER checkerDark_ WRITE setCheckerDark NOTIFY checkerChanged)
+  // Sheets of paper, and the thin line around them.
+  Q_PROPERTY(QColor paper MEMBER paper_ WRITE setPaper NOTIFY paperChanged)
+  Q_PROPERTY(QColor paperEdge MEMBER paperEdge_ WRITE setPaperEdge NOTIFY paperChanged)
   // Whether everything visible is there in the resolution of the screen.
   Q_PROPERTY(bool sharp READ isSharp NOTIFY sharpChanged)
+  // Whether there is nothing to show yet for a part that is visible.
+  Q_PROPERTY(bool blank READ isBlank NOTIFY blankChanged)
 
  public:
   explicit TileSurface(QQuickItem* parent = nullptr);
@@ -45,15 +51,21 @@ class TileSurface : public QQuickItem {
   void setReveal(double reveal);
   void setCheckerLight(const QColor& color);
   void setCheckerDark(const QColor& color);
+  void setPaper(const QColor& color);
+  void setPaperEdge(const QColor& color);
 
   bool isSharp() const { return isSharp_; }
+
+  bool isBlank() const { return isBlank_; }
 
  Q_SIGNALS:
   void providerChanged();
   void viewChanged();
   void revealChanged();
   void checkerChanged();
+  void paperChanged();
   void sharpChanged();
+  void blankChanged();
 
  protected:
   void updatePolish() override;
@@ -62,15 +74,27 @@ class TileSurface : public QQuickItem {
   void itemChange(ItemChange change, const ItemChangeData& data) override;
 
  private:
-  class Node;
+  using Tile = TileCache::Tile;
+
+  class Painter;
 
   TileView view() const;
   void sourceChanged();
+  void layoutChanged();
+  void readParts();
   void viewMoved();
   void settle();
+  void plan();
+  void planPreviews();
   void runJobs();
+  void render(const TileKey& key, QRect pixels, TileCache& cache, std::map<TileKey, Job>& running);
   void collectDrawn();
+  // Whether the small picture of a part is still missing.
+  bool hasNoPicture(int part) const;
   void setSharp(bool sharp);
+  void setBlank(bool blank);
+  // Whether the overview of a part has the resolution of the screen already.
+  bool isOverviewSharp(int part) const;
 
   QPointer<TileProvider> provider_;
   std::shared_ptr<const TileSource> source_;
@@ -84,14 +108,29 @@ class TileSurface : public QQuickItem {
   QColor checkerLight_ = Qt::white;
   QColor checkerDark_ = Qt::lightGray;
 
+  QColor paper_ = Qt::white;
+  QColor paperEdge_ = Qt::transparent;
+
   QTimer settleTimer_;  // runs while the zoom changes
+  QTimer restTimer_;    // runs while the view moves too fast for sharp tiles
+  QElapsedTimer sincePlan_;
   QPointF plannedCenter_;
+  QPointF direction_;
+  bool isRushing_ = false;
+
   double sharpScale_ = 0;
   TilePlan plan_;
   TileCache cache_;
   std::map<TileKey, Job> running_;
+  PartPlan partPlan_;
+  std::vector<TileKey> previewPlan_;  // the small pictures of whole parts, the most urgent first
+  std::size_t visiblePreviews_ = 0;   // that many of them, from the start, are visible
+  TileCache previews_;
+  std::map<TileKey, Job> runningPreviews_;
+
   std::vector<TileKey> drawn_;  // from bottom to top
   bool isSharp_ = false;
+  bool isBlank_ = false;
 };
 
 }  // namespace peek

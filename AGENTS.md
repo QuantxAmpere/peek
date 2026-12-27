@@ -15,6 +15,8 @@ ctest --preset dev                                 # tests
 tools/format                                       # format everything
 tools/check                                        # all of it: format, sizes, build, tests, clang-tidy, qmllint
 tools/check --fast                                 # format, sizes and scripts; the commit hook runs this
+tools/tidy                                         # clang-tidy for what has changed since it last passed
+tools/bench-all                                    # every benchmark against its budget, in two minutes
 tools/headless <command>                           # run something in an invisible session of its own
 cmake --preset release && cmake --build --preset release   # for every measurement
 ```

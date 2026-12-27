@@ -5,6 +5,7 @@
 
 #include "core/JobPool.hpp"
 #include "core/JsonFile.hpp"
+#include "core/Positions.hpp"
 #include "core/Settings.hpp"
 #include "ipc/Server.hpp"
 #include "session/DocumentStore.hpp"
@@ -46,11 +47,13 @@ class Daemon : public QObject {
   void prepareIcons(const FileInfo& info);
   void act(Action action, bool held);
   void openFile();
+  void openLink(const QUrl& url);
   void launch(const FileInfo& info);
 
   JobPool jobs_;
   Settings settings_;
   JsonFile memory_;  // state.json: what peek remembers without being asked
+  Positions positions_;
   Theme theme_;
   Motion motion_;
   PreviewState previewState_;
@@ -63,6 +66,7 @@ class Daemon : public QObject {
   ipc::Server server_;
   WarmUp warmUp_;
   Job launching_;
+  Job openingLink_;
   Job loadingWarmUp_;
   std::unique_ptr<Document> warmUpDocument_;
 };

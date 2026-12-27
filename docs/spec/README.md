@@ -98,6 +98,9 @@ Read: building-blocks, viewers-documents (PDF). The most important viewer; take 
 Done when: every number under "PDF" in [performance.md](performance.md#pdf) is met with the benchmark, **and the user has
 scrolled through their own PDFs and says it is at least as smooth as pdf.js**.
 
+*Built, and all numbers are met. Open: the user's own PDFs ([manual test](../manual-test.md), step 10), which nobody else can
+judge. The user asked to go on with the next milestones in the meantime.*
+
 ### 4. Text
 
 Read: building-blocks (text, rows, tables), viewers-documents. Code, Markdown, JSON, CSV.

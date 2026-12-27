@@ -39,6 +39,15 @@ void TileCache::dropOtherGenerations(int generation) {
   });
 }
 
+void TileCache::dropParts(const std::vector<bool>& isDropped) {
+  std::erase_if(tiles_, [&](const auto& entry) {
+    const auto part = static_cast<std::size_t>(entry.first.part);
+    if (part < isDropped.size() && !isDropped[part]) return false;
+    bytes_ -= entry.second.bytes;
+    return true;
+  });
+}
+
 void TileCache::clear() {
   tiles_.clear();
   bytes_ = 0;

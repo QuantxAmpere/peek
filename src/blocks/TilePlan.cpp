@@ -93,4 +93,30 @@ TilePlan planTiles(std::span<const TilePart> parts, const TileView& view, double
   return plan;
 }
 
+PartPlan planParts(std::span<const TilePart> parts, const TileView& view, double screens) {
+  PartPlan plan;
+  if (view.size.isEmpty() || view.zoom <= 0) return plan;
+  const QRectF visible = view.area();
+  const double aroundX = visible.width() * screens;
+  const double aroundY = visible.height() * screens;
+  const QRectF wanted = visible.adjusted(-aroundX, -aroundY, aroundX, aroundY);
+  std::vector<std::tuple<int, double, int>> candidates;  // turn, distance, part
+  for (std::size_t i = 0; i < parts.size(); ++i) {
+    const QRectF area(parts[i].position, parts[i].size);
+    if (!area.intersects(wanted)) continue;
+    const QPointF away = area.center() - view.center;
+    const bool isAhead = QPointF::dotProduct(away, view.direction) > 0;
+    int turn = isAhead ? 1 : 2;
+    if (area.intersects(visible)) turn = 0;
+    candidates.emplace_back(turn, std::hypot(away.x(), away.y()), static_cast<int>(i));
+  }
+  std::ranges::sort(candidates);
+  plan.parts.reserve(candidates.size());
+  for (const auto& [turn, distance, part] : candidates) {
+    plan.parts.push_back(part);
+    if (turn == 0) ++plan.visible;
+  }
+  return plan;
+}
+
 }  // namespace peek

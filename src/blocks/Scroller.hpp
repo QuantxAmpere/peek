@@ -50,10 +50,16 @@ class Scroller : public QObject {
   // A key that is held: -1 up, 1 down, 0 let go.
   Q_INVOKABLE void hold(int direction);
   Q_INVOKABLE void scrollViews(double count);  // 0.9 is a page
+  Q_INVOKABLE void fling(double velocity);     // pixels per second
+  // A key; see Viewer.qml. False if it does not scroll.
+  Q_INVOKABLE bool act(const QString& name, bool pressed, bool held);
 
   Q_INVOKABLE void toStart() { goFar(0); }
 
   Q_INVOKABLE void toEnd() { goFar(limit()); }
+
+  // The same content in another size: every place moves to `place * factor + shift`. Motion goes on.
+  void transform(double factor, double shift, double content);
 
   // One frame. Called by the window's clock.
   void advance(double seconds);

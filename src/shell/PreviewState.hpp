@@ -3,6 +3,7 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <QObject>
 #include <QQmlEngine>
+#include <QUrl>
 
 #include "session/Document.hpp"
 
@@ -52,6 +53,7 @@ class PreviewState : public QObject {
   void closeRequested();
   void moveRequested();
   void resizeRequested(int edges);
+  void linkOpened(const QUrl& url);
 
  private:
   Document* document_ = nullptr;

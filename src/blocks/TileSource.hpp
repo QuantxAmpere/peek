@@ -29,11 +29,19 @@ class TileSource {
   // Whether something may shine through. Then no two layers are drawn on top of each other.
   virtual bool hasAlpha() const { return false; }
 
-  // Whether parts of it are still missing, which is something else than transparent.
+  // Whether parts of it are still missing, which is something else than transparent. Nothing is drawn in jobs
+  // until the finished one is there.
   virtual bool isUnfinished() const { return false; }
 
   // Whether single pixels should be seen when they are large.
   virtual bool isPixels() const { return false; }
+
+  // Whether the parts are sheets that are seen before anything is on them.
+  virtual bool isPaper() const { return false; }
+
+  // The scale of a small picture of a whole part, which is drawn in a job if there is no overview(). 0 for
+  // none.
+  virtual double previewScale(int /*part*/) const { return 0; }
 
   // The whole part as a picture that is in memory already, and its scale. This is what the first frame shows.
   virtual QImage overview(int part) const = 0;
