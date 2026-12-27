@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Makes the videos and sounds for tools/bench-video, which would be too large for the repository.
+#
+#   tests/data/make-media <folder>
+set -euo pipefail
+folder=${1:?usage: tests/data/make-media <folder>}
+mkdir -p "$folder"
+
+make() { # <name> <arguments of ffmpeg...>
+  [ ! -f "$folder/$1" ] || return 0
+  ffmpeg -hide_banner -loglevel error -y "${@:2}" "$folder/new-$1"
+  mv "$folder/new-$1" "$folder/$1"
+}
+
+noise="anoisesrc=a=0.4:r=44100"
+make 4k.mp4 -f lavfi -i testsrc2=s=3840x2160:r=60:d=60 -f lavfi -i "$noise:d=60" -c:v libx264 -preset veryfast \
+  -pix_fmt yuv420p -g 60 -b:v 40M -c:a aac &
+make hour.mp3 -f lavfi -i "$noise:d=3600" -c:a libmp3lame &
+wait

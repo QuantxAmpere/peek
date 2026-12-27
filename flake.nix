@@ -53,6 +53,7 @@
                 grim
                 jq
                 imagemagick
+                ffmpeg-headless # makes videos and sounds for the tests
 
                 # tests/tools/pointer: a mouse for tools/headless
                 wayland

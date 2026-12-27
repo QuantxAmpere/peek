@@ -86,6 +86,9 @@ export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway GDK_BACKEND=wayland QT_
 # The address sanitizer takes over dlopen(), and then the graphics driver does not find its own parts any more.
 [ ! -d /run/opengl-driver/lib ] || export LD_LIBRARY_PATH=/run/opengl-driver/lib
 
+# Nobody wants to hear the tests.
+export PEEK_AUDIO_OUTPUT=null
+
 # Holds a keyboard, so that windows listen for keys from the start and none that wtype presses later get lost.
 wtype -s 86400000 -k Shift_L &
 pids+=($!)

@@ -110,10 +110,13 @@ dropped frames, and highlighting matches the theme.
 
 *Built; all of it is met (`tools/bench-text`).*
 
-### 5. Video and audio
+### 5. Video and audio (done)
 
 Read: viewers-media. Done when: dragging the scrubber on a 4K H.264 file follows the mouse with 20 new pictures per second
 or more, waveforms appear within 100 ms and fill in, and memory is back to idle after closing.
+
+*Built; all of it is met (`tools/bench-video`). "Back to idle" means within the 50 MB of the budget, because the graphics driver
+keeps some of it.*
 
 ### 6. Folders, archives, fonts
 

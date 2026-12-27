@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <thread>
 
+#include "TestContext.hpp"
 #include "Wait.hpp"
 #include "core/FileUri.hpp"
 #include "viewers/pdf/PageNavigator.hpp"
@@ -30,9 +31,7 @@ bool hasInk(const QImage& image) {
 
 // A document in a view of 1000 x 800 pixels.
 struct Fixture {
-  explicit Fixture(QJsonObject place = {})
-      : positions(jobs, folder.filePath(u"positions.json"_s)),
-        document(remembering(std::move(place)), Context{.jobs = jobs, .positions = positions}) {
+  explicit Fixture(QJsonObject place = {}) : document(remembering(std::move(place)), surroundings.context()) {
     pages.setProperty("animated", false);
     pages.setDocument(&document);
     pages.setView({1000, 800});
@@ -41,13 +40,11 @@ struct Fixture {
   }
 
   FileInfo remembering(QJsonObject place) {
-    if (!place.isEmpty()) positions.remember(kPages, std::move(place));
+    if (!place.isEmpty()) surroundings.positions.remember(kPages, std::move(place));
     return probeFile(uriFromPath(kPages));
   }
 
-  QTemporaryDir folder;
-  JobPool jobs;
-  Positions positions;
+  TestContext surroundings;
   PdfDocument document;
   PageNavigator pages;
 };
@@ -175,7 +172,7 @@ TEST_CASE("The place is remembered, also in a window of another size") {
 
   f.pages.vertical()->jumpTo(f.document.layout().top(2) * f.pages.zoom());
   f.document.deactivate();
-  CHECK(f.positions.find(kPages).value(u"page"_s) == 2);
+  CHECK(f.surroundings.positions.find(kPages).value(u"page"_s) == 2);
 }
 
 TEST_CASE("A place that the new version of a file does not have any more is the last page") {

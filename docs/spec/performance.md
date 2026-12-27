@@ -54,6 +54,22 @@ in a row. The content is there after at most 132 ms, not preloaded (JSON; the ot
 Fonts are what makes the first opening slow: Qt loads each size and style anew in every thread. So the files that
 the viewers warm up with contain every style that they use, and the warm-up waits until they are loaded.
 
+## Video and audio
+
+Measured on 2026-12-27 with `tools/bench-video`, on a video of 4K at 60 pictures per second and an hour of MP3:
+
+- Dragging the scrubber shows 28 new pictures per second, and scrubbing with the wheel misses 0.12 % of the frames.
+- The first picture is there after less than 100 ms, not preloaded. It moves about half a second after the first video was opened,
+  later ones after 110 ms.
+- The waveform starts after 18 ms.
+- Memory half a minute after closing: 25 MB more than before. While a 4K video is open, 610 MB.
+
+## Memory
+
+glibc keeps freed memory per thread and raises its own limits for that, so `main.cpp` sets them: four arenas, at most 4 MB unused at
+the end of each, and blocks of 4 MB and more straight from the system. That leaves 25 MB instead of up to 80 MB after a video, and
+saves 15 MB when idle.
+
 ## Preloading
 
 `Session` starts loading when a file is selected, before Space. `Preload` of the type decides:
@@ -95,7 +111,7 @@ When a preview is requested in the middle of it, the warm-up pauses after the cu
 
 - `tools/bench-open [files...]` starts Thunar, the plugin and the daemon in `tools/headless`, presses Space 20 times per file,
   cold and preloaded, and prints the median, the 95th percentile and the maximum of the times above.
-- `peek --bench <pdf-scroll|text-scroll|image-zoom|mesh-orbit|gcode-orbit|video-scrub> <file>` plays a fixed script of input
+- `peek --bench <pdf-scroll|text-scroll|image-zoom|video-scrub|mesh-orbit|gcode-orbit> <file>` plays a fixed script of input
   for 10 seconds and prints JSON: frames, missed, longest gap, 95th percentile, and what applies of `blank_ms`, `sharp_after_ms`,
   `pictures_per_second`.
 - The script always asks for the next frame, because a pause would look like a missed one.
@@ -103,4 +119,5 @@ When a preview is requested in the middle of it, the warm-up pauses after the cu
   commit and put the numbers into the commit message.
 
 Frame times come from `QQuickWindow::frameSwapped`; the headless screen runs at 165 Hz too. Before believing a bad number, run
-it three times, and look at it with `samply record`.
+it three times (`tools/bench-pdf` does that by itself), and look at it with `samply record`. The first run of a file is the
+worst one: up to 0.7 % instead of 0.1 % of the frames, probably because the graphics card has not clocked up yet.

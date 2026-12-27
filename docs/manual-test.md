@@ -26,3 +26,6 @@ Open Thunar in a folder with a few files.
 11. **Your own texts.** Open source code, a Markdown file, JSON and a CSV file of yours. The colors are those of your
     terminal. In JSON a click opens and closes a branch, and Ctrl and a click everything below it. In a CSV file the edges
     of the columns can be dragged in the header, and a cell that is cut off shows its whole text when it is clicked.
+12. **Your own videos and music.** Sound is what the tests cannot hear: it starts with the picture, stops at once when the
+    preview closes, and stays in step with the picture. The volume is remembered. Try a video from a phone, held upright, and one
+    in HDR.

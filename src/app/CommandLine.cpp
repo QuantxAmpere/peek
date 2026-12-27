@@ -23,7 +23,7 @@ constexpr auto kUsage = R"(usage: peek <file>...     preview files
        peek --daemon      run in the background and wait for files
        peek --state       print what the daemon shows, as JSON
        peek --quit        end the daemon
-       peek --bench <image-zoom|pdf-scroll> <file>
+       peek --bench <image-zoom|pdf-scroll|text-scroll|video-scrub> <file>
 )"_L1;
 
 int fail(const QString& text) {

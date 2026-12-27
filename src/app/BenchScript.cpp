@@ -29,6 +29,11 @@ const std::map<QByteArray, std::vector<BenchStep>>& scripts() {
         {.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
         {.times = 16, .every = 40ms, .wheel = kOut, .modifiers = Qt::ControlModifier},
         {.times = 60, .every = 15ms, .wheel = kDown, .modifiers = {}}}},
+      // Every step of the wheel is two seconds.
+      {"video-scrub",
+       {{.times = 25, .every = 40ms, .wheel = kDown, .modifiers = {}},
+        {.times = 100, .every = 15ms, .wheel = kUp, .modifiers = {}},
+        {.times = 100, .every = 15ms, .wheel = kDown, .modifiers = {}}}},
       {"text-scroll",
        {{.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
         {.times = 3, .every = 100ms, .wheel = kDown, .modifiers = {}},

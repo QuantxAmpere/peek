@@ -16,6 +16,7 @@
 #include "viewers/image/ImageDocument.hpp"
 #include "viewers/json/JsonDocument.hpp"
 #include "viewers/markdown/MarkdownDocument.hpp"
+#include "viewers/media/MediaDocument.hpp"
 #include "viewers/other/OtherDocument.hpp"
 #include "viewers/pdf/PdfDocument.hpp"
 
@@ -29,8 +30,8 @@ const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
 
 // The one list of viewers. The last one fits everything.
 std::vector<ViewerType> viewerTypes() {
-  return {ImageDocument::kType,    PdfDocument::kType,  JsonDocument::kType, CsvDocument::kType,
-          MarkdownDocument::kType, CodeDocument::kType, OtherDocument::kType};
+  return {ImageDocument::kType, PdfDocument::kType,      JsonDocument::kType, CsvDocument::kType,
+          MediaDocument::kType, MarkdownDocument::kType, CodeDocument::kType, OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -57,19 +58,26 @@ FileInfo warmUpFile(const QByteArray& resource) {
   return info;
 }
 
+constexpr std::chrono::seconds kCleanUpAfter{10};
+
 }  // namespace
 
 Daemon::Daemon()
     : settings_(jobs_, paths::config() + u"/settings.json"_s),
       memory_(jobs_, paths::state() + u"/state.json"_s),
       positions_(jobs_, paths::state() + u"/positions.json"_s),
+      cache_(paths::cache()),
       theme_(jobs_),
       motion_(nullptr),
       previewState_(nullptr),
       fileIcons_(jobs_),
       registry_(viewerTypes()),
       compositor_(Compositor::create()),
-      store_(registry_, Context{.jobs = jobs_, .positions = positions_}),
+      store_(registry_, Context{.jobs = jobs_,
+                                .positions = positions_,
+                                .settings = settings_,
+                                .memory = memory_,
+                                .cache = cache_}),
       window_(previewState_, *compositor_, memory_),
       session_(store_,
                Session::Ports{
@@ -120,6 +128,15 @@ Result<void> Daemon::start() {
   if (auto listening = server_.listen(paths::socket()); !listening) return listening;
   window_.load(QUrl(kMain));
   warmUp_.start();
+  QTimer::singleShot(kCleanUpAfter, this, [this] {
+    cleaningUp_ = jobs_.run(
+        JobPriority::kPreload, this,
+        [this](const std::stop_token& stop) {
+          cache_.cleanUp(stop);
+          return true;
+        },
+        [](bool) {});
+  });
   return {};
 }
 

@@ -3,6 +3,7 @@
 #include <QObject>
 #include <memory>
 
+#include "core/DiskCache.hpp"
 #include "core/JobPool.hpp"
 #include "core/JsonFile.hpp"
 #include "core/Positions.hpp"
@@ -54,6 +55,7 @@ class Daemon : public QObject {
   Settings settings_;
   JsonFile memory_;  // state.json: what peek remembers without being asked
   Positions positions_;
+  DiskCache cache_;
   Theme theme_;
   Motion motion_;
   PreviewState previewState_;
@@ -68,6 +70,7 @@ class Daemon : public QObject {
   Job launching_;
   Job openingLink_;
   Job loadingWarmUp_;
+  Job cleaningUp_;
   bool isProbingWarmUp_ = false;
   std::unique_ptr<Document> warmUpDocument_;
 };

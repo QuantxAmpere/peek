@@ -6,8 +6,11 @@
 #include <memory>
 #include <vector>
 
+#include "core/DiskCache.hpp"
 #include "core/JobPool.hpp"
+#include "core/JsonFile.hpp"
 #include "core/Positions.hpp"
+#include "core/Settings.hpp"
 #include "session/Document.hpp"
 
 namespace peek {
@@ -16,6 +19,9 @@ namespace peek {
 struct Context {
   JobPool& jobs;
   Positions& positions;
+  Settings& settings;
+  JsonFile& memory;  // what peek remembers without being asked, for all files together
+  const DiskCache& cache;
 };
 
 enum class Preload : std::uint8_t {
@@ -25,7 +31,7 @@ enum class Preload : std::uint8_t {
 };
 
 // Which keys a viewer gets besides those that work everywhere.
-enum class KeyGroup : std::uint8_t { kDocument, kImage };
+enum class KeyGroup : std::uint8_t { kDocument, kImage, kMedia };
 
 struct ViewerType {
   QByteArrayView name;

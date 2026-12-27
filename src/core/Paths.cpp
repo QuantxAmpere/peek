@@ -22,6 +22,10 @@ QString state() {
   return below(QStandardPaths::GenericStateLocation);
 }
 
+QString cache() {
+  return below(QStandardPaths::GenericCacheLocation);
+}
+
 QString runtime() {
   return below(QStandardPaths::RuntimeLocation);
 }

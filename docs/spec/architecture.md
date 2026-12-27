@@ -22,7 +22,7 @@ speed matters more there. If the daemon crashes anyway, systemd restarts it and 
 ## Folders
 
 ```
-src/core/       Result, Error, JobPool, FileInfo, Trace, Settings, later DiskCache (with its first user). No Qt Quick.
+src/core/       Result, Error, JobPool, FileInfo, Trace, Settings, DiskCache. No Qt Quick.
 src/ipc/        Protocol, Server, Client
 src/session/    Session, DocumentStore, ViewerRegistry, WarmUp
 src/shell/      PreviewWindow, KeyMap, Compositor, Launcher

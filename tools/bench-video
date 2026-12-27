@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Measures video and audio in an invisible session, with the release build: how many new pictures per second come while
+# the scrubber is dragged through a 4K video, whether frames are missed meanwhile, how soon a waveform appears, and what
+# is left in memory after closing.
+#
+#   tools/bench-video [video]     default: the test set of tests/data/make-media
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ -z "${PEEK_BENCH_INSIDE:-}" ]; then
+  [ -f build/release/build.ninja ] || cmake --preset release
+  cmake --build --preset release >/dev/null
+  tests/data/make-media build/bench/media
+  PEEK_BENCH_INSIDE=1 exec tools/headless "$0" "$@"
+fi
+
+video=${1:-build/bench/media/4k.mp4}
+export PATH=$PWD/build/release/bin:$PATH PEEK_TRACE=$XDG_RUNTIME_DIR/trace.jsonl
+failed=0
+
+result=$(peek --bench video-scrub "$video" 2>>"$XDG_RUNTIME_DIR/peek.log")
+jq -r '"scrubbing with the wheel: \(.missedPercent) % of \(.frames) frames missed, \(.missedInARow) in a row, \(.p99Ms) ms (99 %)"' <<<"$result"
+jq -e '.missedPercent <= 0.5 and .missedInARow <= 3' <<<"$result" >/dev/null || failed=1
+
+peek --daemon 2>"$XDG_RUNTIME_DIR/peek.log" &
+until peek --state 2>/dev/null | jq -e .warm >/dev/null; do sleep 0.05; done
+sleep 0.5
+idle=$(peek --state | jq .memory)
+for run in {1..8}; do
+  # A new name every time, so that nothing knows it yet.
+  ln -s "$PWD/build/bench/media/hour.mp3" "$XDG_RUNTIME_DIR/$run.mp3"
+  peek "$XDG_RUNTIME_DIR/$run.mp3"
+  sleep 0.4
+  peek "$XDG_RUNTIME_DIR/$run.mp3" # closes it
+  sleep 0.1
+done
+
+peek "$video"
+sleep 1
+echo '{"event":"drag"}' >>"$PEEK_TRACE"
+# Through the scrubber, forth and back in four seconds.
+printf '%s\n' "sleep 300" "move 900 1344" "sleep 50" down "drag 1550 1344 2000" "drag 900 1344 2000" up "sleep 100" |
+  pointer 2560x1600
+echo '{"event":"dragged"}' >>"$PEEK_TRACE"
+peek "$video"
+sleep 34 # peek gives back what it has kept for the next preview
+left=$(peek --state | jq .memory)
+peek --quit
+
+jq -rs '
+  def percentile($p): sort | .[((length - 1) * $p) | ceil];
+  (map(select(.event == "drag" or .event == "dragged" or .event == "picture" or .event == "still"))
+    | map(.event) | .[(index("drag") + 1):index("dragged")] | length / 4) as $pictures
+  | reduce .[] as $e ({times: []};
+      if $e.event == "key" then .key = $e.time
+      elif $e.event == "waveform" and .key then (.times += [($e.time - .key) / 1e6]) | del(.key)
+      else . end)
+  | .times
+  | "dragging the scrubber: \($pictures | round) new pictures per second",
+    "waveform of an hour of MP3: starts after \(percentile(0.5) | round) ms, 95 % \(percentile(0.95) | round) ms, \(length) times",
+    (if percentile(0.95) > 100 or $pictures < 20 then "too slow\n" | halt_error(1) else empty end)
+' "$PEEK_TRACE" || failed=1
+echo "memory: $((idle / 1000000)) MB before, $((left / 1000000)) MB after closing"
+[ "$left" -le $((idle + 50000000)) ] || {
+  echo "too much is left"
+  failed=1
+}
+exit "$failed"

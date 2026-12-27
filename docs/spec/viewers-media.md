@@ -44,37 +44,48 @@ most 1 of 255 apart). Weights for gray: 0.2126, 0.7152, 0.0722.
 
 ## Video
 
-libmpv with its OpenGL render API in a `QQuickFramebufferObject`. One mpv handle for the life of the daemon, created in the
-warm-up.
+libmpv, one for all videos and sounds (`Player`). It starts with the first one and ends 25 seconds after the last one was
+closed, because decoding on the graphics card holds 300 MB.
 
-- Options: `config=no`, `vo=libmpv`, `hwdec=auto-safe`, `keep-open=yes`, `ytdl=no`, `load-scripts=no`, `osc=no`,
-  `input-default-bindings=no`, `audio-display=no`, `sub-auto=fuzzy`. `MPV_RENDER_PARAM_ADVANCED_CONTROL` on. The update callback
-  only posts an event; mpv is never called from inside it.
-- Preloading: `loadfile` with `pause=yes`; the first picture is decoded when Space comes. Then `pause=no`, if `autoplay` is on.
+- **`PictureMaker`** lets mpv draw into textures, in a thread and an OpenGL context of its own (`Qt::AA_ShareOpenGLContexts`),
+  and `VideoItem` shows the newest one. So a slow picture never holds up the interface, and the first one can be drawn before
+  the window opens.
+- **`StillReader`** gets single pictures out of the file with FFmpeg: only those that can be decoded alone, on the processor,
+  27 ms for 4K. They are what makes it feel quick, because mpv needs 70 ms for the same and 500 ms for its first start.
+- Options: `config=no`, `vo=libmpv`, `hwdec=auto-safe`, `keep-open=yes`, `ytdl=no`, `load-scripts=no` and none of the scripts
+  that are built in, `osc=no`, `input-default-bindings=no`, `audio-display=no`, `sub-auto=fuzzy`, `access-references=no` (a file
+  must not make it read others or the network). On NVIDIA `gpu-hwdec-interop=cuda`, because trying all others takes 350 ms.
+- mpv is only called in ways that do not wait for it. Events of the file before are recognized by their playlist entry.
+- Opening: the first picture comes from `StillReader`, also when preloading, and mpv takes over once its own is drawn. If mpv has
+  to start first, that waits until the window is there (60 ms), or until a file has been selected for a second: starting CUDA
+  holds up everything that draws, for up to 200 ms. Then `pause=no`, if `autoplay` is on.
 - Closing: `stop`, which frees the decoder. Nothing may be heard after the window is gone.
-- **Scrubbing:** on press, remember whether it plays, and pause. While dragging: `seek <t> absolute+keyframes`, only one at a
-  time; the next one goes out with the newest position after `MPV_EVENT_PLAYBACK_RESTART`. When the pointer rests for 60 ms, and
-  on release: `seek <t> absolute+exact`. The handle follows the pointer, not mpv.
-- The wheel scrubs too: 2 seconds per step, by touchpad 1 second per 40 pixels, same way of seeking.
+- **Scrubbing:** on press, remember whether it plays, and pause. While dragging, `StillReader` shows the newest place, one at a
+  time (`Latest`). When the pointer rests for 60 ms, and on release: `seek <t> absolute+exact`. The handle follows the pointer,
+  not mpv.
+- The wheel scrubs too: 2 seconds per step, by touchpad 1 second per 40 pixels, same way of seeking. So do the arrow keys.
 - Controls: a bar at the bottom with play, time, scrubber, length, volume with mute; hides after 1.5 seconds without mouse
   movement while playing. A click on the picture plays or pauses. Zoom scales the picture (`0` resets).
 - Volume and mute are remembered (`state.json`), start at 70 %.
 - Header: size, frame rate, codec, length.
-- `w` or the setting shows the waveform above the scrubber, 56 pixels high; it is the scrubber then.
+- `w` or the setting shows the waveform above the scrubber, 56 pixels high; it is a scrubber as well.
+- The development build decodes on the processor, because CUDA hangs next to the address sanitizer. `tools/bench-video` uses the
+  release build. `PEEK_AUDIO_OUTPUT=null`, which `tools/headless` sets, keeps tests silent.
 
 ## Audio
 
 The same player without a picture. In the middle the waveform, large, over the whole width; above it title, artist and album
-from the tags, and the cover (FFmpeg: stream with `AV_DISPOSITION_ATTACHED_PIC`) with its colors toned to the theme behind.
+from the tags, and the cover (FFmpeg: stream with `AV_DISPOSITION_ATTACHED_PIC`). Behind everything the colors of the cover, flowing
+into each other, at 18 %.
 
 ### Waveform
 
 A job with FFmpeg: decode the first audio stream, mix to mono float, and keep minimum, maximum and RMS for 4096 pieces of the
-whole length. Publish every 16 ms, cache the result as `waveform`. If the length is unknown, double the size of the pieces when
-they run out.
+whole length. Publish every 16 ms, cache the result as `waveform`. If there is more than expected, two pieces become one.
 
-Drawn as one node with a shader: bars 2 pixels wide with 1 pixel between them, peaks in `accent` at 45 %, RMS full, the played part
-brighter, a line at the pointer with its time. New bars grow from the middle in `normal`.
+Drawn as one node with a color per corner (a shader would save nothing for 600 bars): bars 2 pixels wide with 1 pixel between
+them, peaks in `accent` at 45 %, RMS full, what is still to come at 60 % of that, a line at the pointer with its time. New bars
+grow from the middle in `normal`.
 
 ## Fonts
 

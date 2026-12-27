@@ -23,6 +23,10 @@ constexpr Binding in(KeyGroup group, Binding binding) {
 }
 
 constexpr std::array kBindings = {
+    // Before the arrows without Shift, which do not care about it.
+    in(KeyGroup::kMedia, pressed(Qt::Key_Up, Action::kLouder, Qt::ShiftModifier)),
+    in(KeyGroup::kMedia, pressed(Qt::Key_Down, Action::kQuieter, Qt::ShiftModifier)),
+
     pressed(Qt::Key_Escape, Action::kClose),
     pressed(Qt::Key_Space, Action::kClose),
     pressed(Qt::Key_Return, Action::kOpen),
@@ -60,12 +64,17 @@ constexpr std::array kBindings = {
 
     in(KeyGroup::kImage, typed(u'r', Action::kRotateRight)),
     in(KeyGroup::kImage, typed(u'R', Action::kRotateLeft)),
+
+    in(KeyGroup::kMedia, typed(u's', Action::kPlay)),
+    in(KeyGroup::kMedia, typed(u'm', Action::kMute)),
+    in(KeyGroup::kMedia, typed(u'w', Action::kWaveform)),
 };
 
 bool matches(const Binding& binding, const QKeyEvent& event) {
   // Shift is part of the character, and the keypad is not a different key.
   const Qt::KeyboardModifiers modifiers =
-      event.modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+      event.modifiers() &
+      (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier | (binding.modifiers & Qt::ShiftModifier));
   if (modifiers != binding.modifiers) return false;
   if (binding.key != 0) return event.key() == binding.key;
   return event.text().size() == 1 && event.text().front() == binding.character;
@@ -107,6 +116,16 @@ QString actionName(Action action) {
       return u"rotateLeft"_s;
     case Action::kSource:
       return u"source"_s;
+    case Action::kPlay:
+      return u"play"_s;
+    case Action::kMute:
+      return u"mute"_s;
+    case Action::kLouder:
+      return u"louder"_s;
+    case Action::kQuieter:
+      return u"quieter"_s;
+    case Action::kWaveform:
+      return u"waveform"_s;
     case Action::kClose:
     case Action::kOpen:
     case Action::kPreviousColumn:

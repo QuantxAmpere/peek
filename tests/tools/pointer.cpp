@@ -1,7 +1,7 @@
 // A mouse for tools/headless, where there is none. Reads what to do from its input, a command per line:
 //
 //   move <x> <y>      to a place on the screen
-//   drag <x> <y>      the same, in 20 steps over 200 ms
+//   drag <x> <y> [ms]  the same, evenly over this time, 200 if there is none
 //   down, up, click   the left button
 //   wheel <steps>     positive goes down
 //   sleep <ms>
@@ -10,6 +10,7 @@
 #include <linux/input-event-codes.h>
 #include <virtual-pointer.h>
 #include <wayland-client.h>
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -52,13 +53,14 @@ class Pointer {
     send();
   }
 
-  void drag(double x, double y) {
-    constexpr int kSteps = 20;
+  void drag(double x, double y, int milliseconds) {
+    constexpr int kStep = 5;
+    const int steps = std::max(1, milliseconds / kStep);
     const double fromX = x_;
     const double fromY = y_;
-    for (int i = 1; i <= kSteps; ++i) {
-      move(fromX + ((x - fromX) * i / kSteps), fromY + ((y - fromY) * i / kSteps));
-      wait(10);
+    for (int i = 1; i <= steps; ++i) {
+      move(fromX + ((x - fromX) * i / steps), fromY + ((y - fromY) * i / steps));
+      wait(kStep);
     }
   }
 
@@ -128,9 +130,12 @@ int main(int argc, char** argv) {
     std::string command;
     double x = 0;
     double y = 0;
+    int milliseconds = 200;
     words >> command >> x >> y;
+    if (!words) words.clear();
+    if (int number = 0; words >> number) milliseconds = number;
     if (command == "move") pointer.move(x, y);
-    if (command == "drag") pointer.drag(x, y);
+    if (command == "drag") pointer.drag(x, y, milliseconds);
     if (command == "down" || command == "up") pointer.press(command == "down");
     if (command == "click") {
       pointer.press(true);
