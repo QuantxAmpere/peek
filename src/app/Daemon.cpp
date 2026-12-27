@@ -11,7 +11,11 @@
 #include "shell/Launcher.hpp"
 #include "ui/LucideIconProvider.hpp"
 #include "ui/SettingsSingleton.hpp"
+#include "viewers/code/CodeDocument.hpp"
+#include "viewers/csv/CsvDocument.hpp"
 #include "viewers/image/ImageDocument.hpp"
+#include "viewers/json/JsonDocument.hpp"
+#include "viewers/markdown/MarkdownDocument.hpp"
 #include "viewers/other/OtherDocument.hpp"
 #include "viewers/pdf/PdfDocument.hpp"
 
@@ -25,7 +29,8 @@ const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
 
 // The one list of viewers. The last one fits everything.
 std::vector<ViewerType> viewerTypes() {
-  return {ImageDocument::kType, PdfDocument::kType, OtherDocument::kType};
+  return {ImageDocument::kType,    PdfDocument::kType,  JsonDocument::kType, CsvDocument::kType,
+          MarkdownDocument::kType, CodeDocument::kType, OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -80,7 +85,12 @@ Daemon::Daemon()
                        },
                    .sendMove = [this](ipc::ViewId view, int dx, int dy) { server_.sendMove(view, dx, dy); }},
                Session::Timing{}),
-      warmUp_([this] { return !session_.isVisible(); }) {
+      warmUp_([this] {
+        // The file for the next step has to be there, or nothing of it would be drawn.
+        const bool isWaiting =
+            isProbingWarmUp_ || (warmUpDocument_ && !warmUpDocument_->isReady() && !warmUpDocument_->error());
+        return !session_.isVisible() && !isWaiting;
+      }) {
   Theme::setInstance(&theme_);
   Motion::setInstance(&motion_);
   SettingsSingleton::setInstance(&settings_);
@@ -143,10 +153,12 @@ void Daemon::prepareWarmUp() {
   warmUp_.add("window", [this] { window_.warmUp(); });
   for (const ViewerType& type : registry_.types()) {
     warmUp_.add(type.name.toByteArray() + " document", [this, &type] {
+      isProbingWarmUp_ = true;
       loadingWarmUp_ = jobs_.run(
           JobPriority::kPreload, this,
           [resource = type.warmUp.toByteArray()](const std::stop_token&) { return warmUpFile(resource); },
           [this, &type](const FileInfo& info) {
+            isProbingWarmUp_ = false;
             prepareIcons(info);
             warmUpDocument_ = type.create(info, store_.context());
             warmUpDocument_->load(JobPriority::kPreload);

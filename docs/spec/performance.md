@@ -45,6 +45,15 @@ Measured with `tools/bench-image`, on photos that it makes itself.
   rows after the whole file was unpacked.)
 - Zooming an image of 100 megapixels misses no frame (`peek --bench image-zoom <file>`).
 
+## Text
+
+Test set: `tests/data/make-texts`: a log of 20 MB, a CSV file of 200 MB, JSON of 50 MB, Markdown of 1 MB, C++ of 4 MB. Measured
+on 2026-12-27 with `tools/bench-text`, scrolling with up to 11 000 pixels per second: at most 0.24 % missed frames, never two
+in a row. The content is there after at most 132 ms, not preloaded (JSON; the others need less than 25 ms).
+
+Fonts are what makes the first opening slow: Qt loads each size and style anew in every thread. So the files that
+the viewers warm up with contain every style that they use, and the warm-up waits until they are loaded.
+
 ## Preloading
 
 `Session` starts loading when a file is selected, before Space. `Preload` of the type decides:

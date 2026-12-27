@@ -1,0 +1,7 @@
+// The first text that peek shows, so that the fonts are ready.
+#include <string>
+
+int main() {
+  const std::string name = "peek";
+  return name.size() == 4 ? 0 : 1;  // 0123456789
+}

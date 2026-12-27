@@ -7,6 +7,8 @@
   libreoffice,
   util-linux,
   shared-mime-info,
+  makeFontsConf,
+  dejavu_fonts,
 }:
 let
   shared = import ./libraries.nix { inherit pkgs; };
@@ -37,7 +39,8 @@ clangStdenv.mkDerivation {
   checkPhase = ''
     runHook preCheck
     export QT_PLUGIN_PATH=${lib.makeSearchPath "lib/qt-6/plugins" shared.qtPlugins} HOME=$TMPDIR
-    export XDG_DATA_DIRS=${shared-mime-info}/share
+    export XDG_DATA_DIRS=${shared-mime-info}/share PEEK_GRAMMARS=${pkgs.callPackage ../grammars.nix { }}
+    export FONTCONFIG_FILE=${makeFontsConf { fontDirectories = [ dejavu_fonts ]; }}
     ctest --output-on-failure --label-exclude e2e -j $NIX_BUILD_CORES
     runHook postCheck
   '';

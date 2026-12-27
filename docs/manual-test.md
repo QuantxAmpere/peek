@@ -23,3 +23,6 @@ Open Thunar in a folder with a few files.
 10. **Your own PDFs.** Open the ones that are slow elsewhere. Scroll with the wheel, with held keys and by dragging the scroll
     bar; zoom with `ctrl` and the wheel; double click for the whole page. It should be at least as smooth as pdf.js, and no
     page should ever stay white. Close it and open it again: it is at the same place.
+11. **Your own texts.** Open source code, a Markdown file, JSON and a CSV file of yours. The colors are those of your
+    terminal. In JSON a click opens and closes a branch, and Ctrl and a click everything below it. In a CSV file the edges
+    of the columns can be dragged in the header, and a cell that is cut off shows its whole text when it is clicked.

@@ -9,6 +9,7 @@
 #
 # PEEK_BENCH_RUNS  how often (default 20)
 # PEEK_BENCH_TRACE where to keep the trace
+# PEEK_BENCH_CONTENT "<preloaded> <cold>": also fails if the content takes longer than this
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -67,7 +68,8 @@ if [ "$count" -gt 1 ]; then
 fi
 
 [ -z "${PEEK_BENCH_TRACE:-}" ] || cp "$PEEK_TRACE" "$PEEK_BENCH_TRACE"
-jq -rs --argjson budget 60 '
+read -r preloaded cold <<<"${PEEK_BENCH_CONTENT:-100000 100000}"
+jq -rs --argjson budget 60 --argjson preloaded "$preloaded" --argjson cold "$cold" '
   def round1: . * 10 | round / 10;
   def percentile($p): sort | .[((length - 1) * $p) | ceil];
   def row($name): if length == 0 then empty else
@@ -81,5 +83,7 @@ jq -rs --argjson budget 60 '
   | (.first, .content) |= with_entries(.value //= [])
   | (.first.preloaded // [] | row("first frame, preloaded")), (.content.preloaded // [] | row("content, preloaded    ")),
     (.first.cold // [] | row("first frame, cold     ")), (.content.cold // [] | row("content, cold         ")),
-    (if ([.first[]] | add | percentile(0.95)) > $budget then "too slow\n" | halt_error(1) else empty end)
+    (if ([.first[]] | add | percentile(0.95)) > $budget
+        or (.content.preloaded // [0] | percentile(0.95)) > $preloaded
+        or (.content.cold // [0] | percentile(0.95)) > $cold then "too slow\n" | halt_error(1) else empty end)
 ' "$PEEK_TRACE"

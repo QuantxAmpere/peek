@@ -54,6 +54,11 @@
                 jq
                 imagemagick
 
+                # tests/tools/pointer: a mouse for tools/headless
+                wayland
+                wayland-scanner
+                wlr-protocols
+
                 # Started by peek
                 libreoffice
               ]);

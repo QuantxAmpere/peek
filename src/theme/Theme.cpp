@@ -80,6 +80,10 @@ Theme::Theme(JobPool& jobs, QObject* parent) : QObject(parent), jobs_(jobs), fil
   update(false);
 }
 
+Theme* Theme::instance() {
+  return instanceSlot();
+}
+
 Theme* Theme::create(QQmlEngine* /*engine*/, QJSEngine* /*scriptEngine*/) {
   QJSEngine::setObjectOwnership(instanceSlot(), QJSEngine::CppOwnership);
   return instanceSlot();

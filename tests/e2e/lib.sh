@@ -38,7 +38,7 @@ shot() { [ -z "${PEEK_E2E_SHOTS:-}" ] || grim "$PEEK_E2E_SHOTS/$1.png"; } # <nam
 
 # wtype numbers its keys in the order of their first use, and GTK remembers which key a number was in an earlier call. So
 # every call names all keys in the same order, by releasing them, which does nothing.
-all_keys=(space Escape Return Home End Left Right Up Down Tab BackSpace F3 F10 comma plus R Page_Up Page_Down)
+all_keys=(space Escape Return Home End Left Right Up Down Tab BackSpace F3 F10 comma plus R minus Page_Up Page_Down)
 for key in {a..z} {0..9}; do all_keys+=("$key"); done
 
 # All keys of a sequence in one call; a key right after a window opened or got the focus would be lost.
@@ -82,4 +82,17 @@ start_thunar() { # [folder]
 crash() { # <pid>
   kill -KILL "$1"
   wait "$1" 2>/dev/null || true
+}
+
+# The mouse: a line for tests/tools/pointer.cpp per argument. The window lies in the middle of the screen of 2560x1600 and is
+# 1800x1160 large with its header of 48.
+mouse() { # <command>...
+  if [ -z "${pointer_input:-}" ]; then
+    mkfifo "$XDG_RUNTIME_DIR/pointer"
+    pointer 2560x1600 <"$XDG_RUNTIME_DIR/pointer" &
+    exec {pointer_input}>"$XDG_RUNTIME_DIR/pointer"
+    sleep 0.3 # programs have to notice that there is one
+  fi
+  printf '%s\n' "$@" >&"$pointer_input"
+  sleep 0.1
 }

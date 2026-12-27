@@ -26,7 +26,7 @@ bz2`), where the content's name and size show.
 
 - Read only the headers. ZIP with the seekable reader, so only its end is read. For compressed tars everything has to be
   unpacked while reading; show the entries found so far and the progress by bytes read.
-- Tree with `RowsModel`: name, size, packed size, changed. Folders that are only implied by paths exist too. Folders first, then
+- Tree with `RowProvider`: name, size, packed size, changed. Folders that are only implied by paths exist too. Folders first, then
   by name. One folder at the top opens by itself.
 - Header: files, unpacked size, ratio. Encrypted entries get a lock; if even the names are encrypted, the error card says so.
 - Names are bytes: UTF-8 if valid, else CP437 for ZIP, else Latin-1. Show control characters and `..` as they are, nothing is ever

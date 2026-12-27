@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Makes the files that the text viewers are measured with: a log, a CSV file, JSON, Markdown and source code.
+
+    tests/data/make-texts <folder>
+"""
+import json
+import pathlib
+import random
+import sys
+
+words = "the page moves under light and every word stays sharp while nothing waits for paper glass river stone".split()
+rng = random.Random(7)
+folder = pathlib.Path(sys.argv[1])
+folder.mkdir(parents=True, exist_ok=True)
+
+
+def some(count):
+    return " ".join(rng.choices(words, k=count))
+
+
+def log(i):
+    level = rng.choice(["INFO", "WARN", "ERROR", "DEBUG"])
+    return f"2026-12-27 {i // 3600 % 24:02}:{i // 60 % 60:02}:{i % 60:02} {level} [{rng.randrange(999)}] {some(rng.randrange(4, 20))}\n"
+
+
+def csv(i):
+    if i == 0:
+        return "id,name,date,amount,comment,ratio\n"
+    return f'{i},{some(2)},2026-{i % 12 + 1:02}-{i % 28 + 1:02},{rng.random() * 10000:.2f},"{some(5)}, {some(1)}",{rng.random():.5f}\n'
+
+
+def entry(i):
+    value = {
+        "id": i,
+        "name": some(2),
+        "color": f"#{rng.randrange(1 << 24):06x}",
+        "url": f"https://example.org/{i}",
+        "tags": some(3).split(),
+        "at": {"x": rng.random(), "y": rng.random(), "visible": i % 2 == 0, "parent": None},
+    }
+    return ("[\n" if i == 0 else ",\n") + json.dumps(value)
+
+
+def chapter(i):
+    return f"""## Chapter {i}
+
+{some(60)} **{some(3)}** and *{some(2)}* with `{some(1)}` and [a link](https://example.org/{i}).
+
+- {some(8)}
+- {some(9)}
+  - {some(5)}
+
+```python
+def f{i}(x):
+    return x + {i}  # {some(3)}
+```
+
+| name | number |
+|---|--:|
+| {some(2)} | {i} |
+
+> {some(20)}
+
+"""
+
+
+def function(i):
+    return f"""// {some(8)}
+static int function{i}(const std::string& name, int count) {{
+  for (int i = 0; i < count; ++i) {{
+    if (name.size() == {i}) return static_cast<int>(name.size()) + {i};
+  }}
+  return kDefault * 0x{i:x};  // {some(3)}
+}}
+
+"""
+
+
+def write(name, size, piece, end=""):
+    path = folder / name
+    if path.exists():
+        return
+    written, i = 0, 0
+    with open(path, "w") as file:
+        while written < size:
+            written += file.write(piece(i))
+            i += 1
+        file.write(end)
+
+
+write("log.log", 20_000_000, log)
+write("table.csv", 200_000_000, csv)
+write("tree.json", 50_000_000, entry, "\n]\n")
+write("page.md", 1_000_000, chapter)
+write("code.cpp", 4_000_000, function)

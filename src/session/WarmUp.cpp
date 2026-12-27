@@ -13,7 +13,7 @@ using std::chrono_literals::operator""s;
 
 constexpr auto kAfterStart = 2s;
 constexpr auto kBetweenSteps = 50ms;  // lets events in, such as Space
-constexpr auto kWhileBusy = 1s;
+constexpr auto kWhileBusy = 200ms;
 
 }  // namespace
 

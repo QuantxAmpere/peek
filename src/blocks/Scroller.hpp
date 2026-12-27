@@ -59,7 +59,7 @@ class Scroller : public QObject {
   Q_INVOKABLE void toEnd() { goFar(limit()); }
 
   // The same content in another size: every place moves to `place * factor + shift`. Motion goes on.
-  void transform(double factor, double shift, double content);
+  Q_INVOKABLE void transform(double factor, double shift, double content);
 
   // One frame. Called by the window's clock.
   void advance(double seconds);

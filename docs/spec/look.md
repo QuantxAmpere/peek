@@ -73,9 +73,8 @@ A change of the theme fades over 160 ms and must not load the document again.
 
 | Content | While loading | Reveal |
 |---|---|---|
-| Text, Markdown, code | Bars at the real line lengths and indents, from the first 64 KB; a sheen moves over them | Bars turn into text from top to bottom |
+| Text, Markdown, code, tables, JSON, archives | Nothing: the first rows are there faster than an outline could be | Bars at the real places of the texts turn into them from top to bottom |
 | PDF, Office | Page frames in their real size, then a thin box around every block of the page | Boxes fill with the page |
-| Tables, JSON, archives | Grid lines draw themselves; bars in the cells | Row by row, 12 ms apart, only the first screen |
 | Images | Frame with the real proportions and corner marks; in it the thumbnail if there is one, and the rows that are decoded | Sharpens (blur to none) if it was ready at once |
 | Video, audio | Frame; waveform bars grow as they are computed | Picture fades in |
 | STL and other meshes | Bounding box with dimension lines | A scan plane rises: wireframe below it, solid behind |

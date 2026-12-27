@@ -1,3 +1,7 @@
+add_subdirectory(code)
+add_subdirectory(csv)
 add_subdirectory(image)
+add_subdirectory(json)
+add_subdirectory(markdown)
 add_subdirectory(other)
 add_subdirectory(pdf)

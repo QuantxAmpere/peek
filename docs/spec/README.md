@@ -101,12 +101,14 @@ scrolled through their own PDFs and says it is at least as smooth as pdf.js**.
 *Built, and all numbers are met. Open: the user's own PDFs ([manual test](../manual-test.md), step 10), which nobody else can
 judge. The user asked to go on with the next milestones in the meantime.*
 
-### 4. Text
+### 4. Text (done)
 
 Read: building-blocks (text, rows, tables), viewers-documents. Code, Markdown, JSON, CSV.
 
 Done when: a 20 MB log, a 200 MB CSV, a 50 MB JSON file and a 1 MB Markdown file open within the budget and scroll without
 dropped frames, and highlighting matches the theme.
+
+*Built; all of it is met (`tools/bench-text`).*
 
 ### 5. Video and audio
 

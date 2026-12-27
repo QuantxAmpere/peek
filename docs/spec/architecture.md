@@ -28,7 +28,8 @@ src/session/    Session, DocumentStore, ViewerRegistry, WarmUp
 src/shell/      PreviewWindow, KeyMap, Compositor, Launcher
 src/theme/      Theme, KittyColors, Motion
 src/ui/         Main.qml, Header.qml, SettingsDialog.qml, and other shared QML
-src/blocks/     TileSurface, Scroller, FlowItem, RowsModel, … (building-blocks.md)
+src/blocks/     TileSurface, Scroller, FlowItem, RowsItem, … (building-blocks.md)
+src/text/       Reading, highlighting and showing text; what the viewers for code, CSV, JSON and Markdown share
 src/viewers/    one folder per viewer: C++, QML, shaders
 src/app/        main.cpp and the wiring
 src/worker/     peek-worker

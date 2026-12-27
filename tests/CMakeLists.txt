@@ -27,17 +27,36 @@ peek_test(session_test LIBRARIES peek_session SOURCES session/FakeDocument.hpp s
 peek_test(shell_test LIBRARIES peek_shell
   SOURCES shell/HyprlandCompositorTest.cpp shell/KeyMapTest.cpp shell/LauncherTest.cpp)
 peek_test(theme_test LIBRARIES peek_theme SOURCES theme/PaletteTest.cpp)
-peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
-peek_test(viewers_test LIBRARIES peek_viewer_image peek_viewer_other peek_viewer_pdf
-  SOURCES viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp viewers/PdfTest.cpp)
+peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/FlowLayoutTest.cpp blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
+peek_test(text_test LIBRARIES peek_text
+  SOURCES text/HighlighterTest.cpp text/LanguagesTest.cpp text/LineTextTest.cpp text/LuaPatternTest.cpp text/TextFileTest.cpp)
+peek_test(viewers_test
+  LIBRARIES peek_viewer_csv peek_viewer_image peek_viewer_json peek_viewer_markdown peek_viewer_other peek_viewer_pdf
+  SOURCES viewers/CsvFileTest.cpp viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp
+    viewers/PdfTest.cpp)
 
 # The parts of the plugin that do not need Thunar.
 peek_test(plugin_test
   SOURCES plugin/GridTest.cpp plugin/JsonTest.cpp ${PROJECT_SOURCE_DIR}/plugin/Grid.cpp ${PROJECT_SOURCE_DIR}/plugin/Json.cpp)
 target_include_directories(plugin_test PRIVATE ${PROJECT_SOURCE_DIR}/plugin)
 
+# A mouse for the end-to-end tests, for compositors that let programs move it. The package is built without it.
+pkg_check_modules(WaylandClient IMPORTED_TARGET wayland-client)
+pkg_get_variable(wlr_protocols wlr-protocols pkgdatadir)
+pkg_get_variable(wayland_scanner wayland-scanner wayland_scanner)
+if(WaylandClient_FOUND AND wlr_protocols AND wayland_scanner)
+  set(protocol ${CMAKE_CURRENT_BINARY_DIR}/virtual-pointer)
+  set(protocol_xml ${wlr_protocols}/unstable/wlr-virtual-pointer-unstable-v1.xml)
+  add_custom_command(OUTPUT ${protocol}.h ${protocol}.c DEPENDS ${protocol_xml}
+    COMMAND ${wayland_scanner} client-header ${protocol_xml} ${protocol}.h
+    COMMAND ${wayland_scanner} private-code ${protocol_xml} ${protocol}.c)
+  add_executable(pointer tools/pointer.cpp ${protocol}.h ${protocol}.c)
+  target_include_directories(pointer SYSTEM PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+  target_link_libraries(pointer PRIVATE peek_warnings PkgConfig::WaylandClient)
+endif()
+
 # With Thunar, in invisible sessions of their own.
-foreach(name follow images open panes pdf settings typing)
+foreach(name follow images open panes pdf settings text typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

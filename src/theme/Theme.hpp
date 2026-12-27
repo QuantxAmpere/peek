@@ -39,6 +39,8 @@ class Theme : public QObject {
 
   static Theme* create(QQmlEngine* engine, QJSEngine* scriptEngine);
   static void setInstance(Theme* instance);
+  // Null in tests that do not need one.
+  static Theme* instance();
 
   const Palette& palette() const { return shown_; }
 

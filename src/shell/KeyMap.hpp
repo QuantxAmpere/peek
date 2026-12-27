@@ -36,6 +36,7 @@ enum class Action : std::uint8_t {
   kEnd,
   kRotateRight,
   kRotateLeft,
+  kSource,
 };
 
 // What a viewer's QML gets as the name of an action: "zoomIn", "left".

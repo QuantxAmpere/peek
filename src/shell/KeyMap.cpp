@@ -56,6 +56,7 @@ constexpr std::array kBindings = {
     in(KeyGroup::kDocument, pressed(Qt::Key_End, Action::kEnd)),
     in(KeyGroup::kDocument, typed(u'g', Action::kStart)),
     in(KeyGroup::kDocument, typed(u'G', Action::kEnd)),
+    in(KeyGroup::kDocument, typed(u's', Action::kSource)),
 
     in(KeyGroup::kImage, typed(u'r', Action::kRotateRight)),
     in(KeyGroup::kImage, typed(u'R', Action::kRotateLeft)),
@@ -104,6 +105,8 @@ QString actionName(Action action) {
       return u"rotateRight"_s;
     case Action::kRotateLeft:
       return u"rotateLeft"_s;
+    case Action::kSource:
+      return u"source"_s;
     case Action::kClose:
     case Action::kOpen:
     case Action::kPreviousColumn:

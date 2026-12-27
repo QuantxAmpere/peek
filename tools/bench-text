@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Opens and scrolls through large texts in invisible sessions, with the release build, and compares the numbers with the
+# budgets in docs/spec/performance.md.
+#
+#   tools/bench-text [files...]     default: the test set of tests/data/make-texts
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ -z "${PEEK_BENCH_TEXT_INSIDE:-}" ]; then
+  [ -f build/release/build.ninja ] || cmake --preset release
+  cmake --build --preset release >/dev/null
+  tests/data/make-texts build/bench/text
+  [ $# -gt 0 ] || set -- build/bench/text/*
+  failed=0
+  PEEK_BENCH_TEXT_INSIDE=1 tools/headless "$0" "$@" || failed=1
+  # Two at a time, because they take turns.
+  while [ $# -gt 1 ]; do
+    echo "opening $(basename "$1") and $(basename "$2")"
+    PEEK_BENCH_RUNS=${PEEK_BENCH_RUNS:-8} PEEK_BENCH_CONTENT="80 150" tools/bench-open "$1" "$2" || failed=1
+    shift 2
+  done
+  exit "$failed"
+fi
+
+failed=0
+for file in "$@"; do
+  result=$(build/release/bin/peek --bench text-scroll "$file" 2>/dev/null)
+  jq -r --arg name "$(basename "$file")" \
+    '"\($name): \(.missedPercent) % of \(.frames) frames missed, \(.missedInARow) in a row; \(.memory / 1e6 | round) MB"' <<<"$result"
+  jq -e '.missedPercent <= 0.5 and .missedInARow <= 3' <<<"$result" >/dev/null || {
+    echo "  over the budget"
+    failed=1
+  }
+done
+exit "$failed"

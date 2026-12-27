@@ -29,6 +29,12 @@ const std::map<QByteArray, std::vector<BenchStep>>& scripts() {
         {.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
         {.times = 16, .every = 40ms, .wheel = kOut, .modifiers = Qt::ControlModifier},
         {.times = 60, .every = 15ms, .wheel = kDown, .modifiers = {}}}},
+      {"text-scroll",
+       {{.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
+        {.times = 3, .every = 100ms, .wheel = kDown, .modifiers = {}},
+        {.times = 150, .every = 15ms, .wheel = kDown, .modifiers = {}},
+        {.times = 100, .every = 15ms, .wheel = kUp, .modifiers = {}},
+        {.times = 100, .every = 8ms, .wheel = kDown, .modifiers = {}}}},
   };
   return kAll;
 }

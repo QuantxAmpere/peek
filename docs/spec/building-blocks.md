@@ -77,30 +77,32 @@ Zoom about a point: the content under the pointer stays there. Zoom steps are 1.
 
 ## FlowItem
 
-Draws laid-out text of any length: code, Markdown, drafts of documents.
+Draws documents of text, boxes and pictures of any length: Markdown, drafts of documents.
 
 ```cpp
-struct Fragment { double y; double height; std::variant<TextLine, Box, Picture, Rule> what; };  // sorted by y
-struct FlowLayout { std::vector<Fragment> fragments; double height; std::vector<LinkArea> links; };
+struct FlowFragment { QRectF area; std::variant<FlowText, FlowBox, FlowPicture> what; };  // later ones are on top
+struct FlowLayout { std::vector<FlowFragment> fragments; std::vector<FlowLink> links; double height; … };
 ```
 
-A job makes a `FlowLayout` for a width; `FlowItem` draws the fragments in view. `TextLine` holds a `QTextLayout` that the job
-has finished; `FlowItem` turns it into a `QSGTextNode` (`QQuickWindow::createTextNode()`), keeps the nodes of two screens
-around the view, and creates at most 60 per frame.
+A job makes a `FlowLayout` for a width; a `FlowSource` hands it over and loads pictures. `FlowText` holds a `QTextLayout` that
+the job has finished; `FlowItem` turns it into a `QSGTextNode` (`QQuickWindow::createTextNode()`) and keeps the nodes of one
+screen around the view. What is seen is there at once, the rest is made a few per frame.
 
 When the width changes, the old layout stays until the new one is there, and the text at the top edge stays where it is.
 
 ## Rows
 
-`RowsModel` (a `QAbstractListModel`) shows a tree as the flat list of its open rows: depth, name, value, kind, whether it can
-be opened. Used by JSON, archives and folders. `RowsView.qml` is a `ListView` with fixed row height (28) and `reuseItems`.
-Sources implement `childCount(node)` and `child(node, i)`; nothing is created for closed nodes, so a million entries are fine.
+Everything with rows of the same height: lines of code, JSON, tables, archives, folders. A `RowProvider` says how many there
+are and what is in one (`pieces()`: texts with a place, a style and maybe a width); `RowsItem` draws those in view, so a
+hundred million rows cost as much as a hundred. `RowsView.qml` adds scrolling, zoom, row numbers, a header, clicks and the
+reveal. `ListView` and `TableView` are not used: they know places only as floats in one item, which breaks after some
+hundred thousand rows, and need an item per cell.
 
 ## Table
 
-`TableSource` (rows, columns, cell text, alignment, header) and `DataTable.qml`, a `TableView` with fixed row height, sticky
-header and row numbers, stripes, and column widths from the first 200 rows (between 60 and 420, can be dragged). Numbers are
-right-aligned when 90 % of the first 200 values of a column are numbers. Used by CSV and spreadsheets.
+`TableContent` (a `RowProvider`: titles, cells, alignment) and `TableView.qml`: header, row numbers, stripes, and column widths
+from the first 200 rows (between 40 and 420, can be dragged). Numbers are right-aligned when 90 % of the first 200 values of a
+column are numbers. Cells that do not fit show in full with a click. Used by CSV and spreadsheets.
 
 ## MeshItem
 

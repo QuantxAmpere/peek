@@ -68,6 +68,7 @@ class Daemon : public QObject {
   Job launching_;
   Job openingLink_;
   Job loadingWarmUp_;
+  bool isProbingWarmUp_ = false;
   std::unique_ptr<Document> warmUpDocument_;
 };
 

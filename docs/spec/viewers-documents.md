@@ -60,18 +60,19 @@ Presentations open with one slide filling the window, and Page Down goes slide b
 
 Everything that inherits `text/plain`, plus known names (`Makefile`, `.gitignore`, `*.scad`, …).
 
-- **Loading:** `mmap` the file. Text if the first 8 KB have no NUL byte. UTF-8 if valid, UTF-16 with a byte order mark, else
-  Windows-1252. Show the first screen as soon as it is there; index the lines in a job. Over 200 MB: the first 200 MB and a
-  note.
-- **Showing:** `FlowItem` with fixed line height, line numbers, tab width 4. Without wrapping (default) lines scroll sideways
-  and are cut after 20 000 characters.
-- **Highlighting:** tree-sitter, in a job, up to 5 MB. The plain text shows first; colors fade in. Query only the visible lines
-  plus two screens.
+- **Loading:** read the file into memory (`TextFile`). It is not mapped: a log that gets shorter while it is shown would crash
+  the whole program. Text if the first 8 KB have no NUL byte. UTF-8 if valid, UTF-16 with a byte order mark, else
+  Windows-1252. The first 256 KB show as soon as they are there. Over 256 MB: the first 256 MB and a note.
+  Preloading reads at most 16 MB.
+- **Showing:** `TextView`, on `codeBackground`: a `RowsView` with line numbers, tab width 4. Lines are not wrapped; they scroll
+  sideways and are cut after 20 000 characters. Of lines over 1000 characters only the visible part is laid out.
+- **Highlighting:** tree-sitter, in a job, up to 5 MB. The plain text shows first. The query runs for blocks of 128 lines when
+  one of them comes into view.
 
 ### Highlighting
 
 `$PEEK_GRAMMARS` (`grammars.nix`) has `parser/<language>.so` with the symbol `tree_sitter_<language>`, and
-`queries/<language>/highlights.scm` from nvim-treesitter. `languages.json` in `src/viewers/code` maps extensions, names and
+`queries/<language>/highlights.scm` from nvim-treesitter. `languages.json` in `src/text` maps extensions, names and
 `#!` lines to languages. There is no OpenSCAD grammar; use `c` for it.
 
 - A query starting with `; inherits: a,b` needs the queries of `a` and `b` in front of it, recursively. Some of those exist only
@@ -97,10 +98,10 @@ Everything that inherits `text/plain`, plus known names (`Makefile`, `.gitignore
 | `property`, `variable.member`, `tag.attribute` | `code[6]` |
 | `variable.builtin`, `variable.parameter`, `label` | `code[13]` |
 | `tag`, `keyword.directive`, `keyword.import` | `code[9]` |
-| `operator`, `punctuation` | `textDim` |
+| `operator`, `punctuation` | `codeText` |
 | `markup.heading`, `markup.link` | `code[4]`, bold; `code[12]` |
-| `diff.plus`, `diff.minus` | `success`, `error` |
-| `variable` and everything else | `text` |
+| `diff.plus`, `diff.minus` | `code[2]`, `code[1]` |
+| `variable` and everything else | `codeText` |
 
 Tests: a file per language family with its expected spans, every predicate, and the Lua patterns that occur in the queries.
 
@@ -110,37 +111,38 @@ Tests: a file per language family with its expected spans, every predicate, and 
 
 - Column of at most 820 pixels in the middle, 16 px text, line height 1.6. Headings 2.0, 1.55, 1.25, 1.1 times the size, the
   first two with a line below.
-- Code blocks: `surface`, highlighted, language in the corner. Too wide lines are cut with a fade and shown in full with a
-  click. Inline code: `surface` behind it.
+- Code blocks: `codeBackground`, because that is what the colors of code were made for; highlighted, language in the corner. Too
+  wide lines go on in the next one. Inline code: `surface` behind it.
 - Tables with header, lines and stripes; quotes with a bar in `accent`; GitHub's `> [!NOTE]` blocks with their colors; real
-  check boxes (not clickable).
+  check boxes (not clickable). A table is never wider than the column: its cells wrap.
 - Local pictures load in a job; space is reserved from their header, so nothing jumps. Pictures from the internet are not
   loaded; their place shows the alternative text and the host.
 - Front matter becomes a small table on top. HTML: `<br>`, `<img>`, `<kbd>`, `<sub>`, `<sup>`, `<details>` work, other tags are
   dropped and their text stays. No formulas, no Mermaid; both show as code.
 - Links: `#anchors` scroll, everything else opens like Return does, `http` in the browser.
-- `s` shows the source.
+- `s` shows the source. The first 48 KB are laid out first, then all of it. Over 16 MB: as text.
 
 ## JSON
 
 `yyjson`, with comments, trailing commas, infinity and NaN allowed. It keeps the order of the keys. Also `jsonl` / `ndjson`,
-where every line is a value of its own (parse only the visible ones), `ipynb` for now as JSON.
+where every line is a value of its own (read as one array), `ipynb` for now as JSON.
 
-- Tree (`RowsModel`): key in `text`, value colored by type, closed objects with a summary (`{ name, version, … 14 }`,
-  `[ 2048 ]`). Opened so far that about 100 rows show.
+- Tree (`JsonContent` in a `RowsView`), on `codeBackground`: key like a property in code, value colored by type, closed objects
+  with a summary (`{ name, version, … 14 }`, `[ 2048 ]`). The outermost level is always open; the next ones as long as there are
+  at most 100 rows. Numbers show as they are written in the file.
 - A click opens and closes; Return always opens the file itself. `ctrl` + click opens everything below, up to 10 000 rows.
 - Strings that are colors get a swatch, links can be clicked, long strings are cut and shown in full with a click.
 - A broken file shows as code with the message and the place (`yyjson_locate_pos`), scrolled there.
-- Over 500 MB: as text.
+- `s` shows the text. Over 256 MB: as text.
 
 ## CSV
 
-`csv`, `tsv`. Shown with `DataTable`.
+`csv`, `tsv`. Shown with `TableView`. Over 256 MB: the first 256 MB and a note.
 
 - Separator: of `,` `;` tab `|`, the one that gives the most equal number of columns (more than 1) over the first 50 lines,
   ignoring what is in quotes. Quotes as in RFC 4180, also with line breaks inside.
-- Encoding as for text. The first 1000 rows show at once; a job indexes the start of every 256th row, so 200 MB need little
-  memory. Rows are parsed when they come into view.
+- Encoding as for text. The first 256 KB show at once; a job indexes the start of every 256th row. Rows are taken apart when
+  they come into view.
 - Header: yes, if no cell of the first row is a number and none is empty; otherwise the columns are called A, B, C.
 - Header line of the window: rows × columns, separator if it is not a comma.
 - Tests: quotes, line breaks in cells, different row lengths, empty file, one column, all separators, `\r\n`.
