@@ -31,7 +31,7 @@ enum class Preload : std::uint8_t {
 };
 
 // Which keys a viewer gets besides those that work everywhere.
-enum class KeyGroup : std::uint8_t { kDocument, kImage, kMedia, kModel, kGcode };
+enum class KeyGroup : std::uint8_t { kDocument, kImage, kMedia, kModel, kGcode, kSheet };
 
 // Files that can be read as text and as bytes have a switch between the two.
 enum class Side : std::uint8_t { kNone, kText, kBinary };

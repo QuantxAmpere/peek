@@ -2,9 +2,9 @@
 
 Select a file in Thunar, press Space, and see it instantly. Like Quick Look on macOS, for Thunar on Hyprland.
 
-**Status:** PDFs, images, video, audio, Markdown, source code, JSON, CSV, 3D models, G-code, fonts, archives and folders work. Of all
-other files, peek shows the details and the bytes. STEP and Office files are next. The [specification](docs/spec/README.md#milestones) says what
-comes next, the [goal](goal.md) where it is going.
+**Status:** PDFs, images, video, audio, Markdown, source code, JSON, CSV, 3D models, STEP files, G-code, Office documents,
+spreadsheets, fonts, archives and folders work. Of all other files, peek shows the details and the bytes. The
+[specification](docs/spec/README.md#milestones) says what comes next, the [goal](goal.md) where it is going.
 
 ## Installing
 

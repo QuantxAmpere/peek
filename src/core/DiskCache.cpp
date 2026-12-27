@@ -4,6 +4,7 @@
 #include <sys/stat.h>
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
@@ -12,6 +13,13 @@
 #include <vector>
 
 namespace peek {
+namespace {
+
+using Qt::StringLiterals::operator""_L1;
+
+constexpr qint64 kUnfinishedFor = qint64{60} * 60;  // seconds
+
+}  // namespace
 
 QString DiskCache::path(const QString& kind, const FileInfo& info, int version) const {
   QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -48,8 +56,15 @@ void DiskCache::cleanUp(const std::stop_token& stop) const {
   QDirIterator all(folder_, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
   while (all.hasNext()) {
     if (stop.stop_requested()) return;
-    files.push_back(all.nextFileInfo());
-    size += files.back().size();
+    QFileInfo file = all.nextFileInfo();
+    if (file.filePath().startsWith(folder_ + u'/' + kOfficeProfile)) continue;
+    // The names of results have no dot.
+    const bool isUnfinished = file.fileName().contains(".part"_L1) || file.fileName().endsWith(".draft"_L1);
+    if (isUnfinished && file.lastModified().secsTo(QDateTime::currentDateTime()) > kUnfinishedFor &&
+        QFile::remove(file.filePath()))
+      continue;
+    size += file.size();
+    files.push_back(std::move(file));
   }
   std::ranges::sort(files, {}, [](const QFileInfo& file) { return file.lastModified(); });
   for (const QFileInfo& file : files) {

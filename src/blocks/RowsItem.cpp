@@ -207,6 +207,7 @@ QList<QRectF> RowsItem::boxes() {
       double x = piece.x + (static_cast<double>(indent) * character_);
       if (piece.width > 0) length = std::min(length, piece.width);
       if (piece.isRight) x = piece.x + piece.width - length;
+      if (piece.isCentered) x = piece.x + (piece.width - length) / 2;
       if (length > 0)
         all.append({x - across_, (static_cast<double>(index) * rowHeight_) - down_ + (rowHeight_ * 0.25),
                     length, rowHeight_ * 0.5});
@@ -244,6 +245,7 @@ void RowsItem::build(qint64 index) {
   for (RowPiece& piece : pieces_) {
     double x = piece.x;
     double room = piece.width;
+    if (piece.fill.isValid()) built.swatches.emplace_back(QRectF(x, 0, room, rowHeight_), piece.fill);
     if (piece.swatch.isValid()) {
       const double size = std::round(rowHeight_ * 0.45);
       built.swatches.emplace_back(QRectF(x, std::round((rowHeight_ - size) / 2), size, size), piece.swatch);
@@ -265,6 +267,7 @@ void RowsItem::build(qint64 index) {
         needed = metrics.horizontalAdvance(piece.text);
       }
       if (piece.isRight) x += std::max(0.0, room - needed);
+      if (piece.isCentered) x += std::max(0.0, room - needed) / 2;
     }
     auto text = std::make_unique<QTextLayout>(piece.text, font);
     text->setCacheEnabled(true);
@@ -274,6 +277,7 @@ void RowsItem::build(qint64 index) {
     int done = 0;
     const auto add = [&](int end, const TextStyle& style) {
       if (end > done) formats.append({.start = done, .length = end - done, .format = formatOf(style)});
+      if (end > done && piece.color.isValid()) formats.last().format.setForeground(piece.color);
       done = std::max(done, end);
     };
     for (const TextSpan& span : piece.spans) {

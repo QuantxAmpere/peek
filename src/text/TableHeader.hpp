@@ -22,6 +22,8 @@ class TableHeader : public RowProvider {
 
   void pieces(qint64 row, const RowMetrics& metrics, std::vector<RowPiece>& into) override;
 
+  qint64 numberOf(qint64 /*row*/) const override { return 0; }
+
   bool isWide() const override { return true; }
 
  private:

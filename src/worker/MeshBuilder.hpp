@@ -4,6 +4,7 @@
 #include <QVector3D>
 #include <array>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include "mesh/MeshMeasure.hpp"
@@ -20,17 +21,26 @@ class MeshBuilder {
   };
 
   void add(const std::array<Corner, 3>& corners);
+  // The triangles that follow belong to a face of a CAD model. `diameter` as in MeshFace.
+  void beginFace(float diameter);
+  // Lines from corner to corner. Without triangles they are a mesh as well.
+  void addEdge(std::span<const QVector3D> corners);
 
-  // Empty if there were no triangles. Uses up the builder.
+  std::size_t vertices() const { return memory_.vertices.size(); }
+
+  // Empty if there was nothing. Uses up the builder.
   std::optional<Mesh> finish(std::int64_t parts);
 
  private:
   struct Memory {
     std::vector<MeshVertex> vertices;
     std::vector<QRgb> colors;
+    std::vector<QVector3D> edges;
+    std::vector<MeshFace> faces;
   };
 
   Memory memory_;
+  Bounds edges_;
   MeshMeasure measure_;
   bool hasColors_ = false;
 };

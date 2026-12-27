@@ -1,0 +1,836 @@
+#!/usr/bin/env python3
+"""Makes small Office files that LibreOffice opens without complaint: report.docx, report.odt,
+talk.pptx, talk.odp, table.xlsx and table.ods. With "large" it also makes large.xlsx and long.docx.
+
+    tests/data/make-office <folder> [large]
+"""
+import datetime
+import itertools
+import pathlib
+import random
+import struct
+import sys
+import zipfile
+import zlib
+from xml.sax.saxutils import escape
+
+FIXED = (2026, 1, 1, 0, 0, 0)  # every zip entry has this date, so the files are the same each time
+XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+RELS_CT = "application/vnd.openxmlformats-package.relationships+xml"
+R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+REL = R_NS + "/"
+OFFICE = "application/vnd.openxmlformats-officedocument."
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+W_NS = (f'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="{R_NS}" '
+        'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+        f'xmlns:a="{A_NS}" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"')
+P_NS = f'xmlns:a="{A_NS}" xmlns:r="{R_NS}" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
+MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+SHEET_NS = f'xmlns="{MAIN}" xmlns:r="{R_NS}"'
+ODF_NS = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+          'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
+          'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+          'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+          'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
+          'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" '
+          'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" '
+          'xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" '
+          'xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" office:version="1.3"')
+TABLE_STYLE = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"
+
+folder = pathlib.Path(sys.argv[1])
+folder.mkdir(parents=True, exist_ok=True)
+rng = random.Random(7)
+
+
+def write_zip(name, parts):
+    """Writes (path, data) pairs in order. data is text, bytes or an iterable of chunks."""
+    with zipfile.ZipFile(folder / name, "w", zipfile.ZIP_DEFLATED) as z:
+        for path, data in parts:
+            info = zipfile.ZipInfo(path, FIXED)
+            info.compress_type = zipfile.ZIP_STORED if path == "mimetype" else zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            chunks = [data] if isinstance(data, (str, bytes)) else data
+            with z.open(info, "w") as out:
+                for chunk in chunks:
+                    out.write(chunk.encode() if isinstance(chunk, str) else chunk)
+
+
+def content_types(defaults, overrides):
+    body = "".join(f'<Default Extension="{e}" ContentType="{t}"/>' for e, t in defaults)
+    body += "".join(f'<Override PartName="{p}" ContentType="{t}"/>' for p, t in overrides)
+    return XML + f'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{body}</Types>'
+
+
+def rels(items):
+    """Items are (id, type, target) or (id, type, target, "External")."""
+    out = ""
+    for item in items:
+        mode = f' TargetMode="{item[3]}"' if len(item) > 3 else ""
+        out += f'<Relationship Id="{item[0]}" Type="{item[1]}" Target="{escape(item[2])}"{mode}/>'
+    return XML + f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{out}</Relationships>'
+
+
+def png(width=200, height=120):
+    rows = []
+    for y in range(height):
+        row = bytearray(b"\x00")
+        for x in range(width):
+            row += bytes((x * 255 // (width - 1), y * 255 // (height - 1), 160))
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+def xfrm(x, y, cx, cy):
+    return f'<a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
+
+
+def theme(name):
+    accents = ["4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"]
+    scheme = ('<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1>'
+              '<a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>'
+              '<a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2>'
+              + "".join(f'<a:accent{i}><a:srgbClr val="{c}"/></a:accent{i}>' for i, c in enumerate(accents, 1))
+              + '<a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink>')
+    fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'
+    line = '<a:ln w="6350">' + fill + "</a:ln>"
+    effects = "<a:effectStyle><a:effectLst/></a:effectStyle>" * 3
+    fonts = ('<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/>'
+             '<a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/>'
+             '<a:cs typeface=""/></a:minorFont></a:fontScheme>')
+    formats = (f'<a:fmtScheme name="Office"><a:fillStyleLst>{fill * 3}</a:fillStyleLst>'
+               f'<a:lnStyleLst>{line * 3}</a:lnStyleLst><a:effectStyleLst>{effects}</a:effectStyleLst>'
+               f'<a:bgFillStyleLst>{fill * 3}</a:bgFillStyleLst></a:fmtScheme>')
+    return XML + (f'<a:theme xmlns:a="{A_NS}" name="{name}"><a:themeElements>'
+                  f'<a:clrScheme name="Office">{scheme}</a:clrScheme>{fonts}{formats}'
+                  '</a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>')
+
+
+# Made-up plain English text, the same each time.
+SUBJECTS = ["The team", "Our manager", "The office", "Each customer", "The school nearby", "A small club",
+            "The river town", "Every reader", "The new engineer", "Our neighbour"]
+VERBS = ["checked", "moved", "counted", "painted", "described", "shared", "repaired", "planned", "explained"]
+OBJECTS = ["the old files", "a short list", "the new desk", "several careful notes", "the kitchen window",
+           "the monthly budget", "a map of the valley", "the spare parts", "the morning schedule"]
+TAILS = ["before the rain started", "after lunch on Tuesday", "with a calm voice",
+         "in the second week of March", "without any help", "to keep everyone informed", "", ""]
+
+
+def sentence():
+    words = (rng.choice(SUBJECTS), rng.choice(VERBS), rng.choice(OBJECTS), rng.choice(TAILS))
+    return " ".join(word for word in words if word) + "."
+
+
+def paragraph(count):
+    return " ".join(sentence() for _ in range(count))
+
+
+# ---------- Word ----------
+
+def run(text, bold=False, italic=False, underline=False):
+    props = ("<w:b/>" if bold else "") + ("<w:i/>" if italic else "") + ('<w:u w:val="single"/>' if underline else "")
+    rpr = f"<w:rPr>{props}</w:rPr>" if props else ""
+    return f'<w:r>{rpr}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
+
+
+def para(content, style=None, ppr=""):
+    props = (f'<w:pStyle w:val="{style}"/>' if style else "") + ppr
+    return f"<w:p>{'<w:pPr>' + props + '</w:pPr>' if props else ''}{content}</w:p>"
+
+
+def numbered(text, level, num):
+    return para(run(text), "ListParagraph", f'<w:numPr><w:ilvl w:val="{level}"/><w:numId w:val="{num}"/></w:numPr>')
+
+
+def table(rows):
+    borders = "".join(f'<w:{side} w:val="single" w:sz="4" w:space="0" w:color="808080"/>'
+                      for side in ("top", "left", "bottom", "right", "insideH", "insideV"))
+    grid = '<w:gridCol w:w="3008"/>' * 3
+    out = (f'<w:tbl><w:tblPr><w:tblW w:w="9024" w:type="dxa"/><w:tblBorders>{borders}</w:tblBorders>'
+           f'<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>{grid}</w:tblGrid>')
+    for r, cells in enumerate(rows):
+        head = r == 0
+        header_row = "<w:trPr><w:tblHeader/></w:trPr>" if head else ""
+        shade = '<w:shd w:val="clear" w:color="auto" w:fill="D9E2F3"/>' if head else ""
+        cols = "".join(f'<w:tc><w:tcPr><w:tcW w:w="3008" w:type="dxa"/>{shade}</w:tcPr>'
+                       f'{para(run(text, bold=head))}</w:tc>' for text in cells)
+        out += f"<w:tr>{header_row}{cols}</w:tr>"
+    return out + "</w:tbl>"
+
+
+def picture_para():
+    cx, cy = 2286000, 1371600
+    return para(
+        '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+        f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>'
+        '<wp:docPr id="1" name="Gradient" descr="A colour gradient"/><wp:cNvGraphicFramePr/>'
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>'
+        '<pic:nvPicPr><pic:cNvPr id="1" name="image1.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+        '<pic:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+        f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>'
+        "</wp:inline></w:drawing></w:r>", ppr='<w:jc w:val="center"/>')
+
+
+def report_items():
+    link = ('<w:hyperlink r:id="rId4"><w:r><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr>'
+            "<w:t>the project page</w:t></w:r></w:hyperlink>")
+    items = [
+        para(run("Annual report"), "Title"),
+        para(run("Summary"), "Heading1"),
+        para(run("This year the team wrote ") + run("several", bold=True) + run(" new notes, ")
+             + run("some", italic=True) + run(" old plans and ") + run("the budget", underline=True)
+             + run(" grew slowly.")),
+        para(run("  Spaces   matter here,  so this line keeps them.  ")),
+        numbered("The first bullet point", 0, 1),
+        numbered("The second bullet point, on level two", 1, 1),
+        numbered("The third bullet point", 0, 1),
+        numbered("First numbered step", 0, 2),
+        numbered("Second numbered step", 0, 2),
+        table([["Item", "Quantity", "Cost"], ["Paper", "120", "34.50"], ["Ink", "4", "78.00"]]),
+        picture_para(),
+        para(run("Read more on ") + link, ppr='<w:jc w:val="center"/>'),
+        '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
+        para(run("Details"), "Heading1"),
+    ]
+    return items + [para(run(paragraph(4))) for _ in range(40)]
+
+
+def long_items():
+    for n in range(1, 373):
+        yield para(run(f"Chapter {n}"), "Heading1")
+        for k in range(1, 9):
+            if k == 4:
+                yield para(run(f"Part {n}.{k}"), "Heading2")
+            yield para(run(paragraph(5)))
+
+
+def level(ilvl, fmt, text, left):
+    return (f'<w:lvl w:ilvl="{ilvl}"><w:start w:val="1"/><w:numFmt w:val="{fmt}"/><w:lvlText w:val="{text}"/>'
+            f'<w:lvlJc w:val="left"/><w:pPr><w:ind w:left="{left}" w:hanging="360"/></w:pPr></w:lvl>')
+
+
+NUMBERING = XML + (f"<w:numbering {W_NS}>"
+                   '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>'
+                   + level(0, "bullet", "•", 720) + level(1, "bullet", "–", 1440) + "</w:abstractNum>"
+                   '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>'
+                   + level(0, "decimal", "%1.", 720) + level(1, "lowerLetter", "%2)", 1440) + "</w:abstractNum>"
+                   '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>'
+                   '<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>')
+
+
+def heading_style(sid, name, outline, size):
+    return (f'<w:style w:type="paragraph" w:styleId="{sid}"><w:name w:val="{name}"/><w:basedOn w:val="Normal"/>'
+            '<w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120"/>'
+            f'<w:outlineLvl w:val="{outline}"/></w:pPr><w:rPr><w:b/><w:color w:val="1F4E79"/>'
+            f'<w:sz w:val="{size}"/><w:szCs w:val="{size}"/></w:rPr></w:style>')
+
+
+STYLES = XML + (f"<w:styles {W_NS}>"
+    '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Carlito" w:hAnsi="Carlito" w:eastAsia="Carlito" '
+    'w:cs="Carlito"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault>'
+    '<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault>'
+    "</w:docDefaults>"
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>'
+    '<w:rPr><w:rFonts w:ascii="Carlito" w:hAnsi="Carlito"/><w:sz w:val="22"/></w:rPr></w:style>'
+    '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/>'
+    '<w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="240"/></w:pPr>'
+    '<w:rPr><w:sz w:val="56"/><w:szCs w:val="56"/></w:rPr></w:style>'
+    + heading_style("Heading1", "heading 1", 0, 32) + heading_style("Heading2", "heading 2", 1, 26)
+    + '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/>'
+    '<w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="60"/><w:ind w:left="720"/></w:pPr></w:style>'
+    '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont">'
+    '<w:name w:val="Default Paragraph Font"/></w:style></w:styles>')
+
+
+def docx_parts(items):
+    head = XML + f"<w:document {W_NS}><w:body>"
+    tail = ('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" '
+            'w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>'
+            "</w:body></w:document>")
+    word = OFFICE + "wordprocessingml."
+    overrides = [("/word/document.xml", word + "document.main+xml"), ("/word/styles.xml", word + "styles+xml"),
+                 ("/word/numbering.xml", word + "numbering+xml")]
+    return [
+        ("[Content_Types].xml", content_types([("rels", RELS_CT), ("xml", "application/xml"),
+                                               ("png", "image/png")], overrides)),
+        ("_rels/.rels", rels([("rId1", REL + "officeDocument", "word/document.xml")])),
+        ("word/document.xml", itertools.chain([head], items, [tail])),
+        ("word/_rels/document.xml.rels", rels([
+            ("rId1", REL + "styles", "styles.xml"), ("rId2", REL + "numbering", "numbering.xml"),
+            ("rId3", REL + "image", "media/image1.png"),
+            ("rId4", REL + "hyperlink", "https://example.com/peek", "External")])),
+        ("word/styles.xml", STYLES),
+        ("word/numbering.xml", NUMBERING),
+        ("word/media/image1.png", png()),
+    ]
+
+
+# ---------- OpenDocument (text, presentation, spreadsheet) ----------
+
+def odf_parts(mimetype, content, styles):
+    manifest = XML + (
+        '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">'
+        f'<manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="{mimetype}"/>'
+        '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>'
+        '<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>'
+        "</manifest:manifest>")
+    return [("mimetype", mimetype), ("META-INF/manifest.xml", manifest),
+            ("content.xml", XML + content), ("styles.xml", XML + styles)]
+
+
+def page_layout(width, height, orientation, margin):
+    return (f'<style:page-layout style:name="PM1"><style:page-layout-properties fo:page-width="{width}" '
+            f'fo:page-height="{height}" style:print-orientation="{orientation}" fo:margin-top="{margin}" '
+            f'fo:margin-bottom="{margin}" fo:margin-left="{margin}" fo:margin-right="{margin}"/></style:page-layout>')
+
+
+def odf_styles(layout, body=""):
+    return (f"<office:document-styles {ODF_NS}><office:styles>{body}</office:styles>"
+            f"<office:automatic-styles>{layout}</office:automatic-styles><office:master-styles>"
+            '<style:master-page style:name="Default" style:page-layout-name="PM1"/></office:master-styles>'
+            "</office:document-styles>")
+
+
+def list_style(name):
+    levels = "".join(
+        f'<text:list-level-style-bullet text:level="{i}" text:bullet-char="{char}">'
+        f'<style:list-level-properties text:space-before="{0.4 * i}cm" text:min-label-width="0.4cm"/>'
+        "</text:list-level-style-bullet>" for i, char in ((1, "•"), (2, "–")))
+    return f'<text:list-style style:name="{name}">{levels}</text:list-style>'
+
+
+def heading_odf(level_no, size):
+    return (f'<style:style style:name="Heading_20_{level_no}" style:display-name="Heading {level_no}" '
+            'style:family="paragraph" style:class="text" '
+            f'style:default-outline-level="{level_no}" style:next-style-name="Standard">'
+            '<style:paragraph-properties fo:margin-top="0.4cm" fo:keep-with-next="always"/>'
+            f'<style:text-properties fo:font-size="{size}" fo:font-weight="bold" fo:color="#1f4e79"/></style:style>')
+
+
+ODT_STYLES = odf_styles(
+    page_layout("21cm", "29.7cm", "portrait", "2.5cm"),
+    '<style:default-style style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.2cm"/>'
+    '<style:text-properties fo:font-size="11pt" fo:language="en" fo:country="US"/></style:default-style>'
+    '<style:style style:name="Standard" style:family="paragraph" style:class="text"/>'
+    + heading_odf(1, "16pt") + heading_odf(2, "13pt"))
+
+
+def span(text, style):
+    return f'<text:span text:style-name="{style}">{escape(text)}</text:span>'
+
+
+def odt_table(rows):
+    out = ('<table:table table:name="Table1" table:style-name="Tab1">'
+           '<table:table-column table:style-name="TabCol" table:number-columns-repeated="3"/>')
+    for r, cells in enumerate(rows):
+        head = r == 0
+        out += "<table:table-row>" + "".join(
+            f'<table:table-cell table:style-name="{"TabHead" if head else "TabCell"}" office:value-type="string">'
+            f"<text:p>{span(text, 'T1') if head else escape(text)}</text:p></table:table-cell>"
+            for text in cells) + "</table:table-row>"
+    return out + "</table:table>"
+
+
+ODT_AUTO = (
+    '<style:style style:name="T1" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>'
+    '<style:style style:name="T2" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>'
+    '<style:style style:name="Tab1" style:family="table"><style:table-properties style:width="15cm" '
+    'table:align="left"/></style:style>'
+    '<style:style style:name="TabCol" style:family="table-column">'
+    '<style:table-column-properties style:column-width="5cm"/></style:style>'
+    '<style:style style:name="TabCell" style:family="table-cell"><style:table-cell-properties '
+    'fo:border="0.5pt solid #808080" fo:padding="0.1cm"/></style:style>'
+    '<style:style style:name="TabHead" style:family="table-cell"><style:table-cell-properties '
+    'fo:background-color="#d9e2f3" fo:border="0.5pt solid #808080" fo:padding="0.1cm"/></style:style>'
+    + list_style("L1"))
+
+
+def odt_content():
+    bullets = ("<text:list text:style-name=\"L1\">"
+               "<text:list-item><text:p>First point</text:p></text:list-item>"
+               "<text:list-item><text:p>Second point</text:p>"
+               '<text:list text:style-name="L1"><text:list-item><text:p>Nested point</text:p></text:list-item>'
+               "</text:list></text:list-item>"
+               "<text:list-item><text:p>Third point</text:p></text:list-item></text:list>")
+    mixed = (f"Some words are {span('bold', 'T1')}, some are {span('italic', 'T2')} and the rest are plain. "
+             + escape(sentence()))
+    body = ['<text:h text:style-name="Heading_20_1" text:outline-level="1">Summary</text:h>',
+            f"<text:p>{mixed}</text:p>"]
+    body += [f"<text:p>{escape(paragraph(3))}</text:p>" for _ in range(4)]
+    body += ['<text:h text:style-name="Heading_20_2" text:outline-level="2">Costs</text:h>', bullets,
+             odt_table([["Item", "Quantity", "Cost"], ["Paper", "120", "34.50"], ["Ink", "4", "78.00"]])]
+    body += [f"<text:p>{escape(paragraph(3))}</text:p>" for _ in range(5)]
+    body += ['<text:h text:style-name="Heading_20_1" text:outline-level="1">Details</text:h>']
+    body += [f"<text:p>{escape(paragraph(3))}</text:p>" for _ in range(7)]
+    body += ['<text:h text:style-name="Heading_20_2" text:outline-level="2">Notes</text:h>']
+    body += [f"<text:p>{escape(paragraph(3))}</text:p>" for _ in range(3)]
+    return (f"<office:document-content {ODF_NS}><office:automatic-styles>{ODT_AUTO}</office:automatic-styles>"
+            f"<office:body><office:text>{''.join(body)}</office:text></office:body></office:document-content>")
+
+
+ODP_AUTO = (
+    '<style:style style:name="P1" style:family="paragraph"><style:text-properties fo:font-size="36pt" '
+    'fo:font-weight="bold"/></style:style>'
+    '<style:style style:name="P2" style:family="paragraph"><style:text-properties fo:font-size="24pt"/></style:style>'
+    '<style:style style:name="P3" style:family="paragraph"><style:text-properties fo:font-size="24pt" '
+    'fo:color="#ffffff"/></style:style>'
+    '<style:style style:name="gr_none" style:family="graphic"><style:graphic-properties draw:fill="none" '
+    'draw:stroke="none"/></style:style>'
+    '<style:style style:name="gr_fill" style:family="graphic"><style:graphic-properties draw:fill="solid" '
+    'draw:fill-color="#c55a11" draw:stroke="none"/></style:style>'
+    + list_style("L1"))
+
+
+def odp_p(text, style):
+    return f'<text:p text:style-name="{style}">{escape(text)}</text:p>'
+
+
+def odp_frame(style, x, y, w, h, body):
+    return (f'<draw:frame draw:style-name="{style}" draw:layer="layout" svg:width="{w}cm" svg:height="{h}cm" '
+            f'svg:x="{x}cm" svg:y="{y}cm"><draw:text-box>{body}</draw:text-box></draw:frame>')
+
+
+def odp_content():
+    bullets = "".join(f"<text:list-item><text:p>{escape(t)}</text:p></text:list-item>"
+                      for t in ["Ready for slides", "Frames with a position", "Lists with bullets", "Plain text"])
+    pages = [
+        [odp_frame("gr_none", 2, 3.5, 24, 3, odp_p("Peek at office files", "P1")),
+         odp_frame("gr_none", 2, 7, 24, 2, odp_p("Slides, sheets and documents", "P2"))],
+        [odp_frame("gr_none", 2, 1.5, 24, 2.5, odp_p("Bullets", "P1")),
+         odp_frame("gr_none", 2, 5, 24, 8, f'<text:list text:style-name="L1">{bullets}</text:list>')],
+        [odp_frame("gr_none", 2, 1.5, 24, 2.5, odp_p("Frames and fills", "P1")),
+         odp_frame("gr_none", 2, 5, 12, 2, odp_p("A text box", "P2")),
+         odp_frame("gr_fill", 2, 8, 10, 4, odp_p("Filled box", "P3"))],
+    ]
+    rendered = "".join(f'<draw:page draw:name="page{n}" draw:master-page-name="Default">{"".join(frames)}</draw:page>'
+                       for n, frames in enumerate(pages, 1))
+    return (f"<office:document-content {ODF_NS}><office:automatic-styles>{ODP_AUTO}</office:automatic-styles>"
+            f"<office:body><office:presentation>{rendered}</office:presentation></office:body>"
+            "</office:document-content>")
+
+
+ODP_STYLES = odf_styles(page_layout("28cm", "15.75cm", "landscape", "0cm"))
+
+
+def ods_text(text, style=""):
+    attr = f' table:style-name="{style}"' if style else ""
+    return f'<table:table-cell{attr} office:value-type="string"><text:p>{escape(text)}</text:p></table:table-cell>'
+
+
+def ods_number(value, formula=None, percent=False):
+    kind = "percentage" if percent else "float"
+    shown = f"{round(value * 100)}%" if percent else value
+    extra = f' table:formula="{formula}"' if formula else ""
+    return (f'<table:table-cell{extra} office:value-type="{kind}" office:value="{value}">'
+            f"<text:p>{shown}</text:p></table:table-cell>")
+
+
+def ods_date(day):
+    shown = day.strftime("%d.%m.%Y")
+    return (f'<table:table-cell table:style-name="ce_date" office:value-type="date" '
+            f'office:date-value="{day.isoformat()}"><text:p>{shown}</text:p></table:table-cell>')
+
+
+def ods_row(cells):
+    return f"<table:table-row>{''.join(cells)}</table:table-row>"
+
+
+def ods_content():
+    head = ods_row([ods_text(t, "ce_bold") for t in ["Item", "Amount", "Share", "Date"]])
+    budget = [head,
+              ods_row([ods_text("Paper"), ods_number(120.5), ods_number(0.25, percent=True),
+                       ods_date(datetime.date(2026, 3, 1))]),
+              ods_row([ods_text("Ink"), ods_number(78), ods_number(0.15, percent=True),
+                       ods_date(datetime.date(2026, 3, 4))]),
+              ods_row([ods_text("Total"), ods_number(198.5, "of:=SUM([.B2:.B3])")])]
+    notes = [ods_row([ods_text("Notes", "ce_bold")]), ods_row([ods_text("Prices include tax.")]),
+             ods_row([ods_text("Dates are day first.")])]
+    sheets = [("Budget", budget), ("Notes", notes)]
+    rendered = "".join(f'<table:table table:name="{name}"><table:table-column table:number-columns-repeated="4"/>'
+                       f'{"".join(rows)}</table:table>' for name, rows in sheets)
+    auto = ('<number:date-style style:name="N_date"><number:day number:style="long"/><number:text>.</number:text>'
+            '<number:month number:style="long"/><number:text>.</number:text><number:year number:style="long"/></number:date-style>'
+            '<style:style style:name="ce_date" style:family="table-cell" style:data-style-name="N_date"/>'
+            '<style:style style:name="ce_bold" style:family="table-cell"><style:text-properties '
+            'fo:font-weight="bold"/></style:style>')
+    return (f"<office:document-content {ODF_NS}><office:automatic-styles>{auto}</office:automatic-styles>"
+            f"<office:body><office:spreadsheet>{rendered}</office:spreadsheet></office:body>"
+            "</office:document-content>")
+
+
+ODS_STYLES = f"<office:document-styles {ODF_NS}><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>"
+
+
+# ---------- PowerPoint ----------
+
+GROUP = ('<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+         '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/>'
+         '<a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>')
+EMPTY = '<a:p><a:endParaRPr lang="en-US"/></a:p>'
+TITLE_FRAME = xfrm(838200, 365125, 10515600, 1325563)
+BODY_FRAME = xfrm(838200, 1825625, 10515600, 4351338)
+
+
+def a_para(text, ppr="", attrs="", inner=""):
+    return f'<a:p>{ppr}<a:r><a:rPr lang="en-US"{attrs}>{inner}</a:rPr><a:t>{escape(text)}</a:t></a:r></a:p>'
+
+
+def placeholder(sid, name, ph, paragraphs, frame=""):
+    return (f'<p:sp><p:nvSpPr><p:cNvPr id="{sid}" name="{name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>'
+            f"<p:nvPr>{ph}</p:nvPr></p:nvSpPr><p:spPr>{frame}</p:spPr>"
+            f"<p:txBody><a:bodyPr/><a:lstStyle/>{''.join(paragraphs)}</p:txBody></p:sp>")
+
+
+def shape(sid, name, frame, fill, paragraphs, body='<a:bodyPr wrap="square"/>', txbox=False):
+    cnv = '<p:cNvSpPr txBox="1"/>' if txbox else "<p:cNvSpPr/>"
+    return (f'<p:sp><p:nvSpPr><p:cNvPr id="{sid}" name="{name}"/>{cnv}<p:nvPr/></p:nvSpPr>'
+            f'<p:spPr>{frame}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{fill}</p:spPr>'
+            f"<p:txBody>{body}<a:lstStyle/>{''.join(paragraphs)}</p:txBody></p:sp>")
+
+
+def picture(sid, rid, frame):
+    return (f'<p:pic><p:nvPicPr><p:cNvPr id="{sid}" name="Picture {sid}" descr="A colour gradient"/>'
+            '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+            f'<p:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+            f'<p:spPr>{frame}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
+
+
+def table_frame(sid, rows):
+    grid = '<a:gridCol w="3505200"/>' * 3
+    trs = ""
+    for r, cells in enumerate(rows):
+        head = r == 0
+        fill = '<a:solidFill><a:srgbClr val="D9E2F3"/></a:solidFill>' if head else ""
+        attrs = ' b="1"' if head else ""
+        tcs = "".join(f'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>{a_para(text, attrs=attrs)}'
+                      f"</a:txBody><a:tcPr>{fill}</a:tcPr></a:tc>" for text in cells)
+        trs += f'<a:tr h="500000">{tcs}</a:tr>'
+    return (f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{sid}" name="Table {sid}"/>'
+            '<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'
+            '<p:xfrm><a:off x="838200" y="1825625"/><a:ext cx="10515600" cy="2000000"/></p:xfrm>'
+            '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
+            f'<a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>{grid}</a:tblGrid>{trs}</a:tbl>'
+            "</a:graphicData></a:graphic></p:graphicFrame>")
+
+
+def slide(shapes):
+    return XML + (f'<p:sld {P_NS}><p:cSld><p:spTree>{GROUP}{"".join(shapes)}</p:spTree></p:cSld>'
+                  "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
+
+
+def title(text):
+    return placeholder(2, "Title 1", '<p:ph type="title"/>', [a_para(text)])
+
+
+def slides():
+    no_bullet = '<a:pPr marL="0" indent="0"><a:buNone/></a:pPr>'
+    one = slide([title("Peek at office files"),
+                 placeholder(3, "Subtitle 2", '<p:ph type="subTitle" idx="1"/>',
+                             [a_para("Slides, sheets and documents", no_bullet)])])
+    points = ["Slides with a title and bullets", "Text boxes with their own position", "Pictures and tables",
+              "Shapes filled with a colour"]
+    two = slide([title("Bullet points"),
+                 placeholder(3, "Content Placeholder 2", '<p:ph idx="1"/>', [a_para(t) for t in points])])
+    rect = shape(5, "Rectangle 4", xfrm(6400000, 1825625, 4600000, 1500000),
+                 '<a:solidFill><a:srgbClr val="C55A11"/></a:solidFill><a:ln><a:noFill/></a:ln>',
+                 [a_para("Filled rectangle", '<a:pPr algn="ctr"/>', ' sz="2000"',
+                         '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>')],
+                 body='<a:bodyPr anchor="ctr"/>')
+    text = shape(4, "TextBox 3", xfrm(838200, 1825625, 5000000, 900000), "<a:noFill/>",
+                 [a_para("A text box with its own position", attrs=' sz="2000"')], txbox=True)
+    three = slide([title("Shapes and pictures"), text, rect,
+                   picture(6, "rId2", xfrm(838200, 3100000, 3000000, 1800000))])
+    four = slide([title("A table"), table_frame(3, [["Item", "Count", "Status"], ["Plans", "12", "Done"],
+                                                     ["Maps", "7", "Open"], ["Notes", "30", "Done"]])])
+    return [one, two, three, four]
+
+
+def master_xml():
+    title_ph = placeholder(2, "Title Placeholder 1", '<p:ph type="title"/>', [EMPTY], TITLE_FRAME)
+    body_ph = placeholder(3, "Text Placeholder 2", '<p:ph type="body" idx="1"/>', [EMPTY], BODY_FRAME)
+    colors = "".join(f'accent{i}="accent{i}" ' for i in range(1, 7))
+    levels = ('<p:titleStyle><a:lvl1pPr algn="l"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:buNone/>'
+              '<a:defRPr sz="4400"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill>'
+              '<a:latin typeface="+mj-lt"/></a:defRPr></a:lvl1pPr></p:titleStyle>'
+              '<p:bodyStyle><a:lvl1pPr marL="228600" indent="-228600" algn="l">'
+              '<a:spcBef><a:spcPts val="1000"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="•"/>'
+              '<a:defRPr sz="2800"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill>'
+              '<a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr>'
+              '<a:lvl2pPr marL="685800" indent="-228600" algn="l"><a:spcBef><a:spcPts val="500"/></a:spcBef>'
+              '<a:buFont typeface="Arial"/><a:buChar char="–"/><a:defRPr sz="2400">'
+              '<a:latin typeface="+mn-lt"/></a:defRPr></a:lvl2pPr></p:bodyStyle>'
+              '<p:otherStyle><a:defPPr><a:defRPr lang="en-US"/></a:defPPr></p:otherStyle>')
+    return XML + (f'<p:sldMaster {P_NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>'
+                  f"<p:spTree>{GROUP}{title_ph}{body_ph}</p:spTree></p:cSld>"
+                  '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" ' + colors
+                  + 'hlink="hlink" folHlink="folHlink"/>'
+                  '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>'
+                  f"<p:txStyles>{levels}</p:txStyles></p:sldMaster>")
+
+
+def layout_xml():
+    title_ph = placeholder(2, "Title 1", '<p:ph type="title"/>', [EMPTY], TITLE_FRAME)
+    body_ph = placeholder(3, "Content Placeholder 2", '<p:ph idx="1"/>', [EMPTY], BODY_FRAME)
+    return XML + (f'<p:sldLayout {P_NS} type="titleAndContent" preserve="1"><p:cSld name="Title and content">'
+                  f"<p:spTree>{GROUP}{title_ph}{body_ph}</p:spTree></p:cSld>"
+                  "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>")
+
+
+def presentation_xml():
+    ids = "".join(f'<p:sldId id="{256 + i}" r:id="rId{i + 2}"/>' for i in range(4))
+    return XML + (f'<p:presentation {P_NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/>'
+                  f"</p:sldMasterIdLst><p:sldIdLst>{ids}</p:sldIdLst>"
+                  '<p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>')
+
+
+def pptx_parts():
+    ct = OFFICE + "presentationml."
+    overrides = [("/ppt/presentation.xml", ct + "presentation.main+xml"),
+                 ("/ppt/slideMasters/slideMaster1.xml", ct + "slideMaster+xml"),
+                 ("/ppt/slideLayouts/slideLayout1.xml", ct + "slideLayout+xml"),
+                 ("/ppt/theme/theme1.xml", OFFICE + "theme+xml"),
+                 ("/ppt/presProps.xml", ct + "presProps+xml"), ("/ppt/viewProps.xml", ct + "viewProps+xml"),
+                 ("/ppt/tableStyles.xml", ct + "tableStyles+xml")]
+    overrides += [(f"/ppt/slides/slide{i}.xml", ct + "slide+xml") for i in range(1, 5)]
+    layout = ("rId1", REL + "slideLayout", "../slideLayouts/slideLayout1.xml")
+    pres_rels = ([("rId1", REL + "slideMaster", "slideMasters/slideMaster1.xml")]
+                 + [(f"rId{i + 1}", REL + "slide", f"slides/slide{i}.xml") for i in range(1, 5)]
+                 + [("rId6", REL + "theme", "theme/theme1.xml"), ("rId7", REL + "presProps", "presProps.xml"),
+                    ("rId8", REL + "viewProps", "viewProps.xml"), ("rId9", REL + "tableStyles", "tableStyles.xml")])
+    parts = [
+        ("[Content_Types].xml", content_types([("rels", RELS_CT), ("xml", "application/xml"),
+                                               ("png", "image/png")], overrides)),
+        ("_rels/.rels", rels([("rId1", REL + "officeDocument", "ppt/presentation.xml")])),
+        ("ppt/presentation.xml", presentation_xml()),
+        ("ppt/_rels/presentation.xml.rels", rels(pres_rels)),
+        ("ppt/slideMasters/slideMaster1.xml", master_xml()),
+        ("ppt/slideMasters/_rels/slideMaster1.xml.rels", rels([
+            ("rId1", REL + "slideLayout", "../slideLayouts/slideLayout1.xml"),
+            ("rId2", REL + "theme", "../theme/theme1.xml")])),
+        ("ppt/slideLayouts/slideLayout1.xml", layout_xml()),
+        ("ppt/slideLayouts/_rels/slideLayout1.xml.rels", rels([
+            ("rId1", REL + "slideMaster", "../slideMasters/slideMaster1.xml")])),
+        ("ppt/theme/theme1.xml", theme("Office Theme")),
+        ("ppt/presProps.xml", XML + f"<p:presentationPr {P_NS}/>"),
+        ("ppt/viewProps.xml", XML + f'<p:viewPr {P_NS}><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>'),
+        ("ppt/tableStyles.xml", XML + f'<a:tblStyleLst xmlns:a="{A_NS}" def="{TABLE_STYLE}"/>'),
+        ("ppt/media/image1.png", png()),
+    ]
+    for i, content in enumerate(slides(), 1):
+        extra = [("rId2", REL + "image", "../media/image1.png")] if i == 3 else []
+        parts += [(f"ppt/slides/slide{i}.xml", content),
+                  (f"ppt/slides/_rels/slide{i}.xml.rels", rels([layout] + extra))]
+    return parts
+
+
+# ---------- Excel ----------
+
+class Strings:
+    """Shared strings, in the order in which they are first used."""
+
+    def __init__(self):
+        self.index, self.items, self.uses = {}, [], 0
+
+    def __call__(self, text):
+        self.uses += 1
+        if text not in self.index:
+            self.index[text] = len(self.items)
+            self.items.append(text)
+        return self.index[text]
+
+    def xml(self):
+        body = "".join(f'<si><t xml:space="preserve">{escape(t)}</t></si>' for t in self.items)
+        return XML + f'<sst xmlns="{MAIN}" count="{self.uses}" uniqueCount="{len(self.items)}">{body}</sst>'
+
+
+def strings_part(sst):
+    yield sst.xml()  # written last, so every use is counted
+
+
+def c_text(sst, ref, text, style=0):
+    return f'<c r="{ref}" s="{style}" t="s"><v>{sst(text)}</v></c>'
+
+
+def c_num(ref, value, style=0):
+    return f'<c r="{ref}" s="{style}"><v>{value}</v></c>'
+
+
+def c_formula(ref, formula, value, style=0):
+    return f'<c r="{ref}" s="{style}"><f>{formula}</f><v>{value}</v></c>'
+
+
+def c_row(number, cells):
+    return f'<row r="{number}">{"".join(cells)}</row>'
+
+
+def col_widths(widths):
+    return "<cols>" + "".join(f'<col min="{i}" max="{i}" width="{w}" customWidth="1"/>'
+                              for i, w in enumerate(widths, 1)) + "</cols>"
+
+
+def worksheet(dimension, views, cols, rows, merges=""):
+    head = XML + (f'<worksheet {SHEET_NS}><dimension ref="{dimension}"/><sheetViews>{views}</sheetViews>'
+                  f'<sheetFormatPr defaultRowHeight="15"/>{cols}<sheetData>')
+    tail = (f"</sheetData>{merges}<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" "
+            'header="0.3" footer="0.3"/></worksheet>')
+    return itertools.chain([head], rows, [tail])
+
+
+STYLES_XLSX = XML + (
+    f'<styleSheet xmlns="{MAIN}">'
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy hh:mm"/></numFmts>'
+    '<fonts count="3">'
+    '<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>'
+    '<font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>'
+    '<font><b/><sz val="14"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>'
+    '</fonts><fills count="4"><fill><patternFill patternType="none"/></fill>'
+    '<fill><patternFill patternType="gray125"/></fill>'
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE699"/><bgColor indexed="64"/></patternFill></fill>'
+    '<fill><patternFill patternType="solid"><fgColor theme="4" tint="0.6"/><bgColor indexed="64"/></patternFill></fill>'
+    '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    '<cellXfs count="9">'
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'  # 0 plain
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'  # 1 bold, yellow
+    '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'  # 2 #,##0.00
+    '<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'  # 3 percent
+    '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'  # 4 date
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'  # 5 date and time
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">'
+    '<alignment horizontal="center"/></xf>'  # 6 centered
+    '<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'  # 7 theme fill
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'  # 8 title
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+    '</styleSheet>')
+
+ITEMS_A = ["Paper", "Ink", "Glue", "Tape", "Folder", "Marker", "Lamp", "Chair", "Desk", "Cable"]
+ITEMS_B = ["small", "large", "blue", "white", "spare", "heavy", "soft"]
+COSTS_VIEW = ('<sheetView tabSelected="1" workbookViewId="0"><pane ySplit="2" topLeftCell="A3" '
+              'activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/>'
+              "</sheetView>")
+
+
+def costs_rows(sst):
+    rows = [c_row(1, [c_text(sst, "A1", "Costs of the spring office", 8)]),
+            c_row(2, [c_text(sst, f"{col}2", name, 1) for col, name in zip("ABCD", ["Item", "Quantity", "Price", "Total"])])]
+    for n in range(3, 203):
+        qty, price = rng.randint(1, 40), round(rng.uniform(0.5, 250), 2)
+        rows.append(c_row(n, [
+            c_text(sst, f"A{n}", f"{rng.choice(ITEMS_B)} {rng.choice(ITEMS_A)} {n - 2}"),
+            c_num(f"B{n}", qty), c_num(f"C{n}", price, 2),
+            c_formula(f"D{n}", f"B{n}*C{n}", round(qty * price, 2), 2)]))
+    rows.append(c_row(204, ['<c r="A204" t="inlineStr"><is><t>Checked by hand</t></is></c>',
+                            '<c r="B204" t="b"><v>1</v></c>']))
+    rows.append(c_row(205, [c_text(sst, "A205", "Broken formula"), '<c r="B205" t="e"><f>1/0</f><v>#DIV/0!</v></c>']))
+    return rows
+
+
+def serial(moment):
+    delta = moment - datetime.datetime(1899, 12, 30)
+    return round(delta.days + delta.seconds / 86400, 10)
+
+
+def dates_rows(sst):
+    weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    rows = [c_row(1, [c_text(sst, f"{col}1", name, 7)
+                      for col, name in zip("ABCD", ["Day", "Moment", "Share", "Weekday"])])]
+    for i in range(30):
+        n = i + 2
+        day = datetime.date(2026, 1, 1) + datetime.timedelta(days=i * 3)
+        moment = datetime.datetime(2026, 3, 1, 8) + datetime.timedelta(hours=i * 5.5)
+        rows.append(c_row(n, [
+            c_num(f"A{n}", serial(datetime.datetime.combine(day, datetime.time())), 4),
+            c_num(f"B{n}", serial(moment), 5),
+            c_num(f"C{n}", round(rng.uniform(0, 1), 3), 3),
+            c_text(sst, f"D{n}", weekdays[day.weekday()], 6)]))
+    return rows
+
+
+def xlsx_parts(sheets, sst):
+    count = len(sheets)
+    names = "".join(f'<sheet name="{name}" sheetId="{i}" r:id="rId{i}"/>' for i, (name, _) in enumerate(sheets, 1))
+    workbook = (f'<workbook {SHEET_NS}><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" '
+                f'windowHeight="9000"/></bookViews><sheets>{names}</sheets></workbook>')
+    links = [(f"rId{i}", REL + "worksheet", f"worksheets/sheet{i}.xml") for i in range(1, count + 1)]
+    links += [(f"rId{count + 1}", REL + "styles", "styles.xml"),
+              (f"rId{count + 2}", REL + "sharedStrings", "sharedStrings.xml"),
+              (f"rId{count + 3}", REL + "theme", "theme/theme1.xml")]
+    sheet_ct = OFFICE + "spreadsheetml."
+    overrides = [("/xl/workbook.xml", sheet_ct + "sheet.main+xml"), ("/xl/styles.xml", sheet_ct + "styles+xml"),
+                 ("/xl/sharedStrings.xml", sheet_ct + "sharedStrings+xml"),
+                 ("/xl/theme/theme1.xml", OFFICE + "theme+xml")]
+    overrides += [(f"/xl/worksheets/sheet{i}.xml", sheet_ct + "worksheet+xml") for i in range(1, count + 1)]
+    parts = [
+        ("[Content_Types].xml", content_types([("rels", RELS_CT), ("xml", "application/xml")], overrides)),
+        ("_rels/.rels", rels([("rId1", REL + "officeDocument", "xl/workbook.xml")])),
+        ("xl/workbook.xml", XML + workbook),
+        ("xl/_rels/workbook.xml.rels", rels(links)),
+        ("xl/styles.xml", STYLES_XLSX),
+        ("xl/theme/theme1.xml", theme("Office Theme")),
+    ]
+    parts += [(f"xl/worksheets/sheet{i}.xml", chunks) for i, (_, chunks) in enumerate(sheets, 1)]
+    parts.append(("xl/sharedStrings.xml", strings_part(sst)))
+    return parts
+
+
+def table_xlsx():
+    sst = Strings()
+    merge = '<mergeCells count="1"><mergeCell ref="A1:D1"/></mergeCells>'
+    sheets = [
+        ("Costs", worksheet("A1:D205", COSTS_VIEW, col_widths([30, 12, 12, 14]), costs_rows(sst), merge)),
+        ("Dates", worksheet("A1:D31", '<sheetView workbookViewId="0"/>', col_widths([14, 18, 12, 14]),
+                            dates_rows(sst))),
+        ("Empty", worksheet("A1", '<sheetView workbookViewId="0"/>', "", [])),
+    ]
+    return xlsx_parts(sheets, sst)
+
+
+KINDS = "nsnpsnsn"  # number, shared text, number, price with two decimals, ...
+
+
+def large_row(sst, names, r):
+    cells = []
+    for col, kind in zip("ABCDEFGH", KINDS):
+        ref = f"{col}{r}"
+        if r == 1:
+            cells.append(c_text(sst, ref, f"Column {col}", 1))
+        elif kind == "s":
+            cells.append(c_text(sst, ref, names[(r * 7919 + ord(col)) % 1000]))
+        elif kind == "p":
+            cells.append(c_num(ref, round(r * 37 % 9973 / 100, 2), 2))
+        else:
+            cells.append(c_num(ref, r if col == "A" else r * 3 % 1009))
+    return c_row(r, cells)
+
+
+def large_xlsx():
+    sst = Strings()
+    names = [f"Part {i:04d} {rng.choice(ITEMS_A)}" for i in range(1000)]
+    rows = (large_row(sst, names, r) for r in range(1, 200001))
+    sheets = [("Data", worksheet("A1:H200000", '<sheetView tabSelected="1" workbookViewId="0"/>',
+                                 col_widths([12] * 8), rows))]
+    return xlsx_parts(sheets, sst)
+
+
+def main():
+    write_zip("report.docx", docx_parts(report_items()))
+    write_zip("report.odt", odf_parts("application/vnd.oasis.opendocument.text", odt_content(), ODT_STYLES))
+    write_zip("talk.pptx", pptx_parts())
+    write_zip("talk.odp", odf_parts("application/vnd.oasis.opendocument.presentation", odp_content(), ODP_STYLES))
+    write_zip("table.xlsx", table_xlsx())
+    write_zip("table.ods", odf_parts("application/vnd.oasis.opendocument.spreadsheet", ods_content(), ODS_STYLES))
+    if sys.argv[2:] == ["large"]:
+        write_zip("large.xlsx", large_xlsx())
+        write_zip("long.docx", docx_parts(long_items()))
+
+
+if __name__ == "__main__":
+    main()

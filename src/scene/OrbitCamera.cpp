@@ -98,6 +98,13 @@ QVector3D OrbitCamera::eye() const {
   return target_ + outward(yaw_, pitch_) * static_cast<float>(distance_);
 }
 
+QVector3D OrbitCamera::rayAt(QPointF at) const {
+  const double units = unitsPerPixel(1);
+  const QPointF fromMiddle = at - QPointF(view_.width() / 2, view_.height() / 2);
+  return right() * static_cast<float>(fromMiddle.x() * units) -
+         up() * static_cast<float>(fromMiddle.y() * units) - outward(yaw_, pitch_);
+}
+
 QVector3D OrbitCamera::right() const {
   return rightAt(yaw_);
 }

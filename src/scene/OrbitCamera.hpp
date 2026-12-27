@@ -65,7 +65,9 @@ class OrbitCamera : public QObject {
 
   QVector3D target() const { return target_; }
 
-  QVector3D eye() const;
+  Q_INVOKABLE QVector3D eye() const;
+  // From the eye through a place in the view.
+  Q_INVOKABLE QVector3D rayAt(QPointF at) const;
   QVector3D right() const;
   QVector3D up() const;
   // From the space of the model to what OpenGL draws.

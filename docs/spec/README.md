@@ -162,6 +162,8 @@ Read: viewers-3d (STEP), viewers-documents (Office, spreadsheets). Done when: th
 opening of the same STEP or Office file takes no longer than any other file, and a crash of the worker shows an error card
 while everything else keeps working.
 
+*Built and measured; the numbers are in [performance.md](performance.md). `tests/e2e/step.sh` and `office.sh` test the rest.*
+
 ### 11. Image editing and polish
 
 Read: viewers-media (editing). Filters, save, save as. Then go through `goal.md` line by line with the user.

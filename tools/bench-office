@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# How soon Office files that were never opened before show something, in an invisible session, with the release build.
+#
+#   tools/bench-office
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+data=build/bench/office
+[ -f build/release/build.ninja ] || cmake --preset release
+cmake --build --preset release >/dev/null
+[ -f "$data/large.xlsx" ] || tests/data/make-office "$data" large >/dev/null
+for name in report.docx talk.pptx table.xlsx report.odt; do
+  cp "$data/$name" "$data/again-$name"
+done
+failed=0
+tools/headless tools/bench-first "drafts and spreadsheets" 150 "$data"/{again-,}{report.docx,talk.pptx,table.xlsx,report.odt} \
+  "$data/long.docx" || failed=1
+tools/headless tools/bench-first "a spreadsheet with 200 000 rows" 300 "$data/large.xlsx" || failed=1
+exit "$failed"

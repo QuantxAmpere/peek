@@ -14,6 +14,7 @@ struct Mesh {
   std::span<const MeshVertex> vertices;  // three for every triangle: position (3 floats), normal (32 bits)
   std::span<const QRgb> colors;          // one for every vertex, or none at all
   std::span<const QVector3D> edges;      // pairs; STEP only
+  std::span<const MeshFace> faces;       // STEP only: which triangles belong to it, and the diameter of a cylinder
   Bounds bounds;
   double surface, volume;
   bool isClosed;
@@ -32,8 +33,9 @@ No indices: with three corners of its own for every triangle, the shader can dra
   colors of the filaments are used, parts that only change settings (modifiers, support blockers) are left out.
 - Formats without a unit: millimeters. 3MF, AMF, glTF, FBX and Collada say theirs; the last three have Y up and are turned.
 - Colors of vertices and materials are used. Textures only give each corner its color; real textures would be a next step.
-- The worker writes a **mesh file**: magic `PKMESH1\n`, sizes, then the arrays as they are in memory, each aligned to 16. The
-  daemon maps it and checks the sizes before using it. It stays in the cache.
+- The worker writes a **mesh file**: magic `PKMESH2\n`, sizes, then the arrays as they are in memory, each aligned to 16. The
+  daemon maps it and checks the sizes before using it. It stays in the cache. For STEP, several such blocks are appended to one
+  stream file while the work goes on, and the finished mesh is written at the end.
 
 ### Drawing
 
@@ -64,7 +66,7 @@ What the user sees, all of it real data:
 
 1. **Points, within 150 ms.** The daemon itself scans the file for `CARTESIAN_POINT('',(x,y,z))` (a job, straight over the mapped
    bytes, no library) and shows them as a glowing cloud that grows while the scan runs; at most 200 000. The camera fits to
-   them. In assemblies (`NEXT_ASSEMBLY_USAGE_OCCURRENCE`) the parts are not where they belong yet; that is fine.
+   them, without the outermost 2 %: helper points of the construction can be far away. In assemblies (`NEXT_ASSEMBLY_USAGE_OCCURRENCE`) the parts are not where they belong yet; that is fine.
 2. **Edges.** After reading and converting (the slow part, 0.2 to 1 s and more) the worker sends the edges as lines. The points
    move to the nearest edge and fade. In the meantime a scan line sweeps through the cloud, driven by the worker's progress
    (`Message_ProgressIndicator`).
@@ -73,11 +75,12 @@ What the user sees, all of it real data:
 
 If the finished mesh is in the cache, it is shown like an STL.
 
-Worker output on stdout, one line of JSON each: `{"progress": 0.4}`, `{"edges": [offset, count]}`,
-`{"faces": [offset, count]}` for ranges of the output file that are complete, `{"done": true}` or `{"error": "…"}`. The daemon maps
-the file and grows the mapping. When the worker ends without `done`, the error card says that the file could not be read.
+Worker output on stdout, one line of JSON each: `{"progress": 0.4}`, `{"edges": [offset, size]}`,
+`{"faces": [offset, size]}` for blocks of the stream file that are complete, `{"done": true}` or `{"error": "…"}`. The daemon maps
+each block. When the worker ends without `done`, the error card says that the file could not be read.
 
-Overlay in addition: number of parts and faces, and for cylinders under the pointer the diameter.
+Overlay in addition: number of parts and faces, and for cylinders under the pointer the diameter (`MeshProbe` finds the face).
+`e` hides and shows the edges.
 
 ## G-code
 

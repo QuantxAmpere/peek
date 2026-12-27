@@ -26,7 +26,8 @@ Sheet& lastSheet() {
   return sheet;
 }
 
-PagePlace placeFrom(const QJsonObject& saved) {
+PagePlace placeFrom(const QJsonObject& saved, const PagePlace& otherwise) {
+  if (saved.isEmpty()) return otherwise;
   return {.page = saved.value("page"_L1).toInt(),
           .offset = saved.value("offset"_L1).toDouble(),
           .zoom = saved.value("zoom"_L1).toDouble()};
@@ -56,11 +57,15 @@ const ViewerType PdfDocument::kType = {
 };
 
 PdfDocument::PdfDocument(const FileInfo& info, const Context& context)
+    : PdfDocument(info, context, {.name = info.path, .firstPlace = {}, .isDraft = false}) {}
+
+PdfDocument::PdfDocument(const FileInfo& info, const Context& context, Origin origin)
     : Document(info),
+      origin_(std::move(origin)),
       jobs_(context.jobs),
       positions_(context.positions),
       tiles_(context.jobs),
-      place_(placeFrom(positions_.find(info.path))),
+      place_(placeFrom(positions_.find(origin_.name), origin_.firstPlace)),
       currentPage_(place_.page) {
   saveTimer_.setSingleShot(true);
   saveTimer_.setInterval(kSaveAfter);
@@ -191,7 +196,8 @@ void PdfDocument::moveTo(const PagePlace& place, int currentPage) {
 
 void PdfDocument::savePlace() {
   saveTimer_.stop();
-  positions_.remember(info().path,
+  if (origin_.isDraft) return;
+  positions_.remember(origin_.name,
                       {{"page"_L1, place_.page}, {"offset"_L1, place_.offset}, {"zoom"_L1, place_.zoom}});
 }
 
@@ -215,10 +221,14 @@ qint64 PdfDocument::memoryCost() const {
   return bytes;
 }
 
+QString PdfDocument::pageOfPages() const {
+  if (layout_.isEmpty()) return {};
+  return u"%1 / %2"_s.arg(std::min(currentPage_, layout_.count() - 1) + 1).arg(layout_.count());
+}
+
 void PdfDocument::describe() {
   QStringList facts;
-  if (!layout_.isEmpty())
-    facts << u"%1 / %2"_s.arg(std::min(currentPage_, layout_.count() - 1) + 1).arg(layout_.count());
+  if (!layout_.isEmpty()) facts << pageOfPages();
   facts << info().mime.comment() << formatSize(info().stat.stx_size);
   setFacts(facts.join(u" · "_s));
 }

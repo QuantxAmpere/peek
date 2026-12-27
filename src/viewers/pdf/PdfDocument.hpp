@@ -43,7 +43,15 @@ class PdfDocument : public Document {
  public:
   static const ViewerType kType;
 
+  // For a PDF that was made from another file.
+  struct Origin {
+    QByteArray name;       // under which the place is remembered
+    PagePlace firstPlace;  // if none is
+    bool isDraft = false;  // the place is not worth remembering
+  };
+
   PdfDocument(const FileInfo& info, const Context& context);
+  PdfDocument(const FileInfo& info, const Context& context, Origin origin);
   ~PdfDocument() override;
   Q_DISABLE_COPY_MOVE(PdfDocument)
 
@@ -60,6 +68,8 @@ class PdfDocument : public Document {
   const PageLayout& layout() const { return layout_; }  // empty until the file is open
 
   const PagePlace& place() const { return place_; }
+
+  QString pageOfPages() const;  // "3 / 21"
 
   // The view tells where the user is.
   void moveTo(const PagePlace& place, int currentPage);
@@ -81,6 +91,7 @@ class PdfDocument : public Document {
   void savePlace();
   void describe();
 
+  Origin origin_;
   JobPool& jobs_;
   Positions& positions_;
   TileProvider tiles_;

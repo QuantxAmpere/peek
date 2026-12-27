@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Makes a STEP file: a plate of 10 mm height with round pins of 6 mm diameter and 20 mm height on it.
+
+    tests/data/make-step <file> [pins on each side of the plate]
+"""
+import sys
+
+lines = []
+
+
+def add(text):
+    lines.append(f"#{len(lines) + 1}={text};")
+    return f"#{len(lines)}"
+
+
+def many(items):
+    return "(" + ",".join(items) + ")"
+
+
+def point(x, y, z):
+    return add(f"CARTESIAN_POINT('',({float(x)},{float(y)},{float(z)}))")
+
+
+def direction(x, y, z):
+    return add(f"DIRECTION('',({float(x)},{float(y)},{float(z)}))")
+
+
+def vertex(*at):
+    return add(f"VERTEX_POINT('',{point(*at)})")
+
+
+def placement(at, axis, reference):
+    return add(f"AXIS2_PLACEMENT_3D('',{point(*at)},{direction(*axis)},{direction(*reference)})")
+
+
+def straight(a, b, start, end):
+    size = sum((q - p) ** 2 for p, q in zip(a, b)) ** 0.5
+    along = direction(*((q - p) / size for p, q in zip(a, b)))
+    line = add(f"LINE('',{point(*a)},{add(f'VECTOR({chr(39)}{chr(39)},{along},1.)')})")
+    return add(f"EDGE_CURVE('',{start},{end},{line},.T.)")
+
+
+def face(edges, surface):
+    """Edges with the direction in which they are followed."""
+    loop = add(f"EDGE_LOOP('',{many([add(f'ORIENTED_EDGE({chr(39)}{chr(39)},*,*,{e},{d})') for e, d in edges])})")
+    bound = add(f"FACE_OUTER_BOUND('',{loop},.T.)")
+    return add(f"ADVANCED_FACE('',({bound}),{surface},.T.)")
+
+
+def solid(name, faces):
+    return add(f"MANIFOLD_SOLID_BREP('{name}',{add(f'CLOSED_SHELL({chr(39)}{chr(39)},{many(faces)})')})")
+
+
+def box(low, high):
+    corners = [[(low, high)[i >> axis & 1][axis] for axis in range(3)] for i in range(8)]
+    vertices = [vertex(*corner) for corner in corners]
+    edges = {}
+
+    def edge(a, b):
+        if (b, a) in edges:
+            return edges[b, a], ".F."
+        edges[a, b] = straight(corners[a], corners[b], vertices[a], vertices[b])
+        return edges[a, b], ".T."
+
+    faces = []
+    sides = [((0, 2, 3, 1), (0, 0, -1)), ((4, 5, 7, 6), (0, 0, 1)), ((0, 1, 5, 4), (0, -1, 0)),
+             ((2, 6, 7, 3), (0, 1, 0)), ((0, 4, 6, 2), (-1, 0, 0)), ((1, 3, 7, 5), (1, 0, 0))]
+    for around, normal in sides:
+        plane = add(f"PLANE('',{placement(corners[around[0]], normal, (normal[1], normal[2], normal[0]))})")
+        faces.append(face([edge(a, b) for a, b in zip(around, around[1:] + around[:1])], plane))
+    return solid("plate", faces)
+
+
+def pin(x, y, z, radius, height):
+    bottom, top = vertex(x + radius, y, z), vertex(x + radius, y, z + height)
+    circles = []
+    for at, corner in ((z, bottom), (z + height, top)):
+        circle = add(f"CIRCLE('',{placement((x, y, at), (0, 0, 1), (1, 0, 0))},{float(radius)})")
+        circles.append(add(f"EDGE_CURVE('',{corner},{corner},{circle},.T.)"))
+    seam = straight((x + radius, y, z), (x + radius, y, z + height), bottom, top)
+    around = add(f"CYLINDRICAL_SURFACE('',{placement((x, y, z), (0, 0, 1), (1, 0, 0))},{float(radius)})")
+    under = add(f"PLANE('',{placement((x, y, z), (0, 0, -1), (1, 0, 0))})")
+    above = add(f"PLANE('',{placement((x, y, z + height), (0, 0, 1), (1, 0, 0))})")
+    return solid("pin", [
+        face([(circles[0], ".T."), (seam, ".T."), (circles[1], ".F."), (seam, ".F.")], around),
+        face([(circles[0], ".F.")], under),
+        face([(circles[1], ".T.")], above),
+    ])
+
+
+count = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+solids = [box((0, 0, 0), (20 * count, 20 * count, 10))]
+solids += [pin(20 * i + 10, 20 * j + 10, 10, 3, 20) for i in range(count) for j in range(count)]
+
+length = add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))")
+angle = add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))")
+solid_angle = add("(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())")
+exact = add(f"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-5),{length},'','')")
+context = add(f"(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(({exact}))"
+              f"GLOBAL_UNIT_ASSIGNED_CONTEXT(({length},{angle},{solid_angle}))REPRESENTATION_CONTEXT('',''))")
+shape = add(f"ADVANCED_BREP_SHAPE_REPRESENTATION('',{many([placement((0, 0, 0), (0, 0, 1), (1, 0, 0))] + solids)},{context})")
+application = add("APPLICATION_CONTEXT('automotive design')")
+product = add(f"PRODUCT('plate','plate','',({add(f'PRODUCT_CONTEXT({chr(39)}{chr(39)},{application},{chr(39)}mechanical{chr(39)})')}))")
+formation = add(f"PRODUCT_DEFINITION_FORMATION('','',{product})")
+definition = add(f"PRODUCT_DEFINITION('design','',{formation},"
+                 f"{add(f'PRODUCT_DEFINITION_CONTEXT({chr(39)}part definition{chr(39)},{application},{chr(39)}design{chr(39)})')})")
+add(f"SHAPE_DEFINITION_REPRESENTATION({add(f'PRODUCT_DEFINITION_SHAPE({chr(39)}{chr(39)},{chr(39)}{chr(39)},{definition})')},{shape})")
+
+with open(sys.argv[1], "w", encoding="ascii") as out:
+    out.write("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((''),'2;1');\nFILE_NAME('','',(''),(''),'','','');\n"
+              "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n")
+    out.write("\n".join(lines))
+    out.write("\nENDSEC;\nEND-ISO-10303-21;\n")

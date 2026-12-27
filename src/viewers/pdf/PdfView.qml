@@ -11,6 +11,8 @@ import Peek.Viewers.Pdf
 Viewer {
   id: root
 
+  // Whether there is nothing to see yet.
+  readonly property alias blank: surface.blank
   readonly property PdfDocument pdf: document as PdfDocument
   readonly property real ratio: Screen.devicePixelRatio
 

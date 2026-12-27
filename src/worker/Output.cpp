@@ -1,5 +1,6 @@
 #include "worker/Output.hpp"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <cstdio>
@@ -19,6 +20,10 @@ void print(const QJsonObject& object) {
 
 void Output::progress(double part) {
   print({{"progress"_L1, part}});
+}
+
+void Output::block(QLatin1StringView what, qint64 offset, qint64 size) {
+  print({{what, QJsonArray{offset, size}}});
 }
 
 void Output::done() {

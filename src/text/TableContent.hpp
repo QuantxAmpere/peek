@@ -22,7 +22,7 @@ class TableContent : public RowProvider {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Documents have them")
-  Q_PROPERTY(peek::TableHeader* header READ header CONSTANT)
+  Q_PROPERTY(peek::RowProvider* header READ header CONSTANT)
   Q_PROPERTY(double tableWidth READ tableWidth NOTIFY columnsChanged)  // at the normal size of the font
 
  public:
@@ -31,7 +31,7 @@ class TableContent : public RowProvider {
 
   explicit TableContent(QObject* parent = nullptr);
 
-  TableHeader* header() { return &header_; }
+  virtual RowProvider* header() { return &header_; }
 
   double tableWidth() const { return edges_.empty() ? 0 : edges_.back(); }
 

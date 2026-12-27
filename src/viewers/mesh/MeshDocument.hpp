@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "core/WorkerProcess.hpp"
+#include "mesh/MeshFile.hpp"
 #include "scene/MeshSource.hpp"
 #include "session/Document.hpp"
 #include "session/ViewerRegistry.hpp"
@@ -38,11 +39,22 @@ class MeshDocument : public Document {
  Q_SIGNALS:
   void loaded();
 
- private:
-  void convert(const QString& output);
-  void open(const QString& output, bool isNew);
-  void take(Result<Mesh> mesh);
+ protected:
+  // It was not converted before.
+  virtual void convert(const QString& output);
 
+  // `part` is where the worker writes to until it is done.
+  virtual void workerSaid(const QJsonObject& /*message*/, const QString& /*part*/) {}
+
+  // The result, or why there is none.
+  virtual void take(Result<Mesh> mesh);
+
+  void startWorker(const QString& job, const QString& output);
+  static QString lengthInWords(double millimeters);
+
+  JobPool& jobs() { return jobs_; }
+
+ private:
   JobPool& jobs_;
   const DiskCache& cache_;
   JobPriority priority_ = JobPriority::kInteractive;

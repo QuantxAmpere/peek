@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Measures how long files take to show something that were never opened before, neither now nor at an earlier time.
+
+    tools/headless tools/bench-first <what they are> <budget in ms> <files...>
+
+Prints the median and the maximum, and fails if the maximum is above the budget. Uses the release build.
+"""
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+name, budget, files = sys.argv[1], float(sys.argv[2]), [pathlib.Path(each).resolve() for each in sys.argv[3:]]
+trace = pathlib.Path(os.environ["XDG_RUNTIME_DIR"], "trace.jsonl")
+peek = pathlib.Path(__file__).resolve().parent.parent / "build/release/bin/peek"
+
+
+def wait(done):
+    end = time.monotonic() + 20
+    while not done():
+        if time.monotonic() > end:
+            sys.exit(f"{name}: nothing happened for 20 seconds")
+        time.sleep(0.02)
+
+
+def state(key):
+    out = subprocess.run([peek, "--state"], capture_output=True, text=True).stdout
+    return json.loads(out).get(key) if out.strip() else None
+
+
+daemon = subprocess.Popen([peek, "--daemon"], env=os.environ | {"PEEK_TRACE": str(trace)}, stderr=subprocess.DEVNULL)
+wait(lambda: state("warm"))
+times = []
+for file in files:
+    start = time.monotonic_ns()
+    subprocess.run([peek, file], check=True)
+    wait(lambda: state("stage") == "ready" and (state("uri") or "").endswith(file.name))
+    events = [json.loads(line) for line in trace.read_text().splitlines()]
+    # From the key on, as if it had been pressed in Thunar. Starting a program to ask for the file takes longer than opening it.
+    events = [event for event in events if event["time"] > start]
+    key, content = (next(e["time"] for e in events if e["event"] == name) for name in ("key", "content"))
+    times.append(((content - key) / 1e6, file.name))
+    subprocess.run(["wtype", "-s", "200", "-k", "Escape", "-s", "200"], check=True)
+subprocess.run([peek, "--quit"], check=True)
+daemon.wait(5)
+times.sort()
+slowest = times[-1][0]
+print(f"{name}: median {times[len(times) // 2][0]:.0f} ms, at most {slowest:.0f} ms ({times[-1][1]})")
+sys.exit(slowest > budget)

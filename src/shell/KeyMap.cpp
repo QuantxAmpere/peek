@@ -31,6 +31,12 @@ constexpr std::array kBindings = {
     in(KeyGroup::kModel, pressed(Qt::Key_Up, Action::kPanUp, Qt::ShiftModifier)),
     in(KeyGroup::kModel, pressed(Qt::Key_Right, Action::kPanRight, Qt::ShiftModifier)),
 
+    // Instead of the switch between text and bytes, which there is none of.
+    in(KeyGroup::kSheet, pressed(Qt::Key_Tab, Action::kNextSheet)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_Backtab, Action::kPreviousSheet, Qt::ShiftModifier)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_PageDown, Action::kNextSheet, Qt::ControlModifier)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_PageUp, Action::kPreviousSheet, Qt::ControlModifier)),
+
     pressed(Qt::Key_Escape, Action::kClose),
     pressed(Qt::Key_Space, Action::kClose),
     pressed(Qt::Key_Return, Action::kOpen),
@@ -83,8 +89,16 @@ constexpr std::array kBindings = {
     in(KeyGroup::kGcode, pressed(Qt::Key_Home, Action::kStart)),
     in(KeyGroup::kGcode, pressed(Qt::Key_End, Action::kEnd)),
 
+    in(KeyGroup::kSheet, pressed(Qt::Key_PageUp, Action::kPageUp)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_PageDown, Action::kPageDown)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_Home, Action::kStart)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_End, Action::kEnd)),
+    in(KeyGroup::kSheet, typed(u'g', Action::kStart)),
+    in(KeyGroup::kSheet, typed(u'G', Action::kEnd)),
+
     in(KeyGroup::kModel, typed(u'f', Action::kFit)),
     in(KeyGroup::kModel, typed(u'w', Action::kWireframe)),
+    in(KeyGroup::kModel, typed(u'e', Action::kEdges)),
     in(KeyGroup::kModel, typed(u'H', Action::kPanLeft)),
     in(KeyGroup::kModel, typed(u'J', Action::kPanDown)),
     in(KeyGroup::kModel, typed(u'K', Action::kPanUp)),
@@ -155,6 +169,12 @@ QString actionName(Action action) {
       return u"fit"_s;
     case Action::kWireframe:
       return u"wireframe"_s;
+    case Action::kEdges:
+      return u"edges"_s;
+    case Action::kNextSheet:
+      return u"nextSheet"_s;
+    case Action::kPreviousSheet:
+      return u"previousSheet"_s;
     case Action::kPanLeft:
       return u"panLeft"_s;
     case Action::kPanDown:

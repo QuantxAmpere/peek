@@ -8,9 +8,9 @@
 #include <cstdio>
 
 #include "core/Format.hpp"
-#include "mesh/MeshFile.hpp"
 #include "mesh/StlReader.hpp"
 #include "scene/Scene.hpp"
+#include "viewers/mesh/StepDocument.hpp"
 
 namespace peek {
 namespace {
@@ -77,9 +77,13 @@ const ViewerType MeshDocument::kType = {
     // More than for JSON, code and archives, which some of them are inside.
     .match =
         [](const FileInfo& info) {
-          return info.isLocal() && info.isRegular() && info.stat.stx_size > 0 && isMesh(info) ? 20 : 0;
+          return info.isLocal() && info.isRegular() && info.stat.stx_size > 0 &&
+                         (isMesh(info) || StepDocument::fits(info))
+                     ? 20
+                     : 0;
         },
     .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
+      if (StepDocument::fits(info)) return std::make_unique<StepDocument>(info, context);
       return std::make_unique<MeshDocument>(info, context);
     },
     .preload = Preload::kAfterPause,
@@ -130,6 +134,10 @@ void MeshDocument::activate() {
 }
 
 void MeshDocument::convert(const QString& output) {
+  startWorker(u"mesh"_s, output);
+}
+
+void MeshDocument::startWorker(const QString& job, const QString& output) {
   worker_ = std::make_unique<WorkerProcess>();
   // It gets its name when it is complete.
   const QString part = output + u".part"_s;
@@ -149,7 +157,9 @@ void MeshDocument::convert(const QString& output) {
                 },
                 [this](Result<Mesh> mesh) { take(std::move(mesh)); });
           });
-  worker_->start(u"mesh"_s, info().uri, part);
+  connect(worker_.get(), &WorkerProcess::message, this,
+          [this, part](const QJsonObject& message) { workerSaid(message, part); });
+  worker_->start(job, info().uri, part);
 }
 
 void MeshDocument::take(Result<Mesh> mesh) {
@@ -165,6 +175,8 @@ void MeshDocument::take(Result<Mesh> mesh) {
   // The volume of something with holes does not mean anything.
   if (shared->isClosed) details_.append(fact(u"Volume"_s, volume(shared->volume)));
   details_.append(fact(u"Surface"_s, area(shared->surface)));
+  if (!shared->faces.empty())
+    details_.append(fact(u"Faces"_s, formatCount(static_cast<std::uint64_t>(shared->faces.size()))));
   details_.append(fact(u"Triangles"_s, formatCount(static_cast<std::uint64_t>(shared->triangles()))));
   if (shared->parts > 1)
     details_.append(fact(u"Parts"_s, formatCount(static_cast<std::uint64_t>(shared->parts))));
@@ -174,6 +186,10 @@ void MeshDocument::take(Result<Mesh> mesh) {
   source_.setMesh(shared);
   Q_EMIT loaded();
   setStage(Stage::kReady);
+}
+
+QString MeshDocument::lengthInWords(double millimeters) {
+  return length(millimeters);
 }
 
 QString MeshDocument::gridStep() const {

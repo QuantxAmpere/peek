@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Turns a model with 2 million triangles in an invisible session, with the release build, and measures how soon an STL file
-# of 20 MB is there.
+# of 20 MB is there. Then how soon the points of a STEP file of 8 MB are there that was never opened before.
 #
 #   tools/bench-models
 set -euo pipefail
@@ -13,9 +13,17 @@ if [ -z "${PEEK_BENCH_MODELS_INSIDE:-}" ]; then
   tests/data/make-models "$data"
   failed=0
   PEEK_BENCH_MODELS_INSIDE=1 tools/headless "$0" || failed=1
+  for ((i = 0; i < 6; i++)); do
+    [ -f "$data/$i.step" ] || tests/data/make-step "$data/$i.step" 60
+  done
+  PEEK_BENCH_MODELS_INSIDE=step tools/headless "$0" || failed=1
   echo "opening an STL file of 20 MB"
   PEEK_BENCH_RUNS=${PEEK_BENCH_RUNS:-8} PEEK_BENCH_CONTENT="150 150" tools/bench-open "$data/one.stl" "$data/two.stl" || failed=1
   exit "$failed"
+fi
+
+if [ "$PEEK_BENCH_MODELS_INSIDE" = step ]; then
+  exec tools/bench-first "points of a STEP file of 8 MB" 150 "$data"/*.step
 fi
 
 result=$(build/release/bin/peek --bench model-turn "$data/large.stl" 2>/dev/null)

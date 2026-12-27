@@ -42,17 +42,20 @@ All calls live in `src/viewers/pdf/MuPdf.cpp`, behind a small class; nothing els
 
 LibreOffice makes a PDF, the PDF viewer shows it. That takes 2 to 7 seconds the first time, so a **draft** comes first:
 
-1. **Under 150 ms, draft:** read the file ourselves (`libarchive` and `QXmlStreamReader`).
-   - `docx`, `odt`: paragraphs, headings by style, lists, tables as plain rows, through `FlowItem` on a page-shaped sheet.
-   - `pptx`, `odp`: for each slide its size and the boxes with position (`a:off`, `a:ext`), with their text. The picture in
-     `docProps/thumbnail.jpeg`, if there is one, is the first slide.
-   - Old formats: only page frames.
-2. **Final:** when the PDF is there, the draft's text blocks turn into the pages. Keep the relative scroll position.
+1. **Under 150 ms, draft:** read the file ourselves (`libarchive` and `QXmlStreamReader`), at most 60 000 characters or 20 slides,
+   and make a small PDF of it (`Draft`, with `QTextDocument`). So the draft has real pages and the PDF viewer shows it, with
+   everything that it can do.
+   - `docx`, `odt`: paragraphs with the look of their styles, lists with their numbers, tables, pictures, in the size of the page.
+   - `pptx`, `odp`: for each slide its size and the boxes at their place (`a:off`, `a:ext`, or that of the layout), with their text
+     and pictures.
+   - Old formats: no draft, a note says that LibreOffice is at work.
+2. **Final:** when the first page of the real PDF is drawn, the draft on top of it fades away.
 
-Command: `unshare -rn soffice -env:UserInstallation=file://<cache>/office-profile --headless --norestore --convert-to pdf
---outdir <temporary folder> <file>`. `unshare -rn` takes away the network, so a document cannot call home; if it fails, run
-without. Only one at a time, with nice 10 while preloading, 60 seconds at most. The result goes into the cache as `office`.
-When the user moves on, let it finish, unless another Office file needs it.
+`OfficeConverter` runs `unshare -rn soffice -env:UserInstallation=file://<cache>/office-profile --headless --norestore
+--convert-to pdf --outdir <temporary folder> <copy of the file>`. `unshare -rn` takes away the network, so a document cannot call
+home; if it fails, run without. The copy has a plain name and keeps LibreOffice from leaving lock files next to the original. Only
+one at a time, with nice 10 while preloading, 60 seconds at most, in a process group of its own, so that all of it can be ended. The
+result goes into the cache as `office`. When the user moves on, let it finish, unless another Office file needs it.
 
 Presentations open with one slide filling the window, and Page Down goes slide by slide. Everything else is the PDF viewer.
 
@@ -153,10 +156,13 @@ where every line is a value of its own (read as one array), `ipynb` for now as J
 
 ## Spreadsheets
 
-`xlsx`, `xlsm` directly; `xls`, `ods` are converted to `xlsx` by LibreOffice first (outline until then).
+`xlsx`, `xlsm` directly; `xls`, `xlsb`, `ods` are converted to `xlsx` by LibreOffice first (a note until then).
 
 - `libarchive` and `QXmlStreamReader`: `workbook.xml` (sheets), `sharedStrings.xml`, `styles.xml` (number formats, bold, fill
   color, alignment), then the first sheet. Other sheets load when their tab at the bottom is opened.
 - Show the stored results of formulas, not the formulas. Dates, percent, thousands and decimals from the number format; 1900
   and 1904 date systems.
-- Merged cells, column widths and frozen rows from the file. Charts and pictures are left out, with a note.
+- Merged cells, column widths and frozen rows from the file. Hidden sheets, rows and columns stay hidden. Texts go on over empty
+  cells next to them. Charts and pictures are left out, with a note.
+- Colors of cells and texts come from the file, but the color of a text only counts on a colored cell: it was chosen for white paper.
+- The table is the one of CSV (`RowsView`); `SheetHeader` shows the letters and the frozen rows, which can be several.

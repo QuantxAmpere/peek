@@ -41,7 +41,7 @@ tests/          mirrors src/; tests/e2e for the ones in tools/headless; tests/da
 
 Each folder in `src/` is a static library (`peek_core`, `peek_viewer_pdf`, …) and, if it has QML, a QML module
 (`Peek.Ui`, `Peek.Viewers.Pdf`). Dependencies only go up this list: `core` knows nobody, `app` knows everybody, viewers do
-not know each other. `WorkerProcess` in `core` runs `peek-worker`. The one exception: Office uses the PDF viewer, spreadsheets use the table of CSV from `blocks`.
+not know each other. `WorkerProcess` in `core` runs `peek-worker`. The one exception: Office uses the PDF viewer. Spreadsheets use the same table as CSV, from `blocks`.
 
 ## Documents and viewers
 
@@ -171,7 +171,7 @@ without a display.
 | `$XDG_CONFIG_HOME/peek/settings.json` | Settings ([shell.md](shell.md#settings)) |
 | `$XDG_STATE_HOME/peek/positions.json` | Last position per path of a file, the newest 500 |
 | `$XDG_STATE_HOME/peek/state.json` | Volume, mute, window size |
-| `$XDG_CACHE_HOME/peek/<kind>/<hash>` | `office` (PDF), `mesh`, `waveform` |
+| `$XDG_CACHE_HOME/peek/<kind>/<hash>` | `office` (PDF, `xlsx`), `mesh`, `waveform`. `office-profile` is the profile of LibreOffice |
 
 The hash is SHA-256 over URI, size, modification time in ns and a format version. `DiskCache` keeps 2 GB, deletes the least
 recently used, and cleans up 10 seconds after the start at the lowest priority. Every file is written to a temporary name

@@ -35,10 +35,10 @@ Letters are matched by the character they type, not by their position.
 | Documents, tables, lists | Scroll | Scroll | Page Up / Down, `ctrl` + `u` / `d`, Home / End, `g` / `G` |
 | Markdown, JSON | Scroll | Scroll | `s` source |
 | Code | Scroll | Scroll | `w` wrap lines |
-| Spreadsheets | Scroll | Scroll | Tab and `shift` + Tab change the sheet |
+| Spreadsheets | Scroll | Scroll | Tab and `shift` + Tab, or `ctrl` + Page Down / Up, change the sheet |
 | Images | Pan, when larger than the window | Zoom at the pointer | `r` / `shift` + `r` rotate, `e` edit |
 | Video, audio | ← → 5 seconds, ↑ ↓ 1 minute | Scrub | `s` play or pause, `m` mute, `shift` + ↑ ↓ volume, `w` waveform |
-| 3D | Rotate; with `shift` pan | Zoom at the pointer | `f` fit, `w` wireframe |
+| 3D | Rotate; with `shift` pan | Zoom at the pointer | `f` fit, `w` wireframe, `e` edges (STEP) |
 | G-code | ↑ ↓ layers, ← → moves | Zoom at the pointer | `s` play, `c` colors, `t` travel moves, `f` fit, Page Up / Down ten layers, Home / End |
 
 Scrolling with a held key is one continuous movement, not steps. The wheel over the volume button changes the volume.

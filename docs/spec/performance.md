@@ -73,7 +73,15 @@ after 30 ms.
 ## Models
 
 Measured on 2026-12-27 with `tools/bench-models`: turning a model with 2 million triangles misses 0.1 % of the frames, and an STL
-file of 20 MB is there after 18 ms. One with 100 MB takes 61 ms.
+file of 20 MB is there after 18 ms. One with 100 MB takes 61 ms. The points of a STEP file of 8 MB
+that was never opened before are there after 30 ms, 42 ms at most.
+
+## Office
+
+Measured on 2026-12-27 with `tools/bench-office`, on files that were never opened before: the draft of a text or of slides, or the
+spreadsheet itself, is there after 53 ms, 79 ms at most. Of a spreadsheet with 200 000 rows, the first ones are there after 104 ms,
+because only the beginning of the sheet is unpacked for them, and all after 3 seconds. LibreOffice needs 1.5 to 4 seconds for the
+real pages.
 
 ## G-code
 

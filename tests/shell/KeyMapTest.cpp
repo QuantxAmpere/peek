@@ -21,7 +21,8 @@ TEST_CASE("No key means two things") {
       const auto& a = bindings[i];
       const auto& b = bindings[j];
       const bool sameKey = a.character == b.character && a.key == b.key && a.modifiers == b.modifiers;
-      const bool together = !a.group || !b.group || a.group == b.group;
+      // A viewer may have a key instead of the one for everywhere, if its own comes first.
+      const bool together = (!a.group && b.group) || a.group == b.group;
       CAPTURE(i, j);
       CHECK_FALSE((sameKey && together));
     }
@@ -42,4 +43,6 @@ TEST_CASE("Viewers have their own keys") {
   CHECK(press(Qt::Key_R, u"r"_s, {}, KeyGroup::kImage) == Action::kRotateRight);
   CHECK(press(Qt::Key_R, u"R"_s, Qt::ShiftModifier, KeyGroup::kImage) == Action::kRotateLeft);
   CHECK_FALSE(press(Qt::Key_R, u"r"_s));
+  CHECK(press(Qt::Key_Tab, u"\t"_s, {}, KeyGroup::kSheet) == Action::kNextSheet);
+  CHECK(press(Qt::Key_Backtab, {}, Qt::ShiftModifier, KeyGroup::kSheet) == Action::kPreviousSheet);
 }

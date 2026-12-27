@@ -23,7 +23,7 @@ Item {
   readonly property real gutter: numbered ? Math.max(3, String(rows?.count ?? 0).length) * lines.characterWidth
                                             + 28 : padding
   property RowProvider header: null
-  readonly property real headerHeight: header ? rowHeight + 4 : 0
+  readonly property real headerHeight: header ? (rowHeight + 4) * header.count : 0
   // Above the first row.
   property real inset: header ? 0 : 8
   property bool numbered: false
@@ -217,8 +217,22 @@ Item {
         anchors.fill: parent
         bold: true
         fontSize: root.fontSize
-        rowHeight: root.headerHeight
+        rowHeight: root.rowHeight + 4
         rows: root.header
+      }
+    }
+    RowsItem {
+      anchors.fill: parent
+      fontSize: root.fontSize
+      rowHeight: root.rowHeight + 4
+      rows: root.numbered ? headerNumbers : null
+
+      RowNumbers {
+        id: headerNumbers
+
+        code: root.code
+        of: root.header
+        width: root.gutter - 20
       }
     }
     Rectangle {

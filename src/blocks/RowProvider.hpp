@@ -22,9 +22,12 @@ struct RowPiece {
   TextStyle style;
   std::vector<TextSpan> spans;  // what looks different
   RowFont font = RowFont::kMono;
-  bool isRight = false;  // aligned; needs a width
-  QColor swatch = {};    // a small square of this color in front of the text
-  QImage picture = {};   // at x, in the size that it has on the screen
+  bool isRight = false;     // aligned; needs a width
+  bool isCentered = false;  // the same
+  QColor color = {};        // from the file; else the one of the style
+  QColor fill = {};         // of the whole place, from the top of the row to its bottom
+  QColor swatch = {};       // a small square of this color in front of the text
+  QImage picture = {};      // at x, in the size that it has on the screen
 };
 
 // What a provider needs to know to place its pieces. In pixels of the interface.
@@ -48,6 +51,10 @@ class RowProvider : public QObject {
   using QObject::QObject;
 
   virtual qint64 count() const = 0;
+
+  // What RowNumbers says next to a row. Nothing for 0.
+  virtual qint64 numberOf(qint64 row) const { return row + 1; }
+
   virtual void pieces(qint64 row, const RowMetrics& metrics, std::vector<RowPiece>& into) = 0;
 
   // Whether pieces() leaves out what is not between left and right.

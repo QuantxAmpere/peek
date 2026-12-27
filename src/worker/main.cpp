@@ -6,12 +6,14 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <csignal>
+#include <cstdlib>
 #include <exception>
 #include <new>
 
 #include "core/FileUri.hpp"
 #include "mesh/MeshFile.hpp"
 #include "worker/AssimpReader.hpp"
+#include "worker/CadConverter.hpp"
 #include "worker/Output.hpp"
 #include "worker/ThreeMfReader.hpp"
 
@@ -20,10 +22,11 @@ namespace {
 using Qt::StringLiterals::operator""_s;
 
 constexpr rlim_t kMostSeconds = 120;
+constexpr rlim_t kMostSecondsOfCad = 900;  // of all processors together, and it uses all of them
 
 // A bad file must not take the computer with it.
-void limitItself() {
-  const rlimit time{.rlim_cur = kMostSeconds, .rlim_max = kMostSeconds};
+void limitItself(rlim_t seconds) {
+  const rlimit time{.rlim_cur = seconds, .rlim_max = seconds};
   ::setrlimit(RLIMIT_CPU, &time);
   const rlimit cores{.rlim_cur = 0, .rlim_max = 0};
   ::setrlimit(RLIMIT_CORE, &cores);
@@ -50,16 +53,29 @@ int convertMesh(const QByteArray& path, const QString& output) {
   return 0;
 }
 
+int convertCad(const QByteArray& path, const QString& output) {
+  if (const peek::Result<void> done = peek::CadConverter::convert(path, output); !done) {
+    peek::Output::error(done.error().detail, done.error().kind == peek::Error::Kind::kTooLarge);
+    return 1;
+  }
+  peek::Output::done();
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-  limitItself();
   const QCoreApplication application(argc, argv);
   const QStringList arguments = QCoreApplication::arguments();
   if (arguments.size() != 4) return 2;
+  const bool isCad = arguments[1] == u"step";
+  limitItself(isCad ? kMostSecondsOfCad : kMostSeconds);
   const std::optional<QByteArray> path = peek::pathFromUri(arguments[2].toLatin1());
   if (!path) return 2;
   try {
+    // Without cleaning up: that takes longer for large models, and OpenCASCADE leaves something behind
+    // anyway.
+    if (isCad) std::_Exit(convertCad(*path, arguments[3]));
     if (arguments[1] == u"mesh") return convertMesh(*path, arguments[3]);
   } catch (const std::bad_alloc&) {
     peek::Output::error(u"It needs too much memory."_s, true);

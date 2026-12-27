@@ -7,7 +7,9 @@
 
 #include "mesh/Mesh.hpp"
 #include "scene/Ground.hpp"
+#include "scene/MeshSource.hpp"
 #include "scene/Scene.hpp"
+#include "scene/Sketch.hpp"
 
 namespace peek {
 
@@ -27,14 +29,17 @@ class MeshRenderer : public QQuickRhiItemRenderer {
   };
 
   bool uploadNext(QRhiResourceUpdateBatch* updates);
+  void drawPieces(QRhiCommandBuffer* commands) const;
   std::unique_ptr<QRhiGraphicsPipeline> makePipeline(bool hasColors);
 
   SceneState scene_;
   float reveal_ = 1;
   float wireframe_ = 0;
-  std::shared_ptr<const Mesh> mesh_;
+  double built_ = 0;  // triangles
+  MeshSource::Meshes groups_;
   std::vector<Piece> pieces_;
-  std::size_t uploaded_ = 0;  // vertices
+  std::size_t group_ = 0;     // the one that is being uploaded
+  std::size_t uploaded_ = 0;  // vertices of it
 
   std::unique_ptr<QRhiBuffer> uniforms_;
   std::unique_ptr<QRhiBuffer> noColor_;
@@ -42,6 +47,8 @@ class MeshRenderer : public QQuickRhiItemRenderer {
   std::unique_ptr<QRhiGraphicsPipeline> plain_;
   std::unique_ptr<QRhiGraphicsPipeline> colored_;
   Ground ground_;
+  Sketch sketch_;
+  Sketch::Look sketchLook_;
   bool isUsable_ = false;
 };
 
