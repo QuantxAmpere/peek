@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Measures how long it takes from pressing Space in Thunar to the first frame and to the content, in an invisible session.
+#
+#   tools/bench-open [files...]     default: a few small files of its own
+#
+# Every file is opened 20 times preloaded (it was selected before) and 20 times cold (selected and opened at once, after
+# peek has forgotten it). Prints the median, the 95th percentile and the maximum in milliseconds, and fails if the 95th
+# percentile of the first frame is above the budget of 60 ms.
+#
+# PEEK_BENCH_RUNS  how often (default 20)
+# PEEK_BENCH_TRACE where to keep the trace
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ "${PEEK_BENCH_INSIDE:-}" != 1 ]; then
+  cmake --build --preset release >&2
+  PEEK_BENCH_INSIDE=1 exec tools/headless "$0" "$@"
+fi
+
+runs=${PEEK_BENCH_RUNS:-20}
+export PATH=$PWD/build/release/bin:$PATH PEEK_TRACE=$XDG_RUNTIME_DIR/trace.jsonl QT_FORCE_STDERR_LOGGING=1
+export THUNARX_ENABLE_CUSTOM_DIRS=TRUE THUNARX_DIRS=$PWD/build/release/plugin
+files=$XDG_RUNTIME_DIR/files
+mkdir "$files"
+if [ $# -gt 0 ]; then
+  cp -- "$@" "$files"
+else
+  head -c 4096 /dev/urandom >"$files/random.bin"
+  printf 'text\n' >"$files/text.txt"
+fi
+
+wait_for() { # <jq condition on the state>
+  local end=$((SECONDS + 15))
+  until peek --state 2>/dev/null | jq -e "$1" >/dev/null; do
+    [ "$SECONDS" -lt "$end" ] || {
+      echo "bench-open: timed out waiting for $1" >&2
+      cat "$XDG_RUNTIME_DIR"/*.log >&2
+      exit 1
+    }
+    sleep 0.05
+  done
+}
+
+peek --daemon 2>"$XDG_RUNTIME_DIR/peek.log" &
+wait_for .warm
+thunar "$files" 2>"$XDG_RUNTIME_DIR/thunar.log" &
+sleep 1.5
+
+# Space opens, Space closes. All in one call: every new keyboard costs Thunar a moment.
+keys=(-s 300 -k Home)
+count=$(find "$files" -type f | wc -l)
+for ((file = 0; file < count; file++)); do
+  [ "$file" = 0 ] || keys+=(-k Right)
+  for ((run = 0; run < runs; run++)); do keys+=(-s 250 -k space -s 300 -k space); done
+done
+wtype "${keys[@]}"
+
+# Two files that take turns, so that the next one was never loaded when Space comes.
+if [ "$count" -gt 1 ]; then
+  echo '{"event":"cold"}' >>"$PEEK_TRACE"
+  keys=(-s 300 -k Home)
+  for ((run = 0; run < runs; run++)); do
+    if ((run % 2)); then keys+=(-k Left); else keys+=(-k Right); fi
+    keys+=(-k space -s 350 -k space -s 250)
+  done
+  wtype "${keys[@]}"
+fi
+
+[ -z "${PEEK_BENCH_TRACE:-}" ] || cp "$PEEK_TRACE" "$PEEK_BENCH_TRACE"
+jq -rs --argjson budget 60 '
+  def round1: . * 10 | round / 10;
+  def percentile($p): sort | .[((length - 1) * $p) | ceil];
+  def row($name): if length == 0 then empty else
+    "\($name): median \(percentile(0.5) | round1), 95 % \(percentile(0.95) | round1), max \(max | round1) ms, \(length) times" end;
+  reduce .[] as $e ({mode: "preloaded", first: {}, content: {}};
+    if $e.event == "cold" then .mode = "cold"
+    elif $e.event == "key" then .key = $e.time
+    elif $e.event == "first_frame" then .first[.mode] += [($e.time - .key) / 1e6]
+    elif $e.event == "content" and .key then .content[.mode] += [($e.time - .key) / 1e6]
+    else . end)
+  | (.first, .content) |= with_entries(.value //= [])
+  | (.first.preloaded // [] | row("first frame, preloaded")), (.content.preloaded // [] | row("content, preloaded    ")),
+    (.first.cold // [] | row("first frame, cold     ")), (.content.cold // [] | row("content, cold         ")),
+    (if ([.first[]] | add | percentile(0.95)) > $budget then "too slow\n" | halt_error(1) else empty end)
+' "$PEEK_TRACE"

@@ -2,8 +2,32 @@
 
 Select a file in Thunar, press Space, and see it instantly. Like Quick Look on macOS, for Thunar on Hyprland.
 
-**Status:** planned, not built yet. There is a [goal](goal.md), a [specification](docs/spec/README.md) and a development
-environment.
+**Status:** Space, moving through files and opening them work. So far there is one viewer, which shows the details and the
+first bytes of any file. The [specification](docs/spec/README.md#milestones) says what comes next, the [goal](goal.md) where it
+is going.
+
+## Installing
+
+With NixOS and flakes. Add the input and the module:
+
+```nix
+inputs.peek.url = "github:QuantxAmpere/peek"; # or "path:/home/you/projects/peek"
+
+# in the modules of your system:
+inputs.peek.nixosModules.default
+{ programs.peek.enable = true; }
+```
+
+Leave out `inputs.peek.inputs.nixpkgs.follows`; the Thunar plugin is built with your system's packages anyway. Then tell
+Hyprland to let the preview float (`hyprland.lua`):
+
+```lua
+-- peek opens as a floating window, centered on the active monitor. It chooses its own size.
+hl.window_rule({ match = { class = '^peek$' }, float = true, center = true })
+```
+
+After switching, log in again, or run `systemctl --user start peek` and restart Thunar once with `thunar -q`. Then go through
+[docs/manual-test.md](docs/manual-test.md).
 
 ## Development
 

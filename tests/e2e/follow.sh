@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Opening, moving and closing in all three views.
+# shellcheck source=tests/e2e/lib.sh
+source "$(dirname "$0")/lib.sh"
+
+mkdir "$files/a-folder"
+for name in b c d e f g h i j k l m n o p q r s t; do echo "$name" >"$files/$name.txt"; done
+start_daemon
+start_thunar
+
+press Home space
+expect_file "Space opens the first file" a-folder
+shot icon-view
+press p
+expect_file "p goes right" b.txt
+press u
+expect_file "u goes left" a-folder
+press i
+expect "i goes down a row" '.visible and (.uri | endswith("/a-folder") or endswith("/b.txt") | not)'
+press o
+expect_file "o goes back up" a-folder
+press space
+expect_closed "Space closes"
+press Right space
+expect_file "the focus is back in Thunar" b.txt
+press Escape
+expect_closed "Escape closes"
+
+press ctrl+2 Home space
+expect_file "Space works in the details view" a-folder
+press i i
+expect_file "i goes to the next row" c.txt
+press o
+expect_file "o goes to the previous row" b.txt
+press p
+expect_file "p does the same as i" c.txt
+press Escape
+expect_closed "Escape closes"
+
+press ctrl+3 Home space
+expect_file "Space works in the compact view" a-folder
+press i
+expect_file "i goes down" b.txt
+shot compact-view
+press o o
+expect_file "nothing happens at the first file" a-folder
+press Escape ctrl+t
+sleep 0.5
+press Home space
+expect_file "Space works in a new tab" a-folder

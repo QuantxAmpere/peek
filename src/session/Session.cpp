@@ -1,0 +1,300 @@
+#include "session/Session.hpp"
+
+#include <malloc.h>
+#include <algorithm>
+
+#include "core/FileUri.hpp"
+
+namespace peek {
+namespace {
+
+using Qt::StringLiterals::operator""_L1;
+
+QLatin1StringView stageName(Document::Stage stage) {
+  switch (stage) {
+    case Document::Stage::kLoading:
+      return "loading"_L1;
+    case Document::Stage::kPartial:
+      return "partial"_L1;
+    case Document::Stage::kReady:
+      return "ready"_L1;
+    case Document::Stage::kFailed:
+      return "failed"_L1;
+  }
+  return {};
+}
+
+}  // namespace
+
+Session::Session(DocumentStore& store, Ports ports, Timing timing, QObject* parent)
+    : QObject(parent), store_(store), ports_(std::move(ports)), timing_(timing) {
+  const auto setUp = [this](QTimer& timer, std::chrono::milliseconds interval, auto action) {
+    timer.setSingleShot(true);
+    timer.setTimerType(Qt::PreciseTimer);
+    timer.setInterval(interval);
+    connect(&timer, &QTimer::timeout, this, action);
+  };
+  setUp(openTimer_, timing_.waitForProbe, &Session::presentUnknown);
+  setUp(settleTimer_, timing_.settle, [this] { openFile(wanted_); });
+  setUp(switchTimer_, timing_.keepOld, &Session::present);
+  setUp(moveTimer_, timing_.moveAnswer, &Session::moveAnswered);
+  setUp(preloadTimer_, timing_.preloadPause, [this] {
+    if (preloadLater_) store_.preload(*preloadLater_);
+    preloadLater_.reset();
+  });
+  setUp(forgetTimer_, timing_.forgetAfter, &Session::forget);
+}
+
+void Session::selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris) {
+  if (!visible_) {
+    if (uris.isEmpty()) {
+      cancelPreload();
+    } else {
+      preload(uris.first());
+    }
+    return;
+  }
+  if (origin_ != view) return;
+  if (uris.size() == 1) {
+    files_ = uris;
+    index_ = 0;
+    const bool isNew = uris.first() != wanted_;
+    if (isNew) {
+      wanted_ = uris.first();
+      const bool afterPause = !sinceChange_.isValid() || sinceChange_.durationElapsed() >= timing_.pause;
+      sinceChange_.start();
+      // Whatever was loading is not wanted any more.
+      probe_.cancel();
+      incoming_ = nullptr;
+      switchTimer_.stop();
+      if (afterPause && !settleTimer_.isActive()) {
+        openFile(wanted_);
+      } else {
+        settleTimer_.start();
+      }
+    }
+  }
+  if (!uris.isEmpty()) moveAnswered();
+}
+
+void Session::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris) {
+  if (uris.isEmpty()) return;
+  if (visible_ && uris.contains(wanted_) && (uris.size() == 1 || uris == files_)) {
+    close();
+    return;
+  }
+  origin_ = view;
+  files_ = uris;
+  index_ = 0;
+  fade_ = visible_;
+  settleTimer_.stop();
+  forgetTimer_.stop();
+  preloadProbe_.cancel();
+  preloadTimer_.stop();
+  preloadLater_.reset();
+  if (!visible_) openTimer_.start();
+  openFile(uris.first());
+}
+
+void Session::viewGone(ipc::ViewId view) {
+  if (origin_ == view) {
+    origin_.reset();
+    nextMove_.reset();
+  }
+  if (!visible_) cancelPreload();
+}
+
+void Session::clientGone(quint64 client) {
+  if (origin_ && origin_->client == client) viewGone(*origin_);
+}
+
+void Session::move(int dx, int dy, bool held) {
+  if (!visible_) return;
+  fade_ = !held;
+  if (files_.size() <= 1) {
+    if (origin_) sendMove(dx, dy);
+    return;
+  }
+  const qsizetype next = std::clamp<qsizetype>(index_ + dx + dy, 0, files_.size() - 1);
+  if (next == index_) return;
+  index_ = next;
+  wanted_ = files_.at(index_);
+  if (held) {
+    settleTimer_.start();
+  } else {
+    openFile(wanted_);
+  }
+}
+
+void Session::close() {
+  if (!visible_ && !openTimer_.isActive()) return;
+  for (QTimer* timer : {&openTimer_, &settleTimer_, &switchTimer_, &moveTimer_})
+    timer->stop();
+  probe_.cancel();
+  incoming_ = nullptr;
+  moveOnItsWay_ = false;
+  nextMove_.reset();
+  wanted_.clear();
+  visible_ = false;
+  ports_.surface.close();
+  if (shown_ != nullptr) shown_->deactivate();
+  forgetTimer_.start();
+  Q_EMIT closed();
+}
+
+QJsonObject Session::state() const {
+  QJsonObject state{{"visible"_L1, visible_},   {"uri"_L1, QJsonValue()},   {"viewer"_L1, QJsonValue()},
+                    {"stage"_L1, QJsonValue()}, {"error"_L1, QJsonValue()}, {"index"_L1, index_},
+                    {"count"_L1, files_.size()}};
+  if (!visible_ || shown_ == nullptr) return state;
+  state["uri"_L1] = QString::fromUtf8(shown_->info().uri);
+  state["viewer"_L1] = QString::fromLatin1(shownType_->name);
+  state["stage"_L1] = stageName(shown_->stage());
+  if (shown_->error()) state["error"_L1] = shown_->errorText();
+  return state;
+}
+
+void Session::openFile(const QByteArray& uri) {
+  wanted_ = uri;
+  settleTimer_.stop();
+  switchTimer_.stop();
+  incoming_ = nullptr;
+  probe_ = ports_.probe(JobPriority::kInteractive, uri, [this](const FileInfo& info) { probed(info); });
+}
+
+void Session::probed(const FileInfo& info) {
+  const DocumentStore::Entry& entry = store_.open(info);
+  Document* document = entry.document.get();
+  if (document == shown_ && visible_) return;  // back at the file that is still there
+  incoming_ = &entry;
+  // From here on: the stages of the new file count, not those of the old one.
+  disconnect(stageConnection_);
+  stageConnection_ =
+      connect(document, &Document::stageChanged, this, [this, document] { documentStageChanged(document); });
+  if (!visible_ || shown_ == nullptr || document->stage() != Document::Stage::kLoading) {
+    present();
+  } else {
+    switchTimer_.start();
+  }
+}
+
+void Session::present() {
+  if (incoming_ == nullptr) return;
+  switchTimer_.stop();
+  Document* document = incoming_->document.get();
+  shownType_ = incoming_->type;
+  incoming_ = nullptr;
+  Document* previous = std::exchange(shown_, document);
+
+  std::unique_ptr<Document> explanation;
+  if (document->stage() == Document::Stage::kFailed) {
+    explanation = store_.registry().fallback().create(document->info(), store_.context());
+    explanation->load(JobPriority::kInteractive);
+    explanation->activate();
+    explanation->explain(document->error().value_or(Error{}));
+  }
+  ports_.surface.present(explanation ? content(explanation.get(), &store_.registry().fallback())
+                                     : content(document, shownType_));
+  explanation_ = std::move(explanation);
+  if (visible_ && previous != nullptr && previous != document) previous->deactivate();
+  store_.show(document);
+  showWindow();
+}
+
+// The disk is slow. Opens the window with nothing but the name.
+void Session::presentUnknown() {
+  shown_ = nullptr;
+  shownType_ = nullptr;
+  ports_.surface.present(content(nullptr, nullptr));
+  explanation_.reset();
+  store_.show(nullptr);
+  showWindow();
+}
+
+void Session::showWindow() {
+  openTimer_.stop();
+  if (visible_) return;
+  visible_ = true;
+  sinceChange_.invalidate();
+  ports_.surface.open();
+  Q_EMIT opened();
+}
+
+void Session::documentStageChanged(const Document* document) {
+  if (incoming_ != nullptr && incoming_->document.get() == document) {
+    present();
+  } else if (shown_ == document && document->stage() == Document::Stage::kFailed) {
+    const DocumentStore::Entry& entry = store_.open(document->info());
+    if (entry.document.get() != document) return;
+    incoming_ = &entry;
+    if (visible_) present();
+  }
+}
+
+void Session::preload(const QByteArray& uri) {
+  preloadTimer_.stop();
+  preloadLater_.reset();
+  preloadProbe_ = ports_.probe(JobPriority::kPreload, uri, [this](const FileInfo& info) {
+    if (visible_) return;
+    const Preload rule = info.isLocal() ? store_.registry().find(info).preload : Preload::kNever;
+    if (rule == Preload::kAlways) {
+      store_.preload(info);
+      return;
+    }
+    store_.cancelPreload();
+    if (rule == Preload::kNever) return;
+    preloadLater_ = info;
+    preloadTimer_.start();
+  });
+}
+
+void Session::cancelPreload() {
+  preloadProbe_.cancel();
+  preloadTimer_.stop();
+  preloadLater_.reset();
+  store_.cancelPreload();
+}
+
+// Holding a key must not pile up work: one move is on its way at most, and only the newest one waits.
+void Session::sendMove(int dx, int dy) {
+  if (moveOnItsWay_) {
+    nextMove_ = Move{.dx = dx, .dy = dy};
+    return;
+  }
+  if (!origin_) return;
+  moveOnItsWay_ = true;
+  moveTimer_.start();
+  ports_.sendMove(*origin_, dx, dy);
+}
+
+void Session::moveAnswered() {
+  moveTimer_.stop();
+  moveOnItsWay_ = false;
+  if (!nextMove_) return;
+  const Move move = *nextMove_;
+  nextMove_.reset();
+  sendMove(move.dx, move.dy);
+}
+
+void Session::forget() {
+  if (visible_) return;
+  disconnect(stageConnection_);
+  ports_.surface.present({});
+  shown_ = nullptr;
+  explanation_.reset();
+  store_.show(nullptr);
+  store_.clear();
+  malloc_trim(0);
+  Q_EMIT forgotten();
+}
+
+PreviewSurface::Content Session::content(Document* document, const ViewerType* viewer) const {
+  return {.document = document,
+          .viewer = viewer,
+          .name = displayName(wanted_),
+          .index = index_,
+          .count = files_.size(),
+          .fade = fade_ && visible_};
+}
+
+}  // namespace peek

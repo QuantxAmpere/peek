@@ -1,5 +1,5 @@
 # Every library that peek uses. All of them come from the dev shell in flake.nix.
-find_package(Qt6 6.11 REQUIRED COMPONENTS Core Gui Quick Qml ShaderTools Test)
+find_package(Qt6 6.11 REQUIRED COMPONENTS Core Gui Network Quick Qml ShaderTools Test)
 find_package(OpenCASCADE 7.9.3 EXACT REQUIRED) # its config file accepts only the exact version
 find_package(assimp 6 REQUIRED)
 find_package(yyjson REQUIRED) # its .pc file is broken in nixpkgs
@@ -16,6 +16,8 @@ pkg_check_modules(Md4c REQUIRED IMPORTED_TARGET md4c)
 
 pkg_check_modules(Archive REQUIRED IMPORTED_TARGET libarchive)
 pkg_check_modules(FreeType REQUIRED IMPORTED_TARGET freetype2 fontconfig)
+
+pkg_check_modules(Gio REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0) # default programs, and where remote files are mounted
 
 # Only for the Thunar plugin, which runs inside Thunar and must not pull in anything else.
 pkg_check_modules(Thunarx REQUIRED IMPORTED_TARGET thunarx-3 exo-2 gtk+-3.0)

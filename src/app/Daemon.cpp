@@ -1,0 +1,229 @@
+#include "app/Daemon.hpp"
+
+#include <QCoreApplication>
+#include <QFile>
+#include <QQmlEngine>
+
+#include "core/FileUri.hpp"
+#include "core/Paths.hpp"
+#include "core/Trace.hpp"
+#include "shell/Launcher.hpp"
+#include "ui/LucideIconProvider.hpp"
+#include "ui/SettingsSingleton.hpp"
+#include "viewers/other/OtherDocument.hpp"
+
+namespace peek {
+namespace {
+
+using Qt::StringLiterals::operator""_L1;
+using Qt::StringLiterals::operator""_s;
+
+// The one list of viewers. The last one fits everything.
+std::vector<ViewerType> viewerTypes() {
+  return {OtherDocument::kType};
+}
+
+// Memory that is only peek's plus its part of what is shared, in bytes.
+qint64 memoryInUse() {
+  QFile file(u"/proc/self/smaps_rollup"_s);
+  if (!file.open(QIODevice::ReadOnly)) return 0;
+  for (const QByteArray& line : file.readAll().split('\n')) {
+    if (line.startsWith("Pss:")) return line.mid(4).trimmed().split(' ').first().toLongLong() * 1024;
+  }
+  return 0;
+}
+
+}  // namespace
+
+Daemon::Daemon()
+    : settings_(jobs_, paths::config() + u"/settings.json"_s),
+      memory_(jobs_, paths::state() + u"/state.json"_s),
+      theme_(jobs_),
+      motion_(nullptr),
+      previewState_(nullptr),
+      fileIcons_(jobs_),
+      registry_(viewerTypes()),
+      compositor_(Compositor::create()),
+      store_(registry_, Context{.jobs = jobs_}),
+      window_(previewState_, *compositor_, memory_),
+      session_(store_,
+               Session::Ports{
+                   .surface = window_,
+                   .probe =
+                       [this](JobPriority priority, const QByteArray& uri, Session::ProbeDone done) {
+                         return jobs_.run(
+                             priority, this, [uri](const std::stop_token&) { return probeFile(uri); },
+                             [this, done = std::move(done)](const FileInfo& info) {
+                               prepareIcons(info);
+                               done(info);
+                             });
+                       },
+                   .sendMove = [this](ipc::ViewId view, int dx, int dy) { server_.sendMove(view, dx, dy); }},
+               Session::Timing{}),
+      warmUp_([this] { return !session_.isVisible(); }) {
+  Theme::setInstance(&theme_);
+  Motion::setInstance(&motion_);
+  SettingsSingleton::setInstance(&settings_);
+  PreviewState::setInstance(&previewState_);
+  const auto applySettings = [this] {
+    motion_.setEnabled(settings_.animations());
+    theme_.setFadeDuration(motion_.normal());
+  };
+  applySettings();
+  connect(&settings_, &Settings::changed, this, applySettings);
+
+  window_.engine()->addImageProvider(u"lucide"_s, new LucideIconProvider);
+  window_.setColor(theme_.background());
+  connect(&theme_, &Theme::changed, &window_, [this] { window_.setColor(theme_.background()); });
+
+  connectServer();
+  connectWindow();
+  prepareWarmUp();
+}
+
+Daemon::~Daemon() {
+  // The viewers let go of their documents before those are deleted.
+  window_.present({});
+}
+
+Result<void> Daemon::start() {
+  if (auto listening = server_.listen(paths::socket()); !listening) return listening;
+  window_.load(QUrl(u"qrc:/qt/qml/Peek/Ui/Main.qml"_s));
+  warmUp_.start();
+  return {};
+}
+
+void Daemon::connectServer() {
+  server_.setStateProvider([this] { return state(); });
+  connect(&server_, &ipc::Server::selectionChanged, &session_, &Session::selectionChanged);
+  connect(&server_, &ipc::Server::previewRequested, this, &Daemon::preview);
+  connect(&server_, &ipc::Server::viewGone, &session_, &Session::viewGone);
+  connect(&server_, &ipc::Server::clientGone, &session_, &Session::clientGone);
+  connect(&server_, &ipc::Server::quitRequested, qApp, &QCoreApplication::quit, Qt::QueuedConnection);
+}
+
+void Daemon::connectWindow() {
+  connect(&window_, &PreviewWindow::actionTriggered, this, &Daemon::act);
+  const auto close = [this] {
+    if (!session_.isVisible()) return;
+    session_.close();
+    compositor_->focusOrigin();
+  };
+  connect(&window_, &PreviewWindow::closeRequested, this, close);
+}
+
+void Daemon::prepareWarmUp() {
+  warmUp_.add("window", [this] { window_.warmUp(); });
+  for (const ViewerType& type : registry_.types()) {
+    warmUp_.add(type.name.toByteArray() + " document", [this, &type] {
+      // The program itself is a file that is always there; its first bytes bring all the glyphs of a hex
+      // dump.
+      const QByteArray program = QFile::encodeName(QCoreApplication::applicationFilePath());
+      loadingWarmUp_ = jobs_.run(
+          JobPriority::kPreload, this,
+          [uri = uriFromPath(program)](const std::stop_token&) { return probeFile(uri); },
+          [this, &type](const FileInfo& info) {
+            prepareIcons(info);
+            warmUpDocument_ = type.create(info, store_.context());
+            warmUpDocument_->load(JobPriority::kPreload);
+          });
+    });
+    warmUp_.add(type.name.toByteArray(), [this, &type] {
+      if (!warmUpDocument_) return;
+      window_.warmUp(type, warmUpDocument_.get());
+      warmUpDocument_.reset();
+    });
+  }
+}
+
+// Draws the icons of a file that is selected, so that they are in the first frame.
+void Daemon::prepareIcons(const FileInfo& info) {
+  for (const int size : {24, 128}) {
+    fileIcons_.find(info.mime.name(), qRound(size * window_.effectiveDevicePixelRatio()));
+  }
+}
+
+void Daemon::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, qint64 timeNs) {
+  trace::eventAt("key", timeNs);
+  trace::event("request");
+  const bool wasVisible = session_.isVisible();
+  if (!wasVisible) compositor_->rememberOrigin();
+  session_.preview(view, uris);
+  if (wasVisible && !session_.isVisible()) compositor_->focusOrigin();
+}
+
+void Daemon::act(Action action, bool held) {
+  switch (action) {
+    case Action::kClose:
+      if (!held) Q_EMIT window_.closeRequested();
+      return;
+    case Action::kOpen:
+      if (!held) openFile();
+      return;
+    case Action::kPreviousColumn:
+      session_.move(-1, 0, held);
+      return;
+    case Action::kNextRow:
+      session_.move(0, 1, held);
+      return;
+    case Action::kPreviousRow:
+      session_.move(0, -1, held);
+      return;
+    case Action::kNextColumn:
+      session_.move(1, 0, held);
+      return;
+    case Action::kSettings:
+      previewState_.setSettingsOpen(true);
+      return;
+    default:
+      return;
+  }
+}
+
+void Daemon::openFile() {
+  const Document* document = session_.document();
+  if (document == nullptr) return;
+  const FileInfo info = document->info();
+  const auto origin = session_.origin();
+  if (info.isFolder() && origin) {
+    server_.sendEnter(*origin, info.uri);
+    session_.close();
+    compositor_->focusOrigin();
+    return;
+  }
+  launch(info);
+}
+
+void Daemon::launch(const FileInfo& info) {
+  launching_ = jobs_.run(
+      JobPriority::kInteractive, this,
+      [info, terminal = settings_.terminal()](const std::stop_token&) {
+        return launcher::findProgram(info, terminal);
+      },
+      [this](const Result<launcher::Program>& program) {
+        if (!program) {
+          Q_EMIT previewState_.message(program.error().detail);
+          return;
+        }
+        // Before the start, so that no window of the program is missed.
+        const bool toThunar = settings_.focusAfterOpen() == "thunar"_L1;
+        session_.close();
+        compositor_->focusNextWindow(toThunar ? Compositor::Target::kOrigin : Compositor::Target::kProgram);
+        if (const auto started = launcher::start(*program); !started) {
+          qWarning("%s", qPrintable(started.error().detail));
+        }
+      });
+}
+
+QJsonObject Daemon::state() const {
+  QJsonObject state = session_.state();
+  const QJsonObject view = window_.viewState();
+  for (auto field = view.begin(); field != view.end(); ++field)
+    state.insert(field.key(), field.value());
+  state.insert("settingsOpen"_L1, previewState_.settingsOpen());
+  state.insert("warm"_L1, warmUp_.isDone());
+  state.insert("memory"_L1, memoryInUse());
+  return state;
+}
+
+}  // namespace peek

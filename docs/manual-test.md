@@ -1,0 +1,19 @@
+# Test on the real desktop
+
+The automated tests run in an invisible session with another compositor, so a few things can only be checked by hand. Go
+through this list after installing, and whenever something about windows and focus has changed. It takes five minutes.
+
+Open Thunar in a folder with a few files.
+
+1. **Opening.** Select a file and press Space. The preview opens in the middle of the monitor that you are working on, on the
+   current workspace, in front of everything, and Escape works without clicking into it first.
+2. **The other monitor.** Move Thunar to the other monitor and try again.
+3. **No flash.** The window appears with its content. There is no empty or white moment, and the opening animation of the
+   desktop looks normal.
+4. **Closing.** After Escape, the arrow keys move the selection in Thunar right away.
+5. **Return, focus on the program.** This is the default. Try it with a program that opens a new window, and with one that is
+   running already, such as the browser. In both cases the program has the focus afterwards.
+6. **Return, focus on Thunar.** Press `,` in the preview and choose Thunar, then try the same two programs. In both cases
+   Thunar has the focus afterwards, also once the new window is there.
+7. **Theme.** Leave a preview open and change the theme with themez. The colors follow without closing the preview.
+8. **Moving.** Drag the preview by its header, and make it larger at its edges. The next preview has the new size.

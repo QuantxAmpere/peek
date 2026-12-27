@@ -70,6 +70,6 @@ If Space is pressed without a connection, keep the `preview`, start `systemctl -
 ## Tests
 
 - Unit tests for finding the neighbor, with a fake grid.
-- `tests/e2e/thunar.sh` in `tools/headless`, with `THUNARX_ENABLE_CUSTOM_DIRS=TRUE THUNARX_DIRS=build/dev/plugin thunar`:
+- `tests/e2e/*.sh` in `tools/headless`, at the same time in sessions of their own, with `THUNARX_ENABLE_CUSTOM_DIRS=TRUE THUNARX_DIRS=build/dev/plugin thunar`:
   icon view, details view, new tab, split view, typing spaces in search, rename and location bar, several selected files,
   entering a folder. It checks with `peek --state`.

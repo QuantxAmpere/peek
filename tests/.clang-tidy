@@ -1,5 +1,9 @@
-# Same rules as everywhere else, apart from what the test macros set off themselves.
+# Same rules as everywhere else, apart from what the test macros set off themselves, and rules that only matter in code that
+# others build on. The optional check does not understand REQUIRE.
 InheritParentConfig: true
 Checks: >
+  -bugprone-unchecked-optional-access,
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
   -cppcoreguidelines-avoid-do-while,
+  -google-build-using-namespace,
   -readability-function-cognitive-complexity

@@ -4,3 +4,6 @@
 /.direnv/
 /.cache/
 /compile_commands.json
+
+# Written by the build for qmlls, with the paths of this computer.
+.qmlls.ini

@@ -12,8 +12,11 @@ set(QT_QML_GENERATE_QMLLS_INI ON) # lets qmlls find the QML modules in the build
 
 include(cmake/Dependencies.cmake)
 include(cmake/Warnings.cmake)
+include(cmake/Targets.cmake)
 
 qt_standard_project_setup(REQUIRES 6.11)
 
 enable_testing()
+add_subdirectory(src)
+add_subdirectory(plugin)
 add_subdirectory(tests)

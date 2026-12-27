@@ -1,0 +1,41 @@
+#include "shell/PreviewState.hpp"
+
+namespace peek {
+namespace {
+
+PreviewState*& instanceSlot() {
+  static PreviewState* instance = nullptr;
+  return instance;
+}
+
+}  // namespace
+
+PreviewState* PreviewState::create(QQmlEngine* /*engine*/, QJSEngine* /*scriptEngine*/) {
+  QJSEngine::setObjectOwnership(instanceSlot(), QJSEngine::CppOwnership);
+  return instanceSlot();
+}
+
+void PreviewState::setInstance(PreviewState* instance) {
+  instanceSlot() = instance;
+}
+
+void PreviewState::setContent(Document* document, const QString& name, const QString& position) {
+  document_ = document;
+  name_ = name;
+  position_ = position;
+  Q_EMIT contentChanged();
+}
+
+void PreviewState::setOpen(bool open) {
+  if (open_ == open) return;
+  open_ = open;
+  Q_EMIT openChanged();
+}
+
+void PreviewState::setSettingsOpen(bool open) {
+  if (settingsOpen_ == open) return;
+  settingsOpen_ = open;
+  Q_EMIT settingsOpenChanged();
+}
+
+}  // namespace peek

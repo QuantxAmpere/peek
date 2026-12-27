@@ -1,0 +1,64 @@
+#pragma once
+
+#include <QtQmlIntegration/qqmlintegration.h>
+#include <QObject>
+#include <QQmlEngine>
+
+#include "session/Document.hpp"
+
+namespace peek {
+
+// What the frame around the viewers shows, and what its buttons do. `Preview` in QML.
+class PreviewState : public QObject {
+  Q_OBJECT
+  QML_NAMED_ELEMENT(Preview)
+  QML_SINGLETON
+  Q_PROPERTY(peek::Document* document READ document NOTIFY contentChanged)
+  Q_PROPERTY(QString name READ name NOTIFY contentChanged)
+  Q_PROPERTY(QString position READ position NOTIFY contentChanged)
+  Q_PROPERTY(bool open READ isOpen NOTIFY openChanged)
+  Q_PROPERTY(bool settingsOpen READ settingsOpen WRITE setSettingsOpen NOTIFY settingsOpenChanged)
+
+ public:
+  // Without a default: QML would rather create its own than ask create().
+  explicit PreviewState(QObject* parent) : QObject(parent) {}
+
+  // For the QML engine, which would otherwise create one of its own.
+  static PreviewState* create(QQmlEngine* engine, QJSEngine* scriptEngine);
+  static void setInstance(PreviewState* instance);
+
+  Document* document() const { return document_; }
+
+  QString name() const { return name_; }
+
+  QString position() const { return position_; }
+
+  bool isOpen() const { return open_; }
+
+  bool settingsOpen() const { return settingsOpen_; }
+
+  void setContent(Document* document, const QString& name, const QString& position);
+  void setOpen(bool open);
+  void setSettingsOpen(bool open);
+
+ Q_SIGNALS:
+  void contentChanged();
+  void openChanged();
+  void settingsOpenChanged();
+  void message(const QString& text);  // a line at the bottom
+  void fadeRequested();               // another file has taken the place of the last one
+
+  // From the interface
+  void closeRequested();
+  void moveRequested();
+  void resizeRequested(int edges);
+
+ private:
+  Document* document_ = nullptr;
+  QString name_;
+  QString position_;
+  bool open_ = false;
+  bool settingsOpen_ = false;
+};
+
+}  // namespace peek

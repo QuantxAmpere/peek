@@ -52,6 +52,8 @@ Tried out on the target machine on 2026-12-27 (RTX 3070 Mobile, driver 595.71, R
 - LibreOffice: 1 s to start, 2.5 s more for a docx, 5 s more for a pptx. Works without network in `unshare -rn`.
 - `hyprctl dispatch 'hl.dsp.focus({ window = "address:0x…" })'` focuses a window. With a Lua configuration the old syntax
   (`focuswindow address:…`) is an error.
+- The address sanitizer takes over `dlopen()`, so NVIDIA's driver does not find its own parts and OpenGL does not start.
+  `tools/headless` sets `LD_LIBRARY_PATH` for that. The program itself sets `protect_shadow_gap=0`.
 - Hyprland cannot run invisibly on NVIDIA, so `tools/headless` uses sway. What only Hyprland does is behind an interface
   ([shell.md](shell.md#compositor)) and gets a short manual test by the user.
 
@@ -64,13 +66,12 @@ next one with a "done when" still open; if one cannot be met, write down why, he
 
 Dev shell, build, linters, formatter, size limits, commit hook, `tools/headless`.
 
-### 1. Space opens a window
+### 1. Space opens a window (done)
 
 Read: architecture, thunar-plugin, shell, look, performance, viewers-files ("Everything else"), packaging.
 
 Daemon, command line, protocol, plugin, session, window with header, theme, jobs, the "everything else" viewer,
-`tools/bench-open`, Nix package and NixOS module. Return opens files, the focus setting works, but as a line in the settings
-file; the modal comes in milestone 2.
+`tools/bench-open`, Nix package and NixOS module. Return opens files, and the settings have their dialog.
 
 Done when:
 - In `tools/headless`: Space opens, `u` `i` `o` `p` move Thunar's selection and the preview follows, a changed selection in
@@ -81,8 +82,8 @@ Done when:
 
 ### 2. Images
 
-Read: building-blocks (tiles, zoom), viewers-media (images), shell (settings). Images and SVG with zoom, pan and rotate,
-the settings modal, and the reveal animations. Filters and saving come in milestone 10.
+Read: building-blocks (tiles, zoom), viewers-media (images). Images and SVG with zoom, pan and rotate, and the reveal
+animations. Filters and saving come in milestone 10.
 
 Done when: a 100-megapixel image zooms without a dropped frame, a 24-megapixel JPEG shows something within 100 ms of the
 key press without having been preloaded, and SVG stays sharp at every zoom.

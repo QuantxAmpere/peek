@@ -7,6 +7,8 @@
 # In the session: `grim out.png` takes a screenshot, `wtype` presses keys, `swaymsg -t get_tree` lists the windows.
 # The compositor is sway, because Hyprland cannot create a screen without a monitor on NVIDIA. It draws on the real GPU.
 #
+# Programs in it look as on the desktop: they get copies of the settings for GTK and kitty, and links to themes and icons.
+#
 # PEEK_HEADLESS_SIZE  size of the screen (default 2560x1600@165Hz)
 # PEEK_HEADLESS_LOGS  directory to keep the logs in
 set -euo pipefail
@@ -43,7 +45,21 @@ wait_for_socket() { # <path>
   done
 }
 
-export XDG_RUNTIME_DIR=$work/run XDG_CONFIG_HOME=$work/config XDG_CACHE_HOME=$work/cache XDG_STATE_HOME=$work/state
+# The active theme, as themez has set it up.
+config=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
+for file in gtk-3.0/settings.ini system-theme/current/kitty-theme.conf; do
+  [ ! -f "$config/$file" ] || install -D -m 644 "$config/$file" "$work/config/$file"
+done
+# Thunar asks the settings of GNOME for the theme, which nobody has set here.
+gtk_theme=$(sed -n 's/^gtk-theme-name *= *//p' "$config/gtk-3.0/settings.ini" 2>/dev/null || true)
+[ -z "$gtk_theme" ] || export GTK_THEME=$gtk_theme
+scheme=color-schemes/themez.colors
+[ ! -f "$data/$scheme" ] || install -D -m 644 "$data/$scheme" "$work/data/$scheme"
+for folder in themes icons; do
+  [ ! -d "$data/$folder" ] || ln -s "$(realpath "$data/$folder")" "$work/data/$folder"
+done
+
+export XDG_RUNTIME_DIR=$work/run XDG_CONFIG_HOME=$work/config XDG_CACHE_HOME=$work/cache XDG_STATE_HOME=$work/state XDG_DATA_HOME=$work/data
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE HYPRLAND_CMD
 
@@ -65,7 +81,10 @@ wait_for_socket "$XDG_RUNTIME_DIR/sway.sock"
 wait_for_socket "$XDG_RUNTIME_DIR/wayland-1"
 
 export SWAYSOCK=$XDG_RUNTIME_DIR/sway.sock WAYLAND_DISPLAY=wayland-1
-export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=gtk3
+
+# The address sanitizer takes over dlopen(), and then the graphics driver does not find its own parts any more.
+[ ! -d /run/opengl-driver/lib ] || export LD_LIBRARY_PATH=/run/opengl-driver/lib
 
 # Holds a keyboard, so that windows listen for keys from the start and none that wtype presses later get lost.
 wtype -s 86400000 -k Shift_L &

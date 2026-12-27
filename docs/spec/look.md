@@ -9,24 +9,29 @@ text, no glow for its own sake. Everything takes its colors from the theme, so i
 
 1. `QGuiApplication::palette()` and `font()`. With `QT_QPA_PLATFORMTHEME=gtk3` they follow the GTK theme, also while running
    (`QEvent::ApplicationPaletteChange`, `ApplicationFontChange`).
-2. The colors of kitty, for code and data: `$XDG_CONFIG_HOME/system-theme/current/kitty-theme.conf` (written by themez), else
+2. The KDE color scheme that themez writes for every theme, `$XDG_DATA_HOME/color-schemes/themez.colors`: the colors that a
+   Qt palette does not have. Only if its background is almost the
+   palette's window color: a theme may give KDE other colors than GTK. Watch the file itself, because it is written in place.
+3. The colors of kitty, for code and data: `$XDG_CONFIG_HOME/system-theme/current/kitty-theme.conf` (written by themez), else
    `$XDG_CONFIG_HOME/kitty/current-theme.conf`. Lines like `color4 #8bbcdb`, `foreground`, `background`, and
    `font_family family='…' style='…'` for the monospace font. Watch the folder, not the file, because it gets replaced.
-3. Built-in: Gruvbox dark or light, by the brightness of the palette's window color.
+4. Built-in, if there are no colors of kitty: Gruvbox dark or light, by the brightness of the palette's window color.
 
 | Token | From | Used for |
 |---|---|---|
-| `background` | palette `Window` | Window |
-| `surface` | `background` mixed 6 % with `text` | Header, bars, panels, code blocks |
-| `text`, `textDim` | palette `WindowText`; 62 % mixed into `background` | Text; labels, line numbers |
-| `accent`, `onAccent` | palette `Highlight`, `HighlightedText` | Progress, selection, outlines, edges of models |
+| `background` | scheme `BackgroundNormal`, else palette `Window`, which Qt gets slightly wrong | Window |
+| `surface` | `background` mixed 6 % with `text` | Header, bars, panels |
+| `text`, `textDim` | palette `WindowText`; scheme `ForegroundInactive`, else `text` 62 % mixed into `background` | Text; labels, line numbers |
+| `accent`, `onAccent` | palette `Highlight`, `HighlightedText` | Progress, selection, filled controls, outlines, edges of models |
 | `line` | `text` at 14 % | Separators, table lines |
-| `error`, `warning`, `success` | kitty `color1`, `color3`, `color2` | Messages |
+| `error`, `warning`, `success` | scheme `ForegroundNegative`, `ForegroundNeutral`, `ForegroundPositive`, else kitty `color1`, `color3`, `color2` | Messages |
+| `codeBackground`, `codeText` | kitty `background`, `foreground` | Behind code and its plain text |
 | `code[0..15]` | kitty `color0..15` | Highlighting, JSON types, line types of G-code |
 | `fontUi`, `fontMono` | application font; kitty font, else `QFontDatabase::FixedFont` | |
 
-Every text color must have a contrast of 4.5 against what is behind it, `textDim` 3. If a theme breaks that, move the color
-toward `text` until it fits. Unit-test that with all built-in palettes.
+peek never adjusts these colors. If something is hard to read, the theme is wrong and gets changed, so that all programs are
+better for it. What peek has to do is to put colors on the background that the theme meant them for: `code[]` belongs on
+`codeBackground` only, because the terminal can be dark while the windows are light.
 
 A change of the theme fades over 160 ms and must not load the document again.
 
@@ -43,9 +48,11 @@ A change of the theme fades over 160 ms and must not load the document again.
 └────────────────────────────────────────────────────────────┘
 ```
 
-- Header: icon from the icon theme (`QIcon::fromTheme(mime.iconName())`, the same as in Thunar), name (cut in the middle when
+- Header: icon from the icon theme (the same as in Thunar), name (cut in the middle when
   too long, so that the extension stays), facts from the viewer, position when several files are selected, gear.
 - The toolbar fades in when the mouse moves and out after 1.5 seconds. Every button shows its key in a tooltip.
+- The icons of files are found by `IconTheme` and drawn in jobs, when a file is selected. `QIcon::fromTheme` can only do that
+  on the GUI thread, and drawing an SVG of some themes takes 100 ms.
 - Icons: [Lucide](https://lucide.dev) SVGs (ISC license) in `src/ui/icons`, tinted by `Icon.qml`.
 - Spacing in steps of 4, radius 6, numbers in tabular figures.
 
