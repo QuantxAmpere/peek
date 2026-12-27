@@ -44,8 +44,7 @@ std::optional<QVector3D> StepPoints::parse(QByteArrayView arguments) {
   ++at;
   QVector3D point;
   for (int axis = 0; axis < 3; ++axis) {
-    while (at < arguments.size() &&
-           (arguments[at] == ' ' || arguments[at] == '\n' || arguments[at] == '\r' || arguments[at] == '+'))
+    while (at < arguments.size() && (arguments[at] == ' ' || arguments[at] == '\n' || arguments[at] == '\r' || arguments[at] == '+'))
       ++at;
     const char* const end = arguments.data() + arguments.size();
     float value = 0;
@@ -60,12 +59,7 @@ std::optional<QVector3D> StepPoints::parse(QByteArrayView arguments) {
 }
 
 std::optional<float> StepPoints::unitIn(QByteArrayView text) {
-  constexpr std::array<std::pair<QByteArrayView, float>, 6> kUnits = {{{"'INCH'", 25.4F},
-                                                                       {"'inch'", 25.4F},
-                                                                       {"'FOOT'", 304.8F},
-                                                                       {".MILLI.,.METRE.", 1},
-                                                                       {".CENTI.,.METRE.", 10},
-                                                                       {"$,.METRE.", 1000}}};
+  constexpr std::array<std::pair<QByteArrayView, float>, 6> kUnits = {{{"'INCH'", 25.4F}, {"'inch'", 25.4F}, {"'FOOT'", 304.8F}, {".MILLI.,.METRE.", 1}, {".CENTI.,.METRE.", 10}, {"$,.METRE.", 1000}}};
   for (const auto& [name, millimeters] : kUnits) {
     if (text.contains(name)) return millimeters;
   }
@@ -78,8 +72,7 @@ Bounds StepPoints::boundsOf(const std::vector<CloudPoint>& points) {
   std::vector<float> places(points.size());
   const auto ignored = static_cast<std::ptrdiff_t>(points.size() / kFarOut);
   for (int axis = 0; axis < 3; ++axis) {
-    std::ranges::transform(points, places.begin(),
-                           [axis](const CloudPoint& point) { return point.from[axis]; });
+    std::ranges::transform(points, places.begin(), [axis](const CloudPoint& point) { return point.from[axis]; });
     const auto low = places.begin() + ignored;
     std::ranges::nth_element(places, low);
     bounds.low[axis] = *low;
@@ -90,8 +83,7 @@ Bounds StepPoints::boundsOf(const std::vector<CloudPoint>& points) {
   return bounds;
 }
 
-void StepPoints::scan(const QByteArray& path, const std::stop_token& stop,
-                      const std::function<void(Cloud)>& publish) {
+void StepPoints::scan(const QByteArray& path, const std::stop_token& stop, const std::function<void(Cloud)>& publish) {
   QFile file(QFile::decodeName(path));
   if (!file.open(QIODevice::ReadOnly)) return;
   const qint64 size = file.size();
@@ -122,8 +114,7 @@ void StepPoints::scan(const QByteArray& path, const std::stop_token& stop,
     if (isFirst) {
       const double parts = std::max(1.0, static_cast<double>(size) / static_cast<double>(more.size()));
       const double expected = static_cast<double>(text.count(kPoint)) * parts;
-      each = std::max<std::size_t>(
-          1, static_cast<std::size_t>(std::ceil(expected / static_cast<double>(kMost))));
+      each = std::max<std::size_t>(1, static_cast<std::size_t>(std::ceil(expected / static_cast<double>(kMost))));
     }
     // A point that is cut off here is whole in the next round.
     const qsizetype whole = file.atEnd() ? text.size() : std::max<qsizetype>(0, text.size() - kLongest);
@@ -135,8 +126,7 @@ void StepPoints::scan(const QByteArray& path, const std::stop_token& stop,
       if (seen++ % each != 0) continue;
       const qsizetype arguments = afterBracket(text, next);
       if (arguments < 0) continue;
-      const auto point =
-          parse(QByteArrayView(text).sliced(arguments, std::min(kLongest, text.size() - arguments)));
+      const auto point = parse(QByteArrayView(text).sliced(arguments, std::min(kLongest, text.size() - arguments)));
       if (!point) continue;
       points.push_back({.from = *point * *unit, .to = *point * *unit});
       ++taken;

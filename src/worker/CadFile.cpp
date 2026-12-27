@@ -45,19 +45,16 @@ Result<void> readInto(Reader& reader, const QByteArray& path, const Handle(TDocS
   reader.SetNameMode(false);
   reader.SetLayerMode(false);
   reader.SetColorMode(true);
-  if (reader.ReadFile(path.constData()) != IFSelect_RetDone)
-    return std::unexpected(broken(u"It cannot be read."_s));
+  if (reader.ReadFile(path.constData()) != IFSelect_RetDone) return std::unexpected(broken(u"It cannot be read."_s));
   Output::progress(kReading);
   const Handle(Message_ProgressIndicator) progress = new Progress;
-  if (!reader.Transfer(document, progress->Start()))
-    return std::unexpected(broken(u"There is no shape in it."_s));
+  if (!reader.Transfer(document, progress->Start())) return std::unexpected(broken(u"There is no shape in it."_s));
   return {};
 }
 
 Result<void> readBrep(const QByteArray& path, const Handle(TDocStd_Document) & document) {
   TopoDS_Shape shape;
-  if (!BRepTools::Read(shape, path.constData(), BRep_Builder()) || shape.IsNull())
-    return std::unexpected(broken(u"There is no shape in it."_s));
+  if (!BRepTools::Read(shape, path.constData(), BRep_Builder()) || shape.IsNull()) return std::unexpected(broken(u"There is no shape in it."_s));
   XCAFDoc_DocumentTool::ShapeTool(document->Main())->AddShape(shape, false);
   return {};
 }

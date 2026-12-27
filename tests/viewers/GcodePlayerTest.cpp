@@ -43,8 +43,7 @@ struct Print {
     file.write(kPrint);
     file.close();
     player.setProperty("animated", isAnimated);
-    document = std::make_unique<GcodeDocument>(probeFile(QUrl::fromLocalFile(file.fileName()).toEncoded()),
-                                               test.context());
+    document = std::make_unique<GcodeDocument>(probeFile(QUrl::fromLocalFile(file.fileName()).toEncoded()), test.context());
     player.setGcode(document.get());
     document->load(JobPriority::kInteractive);
     REQUIRE(test::waitFor([&] { return document->stage() == Document::Stage::kReady; }));
@@ -98,9 +97,7 @@ TEST_CASE("Layers and moves follow the sliders") {
 TEST_CASE("Single moves, across layers and up to both ends") {
   Print print(false);
   GcodePlayer& player = print.player;
-  const auto line = [&](std::size_t index) {
-    return static_cast<double>(print.document->model()->chunks.front()->lines.at(index).end());
-  };
+  const auto line = [&](std::size_t index) { return static_cast<double>(print.document->model()->chunks.front()->lines.at(index).end()); };
   player.stepMove(-1);
   CHECK(player.time() == Approx(line(4)));
   player.stepMove(-1);

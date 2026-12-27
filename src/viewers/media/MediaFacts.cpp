@@ -22,12 +22,8 @@ using Qt::StringLiterals::operator""_s;
 constexpr int kCoverSize = 640;
 
 QString codecName(AVCodecID id) {
-  static const std::map<AVCodecID, QString> kNames = {
-      {AV_CODEC_ID_H264, u"H.264"_s},        {AV_CODEC_ID_HEVC, u"H.265"_s},
-      {AV_CODEC_ID_VVC, u"H.266"_s},         {AV_CODEC_ID_MPEG4, u"MPEG-4"_s},
-      {AV_CODEC_ID_MPEG2VIDEO, u"MPEG-2"_s}, {AV_CODEC_ID_PRORES, u"ProRes"_s},
-      {AV_CODEC_ID_THEORA, u"Theora"_s},     {AV_CODEC_ID_VORBIS, u"Vorbis"_s},
-      {AV_CODEC_ID_OPUS, u"Opus"_s},         {AV_CODEC_ID_MJPEG, u"Motion JPEG"_s}};
+  static const std::map<AVCodecID, QString> kNames = {{AV_CODEC_ID_H264, u"H.264"_s},    {AV_CODEC_ID_HEVC, u"H.265"_s},    {AV_CODEC_ID_VVC, u"H.266"_s},     {AV_CODEC_ID_MPEG4, u"MPEG-4"_s}, {AV_CODEC_ID_MPEG2VIDEO, u"MPEG-2"_s},
+                                                      {AV_CODEC_ID_PRORES, u"ProRes"_s}, {AV_CODEC_ID_THEORA, u"Theora"_s}, {AV_CODEC_ID_VORBIS, u"Vorbis"_s}, {AV_CODEC_ID_OPUS, u"Opus"_s},    {AV_CODEC_ID_MJPEG, u"Motion JPEG"_s}};
   const auto name = kNames.find(id);
   if (name != kNames.end()) return name->second;
   const QString code = QString::fromLatin1(avcodec_get_name(id));
@@ -42,8 +38,7 @@ QString tag(const AVDictionary* tags, const char* name) {
 QImage coverOf(const AVStream& stream) {
   const AVPacket& packet = stream.attached_pic;
   QImage cover = QImage::fromData(packet.data, packet.size);
-  if (std::max(cover.width(), cover.height()) > kCoverSize)
-    cover = cover.scaled(kCoverSize, kCoverSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+  if (std::max(cover.width(), cover.height()) > kCoverSize) cover = cover.scaled(kCoverSize, kCoverSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
   return cover;
 }
 
@@ -51,8 +46,7 @@ QImage coverOf(const AVStream& stream) {
 
 int turnOf(const AVStream& stream) {
   const AVCodecParameters& codec = *stream.codecpar;
-  const AVPacketSideData* turned =
-      av_packet_side_data_get(codec.coded_side_data, codec.nb_coded_side_data, AV_PKT_DATA_DISPLAYMATRIX);
+  const AVPacketSideData* turned = av_packet_side_data_get(codec.coded_side_data, codec.nb_coded_side_data, AV_PKT_DATA_DISPLAYMATRIX);
   if (turned == nullptr) return 0;
   // To the left, from -180 to 180.
   const double angle = av_display_rotation_get(reinterpret_cast<const std::int32_t*>(turned->data));
@@ -90,9 +84,7 @@ Result<MediaFacts> readMediaFacts(const QByteArray& path, const std::stop_token&
       if (av_dict_count(tags) == 0) tags = stream->metadata;
     }
   }
-  if (facts.picture.isEmpty() && facts.audioCodec.isEmpty())
-    return std::unexpected(
-        Error{.kind = Error::Kind::kUnsupported, .detail = u"There is neither a picture nor sound in it."_s});
+  if (facts.picture.isEmpty() && facts.audioCodec.isEmpty()) return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = u"There is neither a picture nor sound in it."_s});
   facts.title = tag(tags, "title");
   facts.artist = tag(tags, "artist");
   facts.album = tag(tags, "album");

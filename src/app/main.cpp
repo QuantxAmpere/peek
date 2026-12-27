@@ -57,8 +57,7 @@ int main(int argc, char** argv) {
   const std::span arguments(argv, static_cast<std::size_t>(argc));
   if (argc == 2 && arguments[1] == std::string_view("--daemon")) return runWindow(argc, argv, {}, {});
   if (argc == 4 && arguments[1] == std::string_view("--bench")) {
-    if (peek::benchNames().contains(arguments[2]))
-      return runWindow(argc, argv, arguments[2], peek::uriOf(arguments[3]));
+    if (peek::benchNames().contains(arguments[2])) return runWindow(argc, argv, arguments[2], peek::uriOf(arguments[3]));
   }
   const QCoreApplication app(argc, argv);  // no window system: this has to be over in a few milliseconds
   return peek::runCommandLine(QByteArrayList(arguments.begin() + 1, arguments.end()));

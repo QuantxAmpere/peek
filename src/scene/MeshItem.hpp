@@ -13,8 +13,7 @@ class MeshItem : public SceneItem {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(peek::MeshSource* source READ source WRITE setSource NOTIFY sourceChanged)
-  Q_PROPERTY(double reveal READ reveal WRITE setReveal NOTIFY
-                 lookChanged)  // 0 to 1: how high the solid part reaches
+  Q_PROPERTY(double reveal READ reveal WRITE setReveal NOTIFY lookChanged)  // 0 to 1: how high the solid part reaches
   Q_PROPERTY(double wireframe READ wireframe WRITE setWireframe NOTIFY lookChanged)
   // How many triangles are seen. The others are there, but it is not their turn yet.
   Q_PROPERTY(double built READ built WRITE setBuilt NOTIFY lookChanged)

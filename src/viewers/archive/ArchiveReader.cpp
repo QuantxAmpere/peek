@@ -35,17 +35,10 @@ using ArchivePtr = std::unique_ptr<archive, FreeArchive>;
 ArchivePtr createReader() {
   ArchivePtr reader(archive_read_new());
   using Support = int (*)(archive*);
-  constexpr std::array<Support, 20> kAll = {
-      archive_read_support_filter_gzip,     archive_read_support_filter_bzip2,
-      archive_read_support_filter_compress, archive_read_support_filter_lzma,
-      archive_read_support_filter_xz,       archive_read_support_filter_lz4,
-      archive_read_support_filter_zstd,     archive_read_support_filter_lzip,
-      archive_read_support_filter_rpm,      archive_read_support_format_7zip,
-      archive_read_support_format_ar,       archive_read_support_format_cab,
-      archive_read_support_format_cpio,     archive_read_support_format_iso9660,
-      archive_read_support_format_lha,      archive_read_support_format_rar,
-      archive_read_support_format_rar5,     archive_read_support_format_tar,
-      archive_read_support_format_xar,      archive_read_support_format_zip};
+  constexpr std::array<Support, 20> kAll = {archive_read_support_filter_gzip, archive_read_support_filter_bzip2, archive_read_support_filter_compress, archive_read_support_filter_lzma,    archive_read_support_filter_xz,
+                                            archive_read_support_filter_lz4,  archive_read_support_filter_zstd,  archive_read_support_filter_lzip,     archive_read_support_filter_rpm,     archive_read_support_format_7zip,
+                                            archive_read_support_format_ar,   archive_read_support_format_cab,   archive_read_support_format_cpio,     archive_read_support_format_iso9660, archive_read_support_format_lha,
+                                            archive_read_support_format_rar,  archive_read_support_format_rar5,  archive_read_support_format_tar,      archive_read_support_format_xar,     archive_read_support_format_zip};
   for (const Support support : kAll)
     support(reader.get());
   archive_read_support_format_raw(reader.get());  // a single compressed file
@@ -145,11 +138,7 @@ struct ArchiveReader::Inside {
 };
 
 ArchiveReader::ArchiveReader(QByteArray path, qint64 mostRead, std::stop_token stop, Publish publish)
-    : path_(std::move(path)),
-      mostRead_(mostRead),
-      stop_(std::move(stop)),
-      publish_(std::move(publish)),
-      nextNews_(std::chrono::steady_clock::now() + kFirstNews) {}
+    : path_(std::move(path)), mostRead_(mostRead), stop_(std::move(stop)), publish_(std::move(publish)), nextNews_(std::chrono::steady_clock::now() + kFirstNews) {}
 
 Result<ArchiveListing> ArchiveReader::read() {
   Source source(openFile(path_));
@@ -162,8 +151,7 @@ Result<ArchiveListing> ArchiveReader::read() {
   source_ = &source;
 
   std::array<char, 2> start{};
-  if (pread(source.file, start.data(), start.size(), 0) == start.size() && start[0] == 'P' &&
-      start[1] == 'K') {
+  if (pread(source.file, start.data(), start.size(), 0) == start.size() && start[0] == 'P' && start[1] == 'K') {
     auto zip = readZip(source.file);
     if (zip || zip.error().kind == Error::Kind::kCancelled) return zip;
     // One that was not written to its end can still be read from its beginning.
@@ -205,8 +193,7 @@ Result<ArchiveListing> ArchiveReader::readOther(Source& source) {
     part.isAtLimit = true;
     return part;
   }
-  if (damage_ && archive_read_has_encrypted_entries(reader.get()) > 0)
-    damage_->kind = Error::Kind::kEncrypted;
+  if (damage_ && archive_read_has_encrypted_entries(reader.get()) > 0) damage_->kind = Error::Kind::kEncrypted;
   if (damage_ && tree_.files() == 0) return std::unexpected(*damage_);
   return listing(true);
 }
@@ -226,19 +213,16 @@ bool ArchiveReader::readNext(archive* from, const QByteArray& folder) {
     return false;
   }
   const QByteArray name = nameOf(entry);
-  const bool isInside = archive_format(from) == ARCHIVE_FORMAT_AR_GNU ||
-                        archive_format(from) == ARCHIVE_FORMAT_AR_BSD ||
-                        archive_format(from) == ARCHIVE_FORMAT_AR;
+  const bool isInside = archive_format(from) == ARCHIVE_FORMAT_AR_GNU || archive_format(from) == ARCHIVE_FORMAT_AR_BSD || archive_format(from) == ARCHIVE_FORMAT_AR;
   if (isInside && name.contains(".tar")) {
     readInside(from, name + '/');
     return !damage_ && !isCut_;
   }
-  tree_.add(QByteArray(folder + name),
-            {.size = archive_entry_size_is_set(entry) != 0 ? archive_entry_size(entry) : -1,
-             .modified = archive_entry_mtime_is_set(entry) != 0 ? archive_entry_mtime(entry) : -1,
-             .isFolder = archive_entry_filetype(entry) == AE_IFDIR,
-             .isLink = archive_entry_symlink(entry) != nullptr,
-             .isEncrypted = archive_entry_is_encrypted(entry) != 0});
+  tree_.add(QByteArray(folder + name), {.size = archive_entry_size_is_set(entry) != 0 ? archive_entry_size(entry) : -1,
+                                        .modified = archive_entry_mtime_is_set(entry) != 0 ? archive_entry_mtime(entry) : -1,
+                                        .isFolder = archive_entry_filetype(entry) == AE_IFDIR,
+                                        .isLink = archive_entry_symlink(entry) != nullptr,
+                                        .isEncrypted = archive_entry_is_encrypted(entry) != 0});
   isCut_ = tree_.size() >= kMostEntries;
   publishSometimes();
   return !isCut_ && !stop_.stop_requested();
@@ -299,13 +283,8 @@ void ArchiveReader::publishSometimes() {
 ArchiveListing ArchiveReader::listing(bool isDone) {
   auto tree = std::make_shared<ArchiveTree>(tree_);
   tree->finish();
-  const double read =
-      source_->size > 0 ? static_cast<double>(source_->read) / static_cast<double>(source_->size) : 1;
-  return {.tree = std::move(tree),
-          .progress = isDone ? 1 : std::min(1.0, read),
-          .isDone = isDone,
-          .isCut = isCut_,
-          .damage = damage_};
+  const double read = source_->size > 0 ? static_cast<double>(source_->read) / static_cast<double>(source_->size) : 1;
+  return {.tree = std::move(tree), .progress = isDone ? 1 : std::min(1.0, read), .isDone = isDone, .isCut = isCut_, .damage = damage_};
 }
 
 }  // namespace peek

@@ -14,11 +14,7 @@ void appendChildren(const JsonRow& parent, std::vector<JsonRow>& rows) {
   if (yyjson_is_obj(parent.value)) {
     yyjson_obj_iter each = yyjson_obj_iter_with(parent.value);
     while (yyjson_val* key = yyjson_obj_iter_next(&each)) {
-      rows.push_back({.key = key,
-                      .value = yyjson_obj_iter_get_val(key),
-                      .index = index++,
-                      .depth = depth,
-                      .isOpen = false});
+      rows.push_back({.key = key, .value = yyjson_obj_iter_get_val(key), .index = index++, .depth = depth, .isOpen = false});
     }
   } else {
     yyjson_arr_iter each = yyjson_arr_iter_with(parent.value);

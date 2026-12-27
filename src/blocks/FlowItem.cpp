@@ -26,7 +26,7 @@ constexpr double kBaseStep = 8192;
 // Lives on the render thread.
 class FlowItem::Node : public QSGTransformNode {
  public:
-  int version = 0;  // of the layout. Not the layout itself: a closed window would keep all of it.
+  int version = 0;                                                 // of the layout. Not the layout itself: a closed window would keep all of it.
   std::map<std::size_t, std::unique_ptr<QSGTransformNode>> nodes;  // by fragment
   std::map<std::tuple<QRgb, QRgb, double>, QImage> corners;
   std::map<QString, std::unique_ptr<QSGTexture>> pictures;
@@ -108,8 +108,7 @@ QSGNode* FlowItem::makeNode(Node& root, const FlowFragment& fragment) {
     QSGTextNode* node = window()->createTextNode();
     node->setRenderType(static_cast<QSGTextNode::RenderType>(QQuickWindow::textRenderType()));
     // Qt only reads it, but does not say so.
-    auto* layout =
-        const_cast<QTextLayout*>(text->layout.get());  // NOLINT(cppcoreguidelines-pro-type-const-cast)
+    auto* layout = const_cast<QTextLayout*>(text->layout.get());  // NOLINT(cppcoreguidelines-pro-type-const-cast)
     node->addTextLayout({0, 0}, layout);
     return node;
   }
@@ -123,8 +122,7 @@ QSGNode* FlowItem::makeNode(Node& root, const FlowFragment& fragment) {
     QImage& image = root.corners[{box->fill.rgba(), box->edge.rgba(), box->radius}];
     const double corner = std::ceil(box->radius + 1);
     if (image.isNull()) {
-      image = QImage(QSizeF((2 * corner) + 1, (2 * corner) + 1).toSize() * std::ceil(ratio),
-                     QImage::Format_ARGB32_Premultiplied);
+      image = QImage(QSizeF((2 * corner) + 1, (2 * corner) + 1).toSize() * std::ceil(ratio), QImage::Format_ARGB32_Premultiplied);
       image.setDevicePixelRatio(std::ceil(ratio));
       image.fill(Qt::transparent);
       QPainter painter(&image);
@@ -132,9 +130,7 @@ QSGNode* FlowItem::makeNode(Node& root, const FlowFragment& fragment) {
       painter.setBrush(box->fill.isValid() ? QBrush(box->fill) : QBrush(Qt::NoBrush));
       painter.setPen(box->edge.isValid() ? QPen(box->edge, 1) : QPen(Qt::NoPen));
       const double inset = box->edge.isValid() ? 0.5 : 0;
-      painter.drawRoundedRect(
-          QRectF(QPointF(0, 0), image.deviceIndependentSize()).adjusted(inset, inset, -inset, -inset),
-          box->radius, box->radius);
+      painter.drawRoundedRect(QRectF(QPointF(0, 0), image.deviceIndependentSize()).adjusted(inset, inset, -inset, -inset), box->radius, box->radius);
     }
     QSGNinePatchNode* node = window()->createNinePatchNode();
     node->setTexture(window()->createTextureFromImage(image));  // which belongs to the node
@@ -194,8 +190,7 @@ QSGNode* FlowItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
   }
 
   const auto [firstKept, lastKept] = layout_->between(down_ - height(), down_ + (2 * height()));
-  std::erase_if(root->nodes,
-                [&](const auto& each) { return each.first < firstKept || each.first >= lastKept; });
+  std::erase_if(root->nodes, [&](const auto& each) { return each.first < firstKept || each.first >= lastKept; });
   const auto make = [&](std::size_t index) {
     auto holder = std::make_unique<QSGTransformNode>();
     holder->setFlag(QSGNode::OwnedByParent, false);

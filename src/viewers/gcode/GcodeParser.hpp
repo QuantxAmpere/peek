@@ -33,9 +33,7 @@ class GcodeParser {
 
     bool has(char letter) const { return ((known >> static_cast<unsigned int>(letter - 'A')) & 1U) != 0; }
 
-    double at(char letter, double otherwise = 0) const {
-      return has(letter) ? value[letter - 'A'] : otherwise;
-    }
+    double at(char letter, double otherwise = 0) const { return has(letter) ? value[letter - 'A'] : otherwise; }
   };
 
   enum class LayerMark : std::uint8_t { kNone, kComment };

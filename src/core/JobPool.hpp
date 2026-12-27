@@ -93,14 +93,12 @@ class JobPool : public QObject {
     state->priority = priority;
     // Shared, because partial results need it as well as the final one. Only ever called on the GUI thread.
     auto sharedDone = std::make_shared<Done>(std::move(done));
-    auto deliver = [this, stop = state->stop.get_token(), guard = QPointer<QObject>(context),
-                    sharedDone]<typename Value>(Value&& value) {
+    auto deliver = [this, stop = state->stop.get_token(), guard = QPointer<QObject>(context), sharedDone]<typename Value>(Value&& value) {
       post([stop, guard, sharedDone, moved = std::forward<Value>(value)]() mutable {
         if (!stop.stop_requested() && guard) (*sharedDone)(std::move(moved));
       });
     };
-    state->task = [work = std::move(work), stop = state->stop.get_token(),
-                   deliver = std::move(deliver)]() mutable {
+    state->task = [work = std::move(work), stop = state->stop.get_token(), deliver = std::move(deliver)]() mutable {
       if constexpr (std::is_invocable_v<Work&, std::stop_token>) {
         deliver(work(stop));
       } else {

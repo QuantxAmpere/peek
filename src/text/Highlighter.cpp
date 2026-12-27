@@ -22,39 +22,32 @@ constexpr std::uint32_t kMostAtOnce = 256;       // matches that tree-sitter fol
 constexpr qint64 kLongest = qint64{512} * 1024;  // bytes that are colored in one go
 
 // Null if it was stopped.
-TSTree* parseText(const TSLanguage* language, const QByteArray& text, std::span<const TSRange> ranges,
-                  const std::stop_token& stop) {
+TSTree* parseText(const TSLanguage* language, const QByteArray& text, std::span<const TSRange> ranges, const std::stop_token& stop) {
   const std::unique_ptr<TSParser, DeleteParser> parser(ts_parser_new());
   if (!ts_parser_set_language(parser.get(), language)) return nullptr;  // made by another version
-  if (!ranges.empty() &&
-      !ts_parser_set_included_ranges(parser.get(), ranges.data(), static_cast<std::uint32_t>(ranges.size())))
-    return nullptr;
+  if (!ranges.empty() && !ts_parser_set_included_ranges(parser.get(), ranges.data(), static_cast<std::uint32_t>(ranges.size()))) return nullptr;
 
   struct Source {
     const QByteArray* text;
     const std::stop_token* stop;
   } source{.text = &text, .stop = &stop};
 
-  const TSInput input{
-      .payload = &source,
-      .read = [](void* payload, std::uint32_t at, TSPoint, std::uint32_t* length) -> const char* {
-        const QByteArray& bytes = *static_cast<Source*>(payload)->text;
-        const auto size = static_cast<std::uint32_t>(bytes.size());
-        *length = at < size ? size - at : 0;
-        return at < size ? bytes.constData() + at : "";
-      },
-      .encoding = TSInputEncodingUTF8,
-      .decode = nullptr};
-  const TSParseOptions options{.payload = &source, .progress_callback = [](TSParseState* state) {
-                                 return static_cast<Source*>(state->payload)->stop->stop_requested();
-                               }};
+  const TSInput input{.payload = &source,
+                      .read = [](void* payload, std::uint32_t at, TSPoint, std::uint32_t* length) -> const char* {
+                        const QByteArray& bytes = *static_cast<Source*>(payload)->text;
+                        const auto size = static_cast<std::uint32_t>(bytes.size());
+                        *length = at < size ? size - at : 0;
+                        return at < size ? bytes.constData() + at : "";
+                      },
+                      .encoding = TSInputEncodingUTF8,
+                      .decode = nullptr};
+  const TSParseOptions options{.payload = &source, .progress_callback = [](TSParseState* state) { return static_cast<Source*>(state->payload)->stop->stop_requested(); }};
   return ts_parser_parse_with_options(parser.get(), nullptr, input, options);
 }
 
 // Calls `use` for every match of a query in a piece of the text whose predicates hold.
 template <typename Use>
-void eachMatch(const SyntaxQuery& query, TSTree* tree, QByteArrayView text, std::uint32_t from,
-               std::uint32_t to, Use use) {
+void eachMatch(const SyntaxQuery& query, TSTree* tree, QByteArrayView text, std::uint32_t from, std::uint32_t to, Use use) {
   const std::unique_ptr<TSQueryCursor, DeleteCursor> cursor(ts_query_cursor_new());
   ts_query_cursor_set_match_limit(cursor.get(), kMostAtOnce);
   ts_query_cursor_set_byte_range(cursor.get(), from, to);
@@ -75,8 +68,7 @@ struct Stroke {
 
 }  // namespace
 
-std::shared_ptr<const SyntaxTree> SyntaxTree::parse(std::shared_ptr<const TextFile> file,
-                                                    const QByteArray& language, const std::stop_token& stop) {
+std::shared_ptr<const SyntaxTree> SyntaxTree::parse(std::shared_ptr<const TextFile> file, const QByteArray& language, const std::stop_token& stop) {
   if (file->data().size() > kMost) return nullptr;
   const Grammar* grammar = Grammar::find(language);
   if (grammar == nullptr) return nullptr;
@@ -99,24 +91,20 @@ void SyntaxTree::parseInjections(const std::stop_token& stop) {
   const int language = query.captureNamed("injection.language");
   const QByteArray& text = file_->data();
   std::map<QByteArray, std::vector<TSRange>> found;
-  eachMatch(query, parts_.front().tree, text, 0, static_cast<std::uint32_t>(text.size()),
-            [&](const TSQueryMatch& match) {
-              QByteArray name = query.injectedLanguage(match);
-              std::vector<TSRange> ranges;
-              for (const TSQueryCapture& capture : std::span(match.captures, match.capture_count)) {
-                const std::uint32_t start = ts_node_start_byte(capture.node);
-                const std::uint32_t end = ts_node_end_byte(capture.node);
-                if (std::cmp_equal(capture.index, language)) name = text.sliced(start, end - start).toLower();
-                if (std::cmp_equal(capture.index, content) && end > start) {
-                  ranges.push_back({.start_point = ts_node_start_point(capture.node),
-                                    .end_point = ts_node_end_point(capture.node),
-                                    .start_byte = start,
-                                    .end_byte = end});
-                }
-              }
-              auto& all = found[name == "ts" ? QByteArray("typescript") : name];
-              all.insert(all.end(), ranges.begin(), ranges.end());
-            });
+  eachMatch(query, parts_.front().tree, text, 0, static_cast<std::uint32_t>(text.size()), [&](const TSQueryMatch& match) {
+    QByteArray name = query.injectedLanguage(match);
+    std::vector<TSRange> ranges;
+    for (const TSQueryCapture& capture : std::span(match.captures, match.capture_count)) {
+      const std::uint32_t start = ts_node_start_byte(capture.node);
+      const std::uint32_t end = ts_node_end_byte(capture.node);
+      if (std::cmp_equal(capture.index, language)) name = text.sliced(start, end - start).toLower();
+      if (std::cmp_equal(capture.index, content) && end > start) {
+        ranges.push_back({.start_point = ts_node_start_point(capture.node), .end_point = ts_node_end_point(capture.node), .start_byte = start, .end_byte = end});
+      }
+    }
+    auto& all = found[name == "ts" ? QByteArray("typescript") : name];
+    all.insert(all.end(), ranges.begin(), ranges.end());
+  });
   for (auto& [name, ranges] : found) {
     const Grammar* grammar = Grammar::find(name);
     if (grammar == nullptr || stop.stop_requested()) continue;
@@ -125,8 +113,7 @@ void SyntaxTree::parseInjections(const std::stop_token& stop) {
     for (const TSRange& range : ranges) {
       if (apart.empty() || range.start_byte >= apart.back().end_byte) apart.push_back(range);
     }
-    if (TSTree* tree = parseText(grammar->language(), text, apart, stop))
-      parts_.push_back({.grammar = grammar, .tree = tree});
+    if (TSTree* tree = parseText(grammar->language(), text, apart, stop)) parts_.push_back({.grammar = grammar, .tree = tree});
   }
 }
 
@@ -152,17 +139,11 @@ LineSpans SyntaxTree::spans(qint64 firstLine, qint64 count) const {
         const std::uint32_t start = ts_node_start_byte(capture.node) + static_cast<std::uint32_t>(later);
         const std::uint32_t stop = ts_node_end_byte(capture.node) + static_cast<std::uint32_t>(earlier);
         if (stop <= from || start >= to || start >= stop) continue;
-        strokes.push_back({.priority = query.priority(match),
-                           .start = start,
-                           .end = stop,
-                           .pattern = match.pattern_index,
-                           .style = *style});
+        strokes.push_back({.priority = query.priority(match), .start = start, .end = stop, .pattern = match.pattern_index, .style = *style});
       }
     });
     // As in Neovim: smaller pieces lie on top of larger ones, later patterns on top of earlier ones.
-    std::ranges::stable_sort(strokes, {}, [](const Stroke& each) {
-      return std::tuple(each.priority, each.start, ~each.end, each.pattern);
-    });
+    std::ranges::stable_sort(strokes, {}, [](const Stroke& each) { return std::tuple(each.priority, each.start, ~each.end, each.pattern); });
     for (const Stroke& stroke : strokes) {
       auto style = std::ranges::find(styles, stroke.style);
       if (style == styles.end()) style = styles.insert(styles.end(), stroke.style);
@@ -181,10 +162,7 @@ LineSpans SyntaxTree::spans(qint64 firstLine, qint64 count) const {
       const qint64 begin = at;
       while (at < stop && painted[static_cast<std::size_t>(at)] == style)
         ++at;
-      if (style != 0)
-        lines[i].push_back({.start = static_cast<int>(begin - start),
-                            .length = static_cast<int>(at - begin),
-                            .style = styles[style]});
+      if (style != 0) lines[i].push_back({.start = static_cast<int>(begin - start), .length = static_cast<int>(at - begin), .style = styles[style]});
     }
   }
   return lines;

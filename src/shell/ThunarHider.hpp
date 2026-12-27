@@ -25,8 +25,7 @@ class ThunarHider : public QObject {
   };
 
   // `patience`: how long after opening a file a new window is taken for the one of its program.
-  explicit ThunarHider(Ports ports, std::chrono::milliseconds patience = std::chrono::seconds(10),
-                       QObject* parent = nullptr);
+  explicit ThunarHider(Ports ports, std::chrono::milliseconds patience = std::chrono::seconds(10), QObject* parent = nullptr);
 
   // A file from this view is being opened.
   void fileOpened(ipc::ViewId view, bool comesBack);

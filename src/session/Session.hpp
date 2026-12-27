@@ -51,13 +51,13 @@ class Session : public QObject {
   };
 
   struct Timing {
-    std::chrono::milliseconds waitForProbe{20};   // before the window opens without knowing the file
-    std::chrono::milliseconds settle{30};         // a file is only loaded once the selection has stayed on it
-    std::chrono::milliseconds pause{150};         // unless there was no change for this long
-    std::chrono::milliseconds keepOld{60};        // how long the old file stays while the next one loads
-    std::chrono::milliseconds keepSaved{3'000};   // the same after saving, because both look the same
-    std::chrono::milliseconds moveAnswer{50};     // how long to wait for the selection that follows a move
-    std::chrono::milliseconds preloadPause{150};  // for Preload::kAfterPause
+    std::chrono::milliseconds waitForProbe{20};     // before the window opens without knowing the file
+    std::chrono::milliseconds settle{30};           // a file is only loaded once the selection has stayed on it
+    std::chrono::milliseconds pause{150};           // unless there was no change for this long
+    std::chrono::milliseconds keepOld{60};          // how long the old file stays while the next one loads
+    std::chrono::milliseconds keepSaved{3'000};     // the same after saving, because both look the same
+    std::chrono::milliseconds moveAnswer{50};       // how long to wait for the selection that follows a move
+    std::chrono::milliseconds preloadPause{150};    // for Preload::kAfterPause
     std::chrono::milliseconds forgetAfter{30'000};  // closed for this long: free the memory
   };
 

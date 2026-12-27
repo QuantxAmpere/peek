@@ -50,8 +50,7 @@ Item {
     height: note.height + 12
     radius: 6
     width: note.width + 20
-    y: Math.max(0, Math.min(root.height - height, root.yOf(area.holdsLowest ? root.player.lowest :
-                                                                              root.upper) - height / 2))
+    y: Math.max(0, Math.min(root.height - height, root.yOf(area.holdsLowest ? root.player.lowest : root.upper) - height / 2))
 
     Column {
       id: note

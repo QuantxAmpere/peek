@@ -196,8 +196,7 @@ Viewer {
     onActiveTranslationChanged: {
       if (!active)
         return;
-      pan.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y)
-                          * root.ratio));
+      pan.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y) * root.ratio));
       last = Qt.point(activeTranslation.x, activeTranslation.y);
     }
   }
@@ -219,8 +218,7 @@ Viewer {
       if (!root.player)
         return;
       // Down and to the right go on, as everywhere else. Touchpads say how many pixels.
-      const pixels = Math.abs(event.pixelDelta.x) > Math.abs(event.pixelDelta.y) ? event.pixelDelta.x :
-                                                                                   event.pixelDelta.y;
+      const pixels = Math.abs(event.pixelDelta.x) > Math.abs(event.pixelDelta.y) ? event.pixelDelta.x : event.pixelDelta.y;
       const seconds = pixels !== 0 ? pixels / 40 : (event.angleDelta.y || event.angleDelta.x) / 120 * 2;
       root.player.scrubBy(-seconds);
       bar.wake();
@@ -232,9 +230,7 @@ Viewer {
     media: root.media
     position: root.position
     stays: root.listens
-    visible: opacity > 0 && root.media !== null && root.media.errorText === "" && (root.media.ready
-                                                                                   || root.media.picture.width
-                                                                                   > 0)
+    visible: opacity > 0 && root.media !== null && root.media.errorText === "" && (root.media.ready || root.media.picture.width > 0)
     waveform: root.showsWaveform
     waveformOffered: !root.listens && (root.media?.audible ?? false)
 

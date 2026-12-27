@@ -33,8 +33,7 @@ void VideoItem::setArea(const QRectF& area) {
 }
 
 void VideoItem::tellSize() {
-  if (player_ && window() != nullptr && width() > 0 && height() > 0)
-    player_->setPictureSize((size() * window()->effectiveDevicePixelRatio()).toSize());
+  if (player_ && window() != nullptr && width() > 0 && height() > 0) player_->setPictureSize((size() * window()->effectiveDevicePixelRatio()).toSize());
 }
 
 QSGNode* VideoItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/) {
@@ -51,8 +50,7 @@ QSGNode* VideoItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/
     image->setFiltering(QSGTexture::Linear);
   }
   // It only wraps the texture, which belongs to the player.
-  image->setTexture(
-      QNativeInterface::QSGOpenGLTexture::fromNative(picture->texture, window(), picture->size));
+  image->setTexture(QNativeInterface::QSGOpenGLTexture::fromNative(picture->texture, window(), picture->size));
   image->setRect(picture->isStill ? area_ : boundingRect());
   return image;
 }

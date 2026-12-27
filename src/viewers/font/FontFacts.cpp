@@ -28,8 +28,7 @@ struct FreeVariations {
 };
 
 QString decode(const FT_SfntName& name) {
-  const QByteArrayView bytes(reinterpret_cast<const char*>(name.string),
-                             static_cast<qsizetype>(name.string_len));
+  const QByteArrayView bytes(reinterpret_cast<const char*>(name.string), static_cast<qsizetype>(name.string_len));
   if (name.platform_id == TT_PLATFORM_MACINTOSH) return QString::fromLatin1(bytes).trimmed();
   return QString(QStringDecoder(QStringDecoder::Utf16BE)(bytes)).trimmed();
 }
@@ -64,16 +63,13 @@ QString blockName(char32_t code) {
 
 void readGlyphs(FT_Face face, FontFacts& facts) {
   // Fonts of symbols have a table of their own instead of one for Unicode.
-  if (FT_Select_Charmap(face, FT_ENCODING_UNICODE) != 0 && face->num_charmaps > 0)
-    FT_Set_Charmap(face, face->charmaps[0]);
+  if (FT_Select_Charmap(face, FT_ENCODING_UNICODE) != 0 && face->num_charmaps > 0) FT_Set_Charmap(face, face->charmaps[0]);
   std::vector<bool> isKnown(static_cast<std::size_t>(std::max<FT_Long>(0, face->num_glyphs)));
   FT_UInt glyph = 0;
   int last = -1;
-  for (FT_ULong code = FT_Get_First_Char(face, &glyph); glyph != 0;
-       code = FT_Get_Next_Char(face, code, &glyph)) {
+  for (FT_ULong code = FT_Get_First_Char(face, &glyph); glyph != 0; code = FT_Get_Next_Char(face, code, &glyph)) {
     const int block = u_getIntPropertyValue(static_cast<UChar32>(code), UCHAR_BLOCK);
-    if (block != last || facts.blocks.empty())
-      facts.blocks.push_back({.name = blockName(static_cast<char32_t>(code)), .glyphs = {}});
+    if (block != last || facts.blocks.empty()) facts.blocks.push_back({.name = blockName(static_cast<char32_t>(code)), .glyphs = {}});
     last = block;
     facts.blocks.back().glyphs.push_back({.code = static_cast<char32_t>(code), .glyph = glyph});
     if (glyph < isKnown.size()) isKnown[glyph] = true;
@@ -87,8 +83,7 @@ void readGlyphs(FT_Face face, FontFacts& facts) {
 }
 
 bool canWrite(FT_Face face, const QString& text) {
-  return std::ranges::all_of(
-      text, [face](QChar each) { return each.isSpace() || FT_Get_Char_Index(face, each.unicode()) != 0; });
+  return std::ranges::all_of(text, [face](QChar each) { return each.isSpace() || FT_Get_Char_Index(face, each.unicode()) != 0; });
 }
 
 // The first letters that it has, whatever the script is; else whatever it has.
@@ -116,10 +111,7 @@ void readVariations(FT_Face face, FontFacts& facts) {
   const std::unique_ptr<FT_MM_Var, FreeVariations> variations(found, {.library = face->glyph->library});
   constexpr double kFixed = 65'536;
   for (const FT_Var_Axis& axis : std::span(found->axis, found->num_axis)) {
-    facts.axes.push_back({.name = QString::fromUtf8(axis.name),
-                          .least = static_cast<double>(axis.minimum) / kFixed,
-                          .usual = static_cast<double>(axis.def) / kFixed,
-                          .most = static_cast<double>(axis.maximum) / kFixed});
+    facts.axes.push_back({.name = QString::fromUtf8(axis.name), .least = static_cast<double>(axis.minimum) / kFixed, .usual = static_cast<double>(axis.def) / kFixed, .most = static_cast<double>(axis.maximum) / kFixed});
   }
   for (const FT_Var_Named_Style& style : std::span(found->namedstyle, found->num_namedstyles)) {
     FontInstance instance{.name = nameOf(face, style.strid), .axes = {}};
@@ -175,8 +167,7 @@ QStringList FontFacts::faceNames(const QByteArray& data) {
 QString characterName(char32_t code) {
   std::array<char, 128> name{};
   UErrorCode problem = U_ZERO_ERROR;
-  u_charName(static_cast<UChar32>(code), U_EXTENDED_CHAR_NAME, name.data(), static_cast<int>(name.size()),
-             &problem);
+  u_charName(static_cast<UChar32>(code), U_EXTENDED_CHAR_NAME, name.data(), static_cast<int>(name.size()), &problem);
   return U_SUCCESS(problem) ? QString::fromLatin1(name.data()) : QString();
 }
 

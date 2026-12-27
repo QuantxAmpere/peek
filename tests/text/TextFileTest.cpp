@@ -60,9 +60,7 @@ TEST_CASE("The beginning of a long file comes first and ends with a line") {
   while (content.size() < 1'000'000)
     content += "a line of text\n";
   std::vector<std::shared_ptr<const TextFile>> published;
-  const auto file =
-      loadText({.path = folder.write(content)}, {},
-               [&](std::shared_ptr<const TextFile> beginning) { published.push_back(std::move(beginning)); });
+  const auto file = loadText({.path = folder.write(content)}, {}, [&](std::shared_ptr<const TextFile> beginning) { published.push_back(std::move(beginning)); });
   REQUIRE(file);
   CHECK((*file)->data() == content);
   CHECK_FALSE((*file)->isCut());
@@ -74,8 +72,7 @@ TEST_CASE("The beginning of a long file comes first and ends with a line") {
 
 TEST_CASE("No more than what was asked for") {
   const Folder folder;
-  const auto file =
-      loadText({.path = folder.write("one\ntwo\nthree\n"), .most = 10}, {}, [](const auto& /*beginning*/) {});
+  const auto file = loadText({.path = folder.write("one\ntwo\nthree\n"), .most = 10}, {}, [](const auto& /*beginning*/) {});
   REQUIRE(file);
   CHECK((*file)->data() == "one\ntwo\n");
   CHECK((*file)->isCut());

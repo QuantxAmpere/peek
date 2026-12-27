@@ -73,16 +73,13 @@ const ViewerType ArchiveDocument::kType = {
           // Many formats are a ZIP file inside. It is better to see that than nothing.
           return info.mime.inherits(u"application/zip"_s) || info.head.startsWith("PK\x03\x04") ? 5 : 0;
         },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<ArchiveDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<ArchiveDocument>(info, context); },
     .preload = Preload::kAfterPause,
     .keys = KeyGroup::kDocument,
     .warmUp = ":/qt/qml/Peek/Viewers/Archive/warmup.zip",
 };
 
-ArchiveDocument::ArchiveDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), rows_(context.jobs) {
+ArchiveDocument::ArchiveDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), rows_(context.jobs) {
   setFacts(info.mime.comment() + u" · "_s + formatSize(info.stat.stx_size));
 }
 
@@ -108,11 +105,7 @@ void ArchiveDocument::deactivate() {
 void ArchiveDocument::read(JobPriority priority, qint64 most) {
   isAtLimit_ = false;
   reading_ = jobs_.run(
-      priority, this,
-      [path = info().path, most](const std::stop_token& stop, Emitter<Result<ArchiveListing>>& emit) {
-        return ArchiveReader(path, most, stop, [&](ArchiveListing listing) { emit(std::move(listing)); })
-            .read();
-      },
+      priority, this, [path = info().path, most](const std::stop_token& stop, Emitter<Result<ArchiveListing>>& emit) { return ArchiveReader(path, most, stop, [&](ArchiveListing listing) { emit(std::move(listing)); }).read(); },
       [this, most](Result<ArchiveListing> listing) {
         take(std::move(listing));
         if (most > 0 && isActive_ && isAtLimit_) read(JobPriority::kInteractive, 0);
@@ -134,13 +127,10 @@ void ArchiveDocument::take(Result<ArchiveListing> listing) {
   const ArchiveTree& tree = *listing_.tree;
   const auto size = static_cast<double>(info().stat.stx_size);
   const auto unpacked = static_cast<double>(tree.total().size);
-  QString facts = info().mime.comment() + u" · "_s + amount(tree.files(), u"file"_s, u"files"_s) + u" · "_s +
-                  formatSize(info().stat.stx_size);
-  if (unpacked > 0)
-    facts += u" · %1 unpacked"_s.arg(formatSize(static_cast<std::uint64_t>(tree.total().size)));
+  QString facts = info().mime.comment() + u" · "_s + amount(tree.files(), u"file"_s, u"files"_s) + u" · "_s + formatSize(info().stat.stx_size);
+  if (unpacked > 0) facts += u" · %1 unpacked"_s.arg(formatSize(static_cast<std::uint64_t>(tree.total().size)));
   // Only at the end is it known how much there is.
-  if (unpacked > size && listing_.isDone && !listing_.isCut)
-    facts += u" · %1 %"_s.arg(std::lround(size / unpacked * 100));
+  if (unpacked > size && listing_.isDone && !listing_.isCut) facts += u" · %1 %"_s.arg(std::lround(size / unpacked * 100));
   if (tree.hasEncrypted()) facts += u" · encrypted"_s;
   setFacts(facts);
   setStage(listing_.isDone ? Stage::kReady : Stage::kPartial);
@@ -149,9 +139,7 @@ void ArchiveDocument::take(Result<ArchiveListing> listing) {
 
 QString ArchiveDocument::note() const {
   if (listing_.damage) return u"The archive is damaged. This is what could be read."_s;
-  if (listing_.isCut)
-    return u"Only the first %1 files are shown."_s.arg(
-        formatCount(static_cast<std::uint64_t>(listing_.tree->files())));
+  if (listing_.isCut) return u"Only the first %1 files are shown."_s.arg(formatCount(static_cast<std::uint64_t>(listing_.tree->files())));
   return {};
 }
 

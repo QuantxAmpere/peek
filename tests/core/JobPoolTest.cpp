@@ -54,9 +54,7 @@ TEST_CASE("Nothing is delivered to someone who is gone") {
   bool delivered = false;
   bool other = false;
   auto context = std::make_unique<QObject>();
-  const Job job = pool.run(
-      JobPriority::kInteractive, context.get(), [](const std::stop_token&) { return 1; },
-      [&](int) { delivered = true; });
+  const Job job = pool.run(JobPriority::kInteractive, context.get(), [](const std::stop_token&) { return 1; }, [&](int) { delivered = true; });
   context.reset();
   const Job second = pool.run(
       JobPriority::kInteractive, &pool,
@@ -99,8 +97,7 @@ TEST_CASE("A waiting preload can become urgent") {
   for (int i = 0; i < 2; ++i)
     blockers.push_back(pool.run(JobPriority::kPreload, &pool, block, [](int) {}));
   bool done = false;
-  Job job = pool.run(
-      JobPriority::kPreload, &pool, [](const std::stop_token&) { return 1; }, [&](int) { done = true; });
+  Job job = pool.run(JobPriority::kPreload, &pool, [](const std::stop_token&) { return 1; }, [&](int) { done = true; });
   test::pass(30ms);
   CHECK_FALSE(done);
   job.setPriority(JobPriority::kInteractive);

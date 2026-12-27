@@ -65,8 +65,7 @@ MarkdownHtml::Tag MarkdownHtml::Tag::parse(QStringView inside) {
   };
   tag.name = word([](QChar each) { return isSpace(each) || each == u'/'; }).toString().toLower();
   for (skipSpace(); at < inside.size(); skipSpace()) {
-    const QString name =
-        word([](QChar each) { return isSpace(each) || each == u'=' || each == u'/'; }).toString().toLower();
+    const QString name = word([](QChar each) { return isSpace(each) || each == u'=' || each == u'/'; }).toString().toLower();
     skipSpace();
     QString value;
     if (at < inside.size() && inside[at] == u'=') {
@@ -151,21 +150,11 @@ void MarkdownHtml::addText(QStringView text) {
 
 bool MarkdownHtml::applyInline(const Tag& tag) {
   static const QHash<QString, void (*)(MarkdownFormat&)> kFormats = {
-      {u"b"_s, [](MarkdownFormat& format) { format.isBold = true; }},
-      {u"strong"_s, [](MarkdownFormat& format) { format.isBold = true; }},
-      {u"i"_s, [](MarkdownFormat& format) { format.isItalic = true; }},
-      {u"em"_s, [](MarkdownFormat& format) { format.isItalic = true; }},
-      {u"s"_s, [](MarkdownFormat& format) { format.isStruck = true; }},
-      {u"del"_s, [](MarkdownFormat& format) { format.isStruck = true; }},
-      {u"strike"_s, [](MarkdownFormat& format) { format.isStruck = true; }},
-      {u"u"_s, [](MarkdownFormat& format) { format.isUnderlined = true; }},
-      {u"ins"_s, [](MarkdownFormat& format) { format.isUnderlined = true; }},
-      {u"code"_s, [](MarkdownFormat& format) { format.isCode = true; }},
-      {u"tt"_s, [](MarkdownFormat& format) { format.isCode = true; }},
-      {u"samp"_s, [](MarkdownFormat& format) { format.isCode = true; }},
-      {u"kbd"_s, [](MarkdownFormat& format) { format.isKey = true; }},
-      {u"sup"_s, [](MarkdownFormat& format) { format.shift = 1; }},
-      {u"sub"_s, [](MarkdownFormat& format) { format.shift = -1; }},
+      {u"b"_s, [](MarkdownFormat& format) { format.isBold = true; }},        {u"strong"_s, [](MarkdownFormat& format) { format.isBold = true; }},  {u"i"_s, [](MarkdownFormat& format) { format.isItalic = true; }},
+      {u"em"_s, [](MarkdownFormat& format) { format.isItalic = true; }},     {u"s"_s, [](MarkdownFormat& format) { format.isStruck = true; }},     {u"del"_s, [](MarkdownFormat& format) { format.isStruck = true; }},
+      {u"strike"_s, [](MarkdownFormat& format) { format.isStruck = true; }}, {u"u"_s, [](MarkdownFormat& format) { format.isUnderlined = true; }}, {u"ins"_s, [](MarkdownFormat& format) { format.isUnderlined = true; }},
+      {u"code"_s, [](MarkdownFormat& format) { format.isCode = true; }},     {u"tt"_s, [](MarkdownFormat& format) { format.isCode = true; }},      {u"samp"_s, [](MarkdownFormat& format) { format.isCode = true; }},
+      {u"kbd"_s, [](MarkdownFormat& format) { format.isKey = true; }},       {u"sup"_s, [](MarkdownFormat& format) { format.shift = 1; }},         {u"sub"_s, [](MarkdownFormat& format) { format.shift = -1; }},
   };
   if (tag.name == "a"_L1) {
     if (tag.isEnd) {
@@ -197,10 +186,7 @@ void MarkdownHtml::apply(const Tag& tag) {
   if (name == "br"_L1) {
     builder_.addText(QString(QChar::LineSeparator));
   } else if (name == "img"_L1) {
-    builder_.addPicture({.source = tag.attributes.value(u"src"_s),
-                         .alternative = tag.attributes.value(u"alt"_s),
-                         .width = tag.attributes.value(u"width"_s).toDouble(),
-                         .link = {}});
+    builder_.addPicture({.source = tag.attributes.value(u"src"_s), .alternative = tag.attributes.value(u"alt"_s), .width = tag.attributes.value(u"width"_s).toDouble(), .link = {}});
   } else if ((name == "script"_L1 || name == "style"_L1 || name == "title"_L1) && !tag.isEnd) {
     skipped_ = name;
   } else if (name == "hr"_L1) {
@@ -211,12 +197,9 @@ void MarkdownHtml::apply(const Tag& tag) {
 }
 
 void MarkdownHtml::applyBlock(const Tag& tag) {
-  static const QHash<QString, Kind> kBlocks = {
-      {u"ul"_s, Kind::kList},           {u"ol"_s, Kind::kList},    {u"li"_s, Kind::kItem},
-      {u"blockquote"_s, Kind::kQuote},  {u"pre"_s, Kind::kCode},   {u"details"_s, Kind::kDetails},
-      {u"summary"_s, Kind::kParagraph}, {u"h1"_s, Kind::kHeading}, {u"h2"_s, Kind::kHeading},
-      {u"h3"_s, Kind::kHeading},        {u"h4"_s, Kind::kHeading}, {u"h5"_s, Kind::kHeading},
-      {u"h6"_s, Kind::kHeading}};
+  static const QHash<QString, Kind> kBlocks = {{u"ul"_s, Kind::kList},         {u"ol"_s, Kind::kList},           {u"li"_s, Kind::kItem},    {u"blockquote"_s, Kind::kQuote}, {u"pre"_s, Kind::kCode},
+                                               {u"details"_s, Kind::kDetails}, {u"summary"_s, Kind::kParagraph}, {u"h1"_s, Kind::kHeading}, {u"h2"_s, Kind::kHeading},       {u"h3"_s, Kind::kHeading},
+                                               {u"h4"_s, Kind::kHeading},      {u"h5"_s, Kind::kHeading},        {u"h6"_s, Kind::kHeading}};
   static const QSet<QString> kGroups = {u"p"_s, u"div"_s, u"center"_s, u"tr"_s, u"table"_s};
   const QString& name = tag.name;
   const bool isCentered = name == "center"_L1 || tag.attributes.value(u"align"_s) == "center"_L1;

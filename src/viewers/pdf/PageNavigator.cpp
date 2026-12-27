@@ -122,10 +122,7 @@ PagePlace PageNavigator::place() const {
 }
 
 QPointF PageNavigator::center() const {
-  const auto along = [this](const Scroller& scroller) {
-    return scroller.limit() > 0 ? (scroller.position() + scroller.view() / 2) / zoom_
-                                : scroller.content() / 2 / zoom_;
-  };
+  const auto along = [this](const Scroller& scroller) { return scroller.limit() > 0 ? (scroller.position() + scroller.view() / 2) / zoom_ : scroller.content() / 2 / zoom_; };
   return {along(horizontal_) - layout_.width() / 2, along(vertical_)};
 }
 

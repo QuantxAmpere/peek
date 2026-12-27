@@ -31,10 +31,7 @@ void FontText::updatePolish() {
     return;
   }
   const double ratio = window()->effectiveDevicePixelRatio();
-  FontWish wish{.text = text_,
-                .pixels = size_ * ratio,
-                .width = static_cast<int>(std::ceil(width() * ratio)),
-                .color = color_};
+  FontWish wish{.text = text_, .pixels = size_ * ratio, .width = static_cast<int>(std::ceil(width() * ratio)), .color = color_};
   if (glyph_ >= 0) wish.glyph = static_cast<std::uint32_t>(glyph_);
   drawing_ = font_->draw<QImage>(
       this, std::move(wish), [](FontFace& font, const FontWish& each) { return font.draw(each); },

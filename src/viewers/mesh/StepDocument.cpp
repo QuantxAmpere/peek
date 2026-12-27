@@ -63,8 +63,7 @@ void StepDocument::workerSaid(const QJsonObject& message, const QString& part) {
 void StepDocument::open(const QString& path, const MeshFile::Block& block, bool isEdges) {
   ++unopened_;
   openings_.push_back(jobs().run(
-      JobPriority::kInteractive, this,
-      [path, block](const std::stop_token&) { return MeshFile::open(path, block); },
+      JobPriority::kInteractive, this, [path, block](const std::stop_token&) { return MeshFile::open(path, block); },
       [this, isEdges](Result<Mesh> mesh) {
         --unopened_;
         if (mesh) {
@@ -85,10 +84,7 @@ void StepDocument::open(const QString& path, const MeshFile::Block& block, bool 
 void StepDocument::settle() {
   if (!source()->hasCloud()) return;
   settling_ = jobs().run(
-      JobPriority::kInteractive, this,
-      [clouds = source()->clouds(), edges = source()->edges()](const std::stop_token& stop) {
-        return NearestEdge::settle(clouds, edges->edges, stop);
-      },
+      JobPriority::kInteractive, this, [clouds = source()->clouds(), edges = source()->edges()](const std::stop_token& stop) { return NearestEdge::settle(clouds, edges->edges, stop); },
       [this](Cloud cloud) { source()->settleCloud(std::move(cloud)); });
 }
 
@@ -99,9 +95,7 @@ void StepDocument::take(Result<Mesh> mesh) {
   }
   if (!stream_.isEmpty()) {
     // What was opened of it stays.
-    removing_ = jobs().run(
-        JobPriority::kPreload, this, [path = stream_](const std::stop_token&) { return QFile::remove(path); },
-        [](bool) {});
+    removing_ = jobs().run(JobPriority::kPreload, this, [path = stream_](const std::stop_token&) { return QFile::remove(path); }, [](bool) {});
   }
   MeshDocument::take(std::move(mesh));
 }
@@ -114,10 +108,7 @@ void StepDocument::probe(QVector3D eye, QVector3D direction) {
         const auto face = faceAt(*mesh, eye, direction);
         return face ? face->diameter : 0;
       },
-      [this](float diameter) {
-        setProbed(diameter > 0 ? u"⌀ "_s + lengthInWords(static_cast<double>(diameter)) + u" mm"_s
-                               : QString());
-      });
+      [this](float diameter) { setProbed(diameter > 0 ? u"⌀ "_s + lengthInWords(static_cast<double>(diameter)) + u" mm"_s : QString()); });
 }
 
 void StepDocument::stopProbing() {

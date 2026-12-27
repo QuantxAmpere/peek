@@ -34,12 +34,10 @@ Result<FolderEntries> FolderEntries::read(const QByteArray& path, const std::sto
   while (const dirent* each = readdir(folder.get())) {
     if (isDots(each->d_name)) continue;
     if (result.count % kBetweenChecks == 0 && stop.stop_requested()) return result;
-    FolderEntry entry{
-        .name = each->d_name, .isFolder = each->d_type == DT_DIR, .isLink = each->d_type == DT_LNK};
+    FolderEntry entry{.name = each->d_name, .isFolder = each->d_type == DT_DIR, .isLink = each->d_type == DT_LNK};
     if (each->d_type == DT_LNK || each->d_type == DT_UNKNOWN) {
       struct stat target{};
-      entry.isFolder =
-          fstatat(descriptor, each->d_name, &target, AT_NO_AUTOMOUNT) == 0 && S_ISDIR(target.st_mode);
+      entry.isFolder = fstatat(descriptor, each->d_name, &target, AT_NO_AUTOMOUNT) == 0 && S_ISDIR(target.st_mode);
     }
     ++result.count;
     if (entry.isFolder) ++result.folders;
@@ -48,19 +46,16 @@ Result<FolderEntries> FolderEntries::read(const QByteArray& path, const std::sto
   }
 
   const auto shown = static_cast<std::ptrdiff_t>(std::min(result.shown.size(), kMostShown));
-  std::ranges::partial_sort(result.shown, result.shown.begin() + shown,
-                            [](const FolderEntry& first, const FolderEntry& second) {
-                              if (first.isFolder != second.isFolder) return first.isFolder;
-                              return comesBefore(first.name, second.name);
-                            });
+  std::ranges::partial_sort(result.shown, result.shown.begin() + shown, [](const FolderEntry& first, const FolderEntry& second) {
+    if (first.isFolder != second.isFolder) return first.isFolder;
+    return comesBefore(first.name, second.name);
+  });
   result.shown.resize(static_cast<std::size_t>(shown));
   int done = 0;
   for (FolderEntry& entry : result.shown) {
     if (++done % kBetweenChecks == 0 && stop.stop_requested()) return result;
     struct stat info{};
-    if (fstatat(descriptor, entry.name.constData(), &info, AT_NO_AUTOMOUNT) != 0 &&
-        fstatat(descriptor, entry.name.constData(), &info, AT_NO_AUTOMOUNT | AT_SYMLINK_NOFOLLOW) != 0)
-      continue;
+    if (fstatat(descriptor, entry.name.constData(), &info, AT_NO_AUTOMOUNT) != 0 && fstatat(descriptor, entry.name.constData(), &info, AT_NO_AUTOMOUNT | AT_SYMLINK_NOFOLLOW) != 0) continue;
     entry.size = info.st_size;
     entry.modified = info.st_mtim.tv_sec;
   }

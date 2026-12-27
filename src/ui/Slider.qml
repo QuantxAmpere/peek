@@ -76,8 +76,7 @@ Item {
         root.forceActiveFocus();
       follow();
     }
-    onWheel: event => root.moved(Math.max(root.from, Math.min(root.to, root.value + event.angleDelta.y / 120 * (
-                                                                root.to - root.from) / 50)))
+    onWheel: event => root.moved(Math.max(root.from, Math.min(root.to, root.value + event.angleDelta.y / 120 * (root.to - root.from) / 50)))
   }
   FocusRing {
     control: root

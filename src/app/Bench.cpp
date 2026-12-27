@@ -35,8 +35,7 @@ double percentile(std::vector<double> values, double part) {
 
 }  // namespace
 
-Bench::Bench(Daemon& daemon, const QByteArray& name, QByteArray uri)
-    : daemon_(daemon), uri_(std::move(uri)), script_(benchScript(name)) {
+Bench::Bench(Daemon& daemon, const QByteArray& name, QByteArray uri) : daemon_(daemon), uri_(std::move(uri)), script_(benchScript(name)) {
   timer_.setTimerType(Qt::PreciseTimer);
 }
 
@@ -116,8 +115,7 @@ void Bench::step() {
     if (step.wheel.isNull()) return;
     // Not the middle, so that the picture moves as well when it is zoomed.
     const QPointF at(window.width() * 0.4, window.height() * 0.6);
-    QWheelEvent event(at, window.mapToGlobal(at), {}, step.wheel, Qt::NoButton, step.modifiers,
-                      Qt::NoScrollPhase, false);
+    QWheelEvent event(at, window.mapToGlobal(at), {}, step.wheel, Qt::NoButton, step.modifiers, Qt::NoScrollPhase, false);
     QCoreApplication::sendEvent(&window, &event);
     return;
   }
@@ -138,23 +136,19 @@ void Bench::drag(const BenchStep& step) {
   PreviewWindow& window = daemon_.window();
   if (!isDragging_) {
     const int x = step.from.x();
-    draggedTo_ = step.from.isNull() ? QPointF(window.width() * 0.5, window.height() * 0.5)
-                                    : QPointF(x < 0 ? window.width() + x : x, step.from.y());
-    QMouseEvent press(QEvent::MouseButtonPress, draggedTo_, window.mapToGlobal(draggedTo_), Qt::LeftButton,
-                      Qt::LeftButton, Qt::NoModifier);
+    draggedTo_ = step.from.isNull() ? QPointF(window.width() * 0.5, window.height() * 0.5) : QPointF(x < 0 ? window.width() + x : x, step.from.y());
+    QMouseEvent press(QEvent::MouseButtonPress, draggedTo_, window.mapToGlobal(draggedTo_), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(&window, &press);
     isDragging_ = true;
   }
   draggedTo_ += step.drag;
-  QMouseEvent move(QEvent::MouseMove, draggedTo_, window.mapToGlobal(draggedTo_), Qt::NoButton,
-                   Qt::LeftButton, Qt::NoModifier);
+  QMouseEvent move(QEvent::MouseMove, draggedTo_, window.mapToGlobal(draggedTo_), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
   QCoreApplication::sendEvent(&window, &move);
 }
 
 void Bench::letGo() {
   PreviewWindow& window = daemon_.window();
-  QMouseEvent release(QEvent::MouseButtonRelease, draggedTo_, window.mapToGlobal(draggedTo_), Qt::LeftButton,
-                      Qt::NoButton, Qt::NoModifier);
+  QMouseEvent release(QEvent::MouseButtonRelease, draggedTo_, window.mapToGlobal(draggedTo_), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
   QCoreApplication::sendEvent(&window, &release);
   isDragging_ = false;
 }

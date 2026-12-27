@@ -59,8 +59,7 @@ void MarkdownBuilder::addText(QStringView text) {
   const qsizetype start = into.text.size();
   into.text += text;
   if (format() == MarkdownFormat()) return;
-  if (!into.runs.empty() && into.runs.back().format == format() &&
-      into.runs.back().start + into.runs.back().length == start) {
+  if (!into.runs.empty() && into.runs.back().format == format() && into.runs.back().start + into.runs.back().length == start) {
     into.runs.back().length += text.size();
   } else {
     into.runs.push_back({.start = start, .length = text.size(), .format = format()});

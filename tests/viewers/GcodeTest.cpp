@@ -130,16 +130,14 @@ G1 X10 Y0 E1.0
 }
 
 TEST_CASE("Without comments a new height is a new layer") {
-  const GcodeModel model =
-      parse("G90\nM83\nG1 Z0.2 F600\nG1 X10 E1\nG1 Z0.6\nG1 X20\nG1 Z0.4\nG1 X30 E1\nG1 X40 E1\n");
+  const GcodeModel model = parse("G90\nM83\nG1 Z0.2 F600\nG1 X10 E1\nG1 Z0.6\nG1 X20\nG1 Z0.4\nG1 X30 E1\nG1 X40 E1\n");
   REQUIRE(model.layers.size() == 2);
   CHECK(model.layers[0].lines == 1);
   CHECK(model.layers[1].lines == 2);
 }
 
 TEST_CASE("Coordinates can be relative, moved, and in inches") {
-  const GcodeModel model =
-      parse("G91\nM83\nG1 X10 E1 F600\nG1 X10 E1\nG90\nG92 X0\nG1 X5 E1\nG20\nG1 X1 E0.1\n");
+  const GcodeModel model = parse("G91\nM83\nG1 X10 E1 F600\nG1 X10 E1\nG90\nG92 X0\nG1 X5 E1\nG20\nG1 X1 E0.1\n");
   const auto lines = linesOf(model);
   REQUIRE(lines.size() == 4);
   CHECK(lines[1].to[0] == Approx(20));
@@ -192,8 +190,7 @@ TEST_CASE("Nonsense is left out") {
 }
 
 TEST_CASE("A mill has no plastic") {
-  const GcodeModel model =
-      parse("G21\nG90\nG0 Z5\nG0 X10 Y10\nM3 S10000\nG1 Z-1 F100\nG1 X50 F600\nG1 Y50\nG0 Z5\n");
+  const GcodeModel model = parse("G21\nG90\nG0 Z5\nG0 X10 Y10\nM3 S10000\nG1 Z-1 F100\nG1 X50 F600\nG1 Y50\nG0 Z5\n");
   CHECK(model.lines >= 2);
   CHECK(model.bounds.high.x() == Approx(50));
 }
@@ -217,8 +214,7 @@ G1 X1
   CHECK(orca.bed[2] == Approx(250));
   CHECK(orca.bed[3] == Approx(210));
 
-  const GcodeComments cura = GcodeComments::read(
-      ";FLAVOR:Marlin\n;TIME:6666\n;Filament used: 2.5m\n;Generated with Cura_SteamEngine 5.8.0\n");
+  const GcodeComments cura = GcodeComments::read(";FLAVOR:Marlin\n;TIME:6666\n;Filament used: 2.5m\n;Generated with Cura_SteamEngine 5.8.0\n");
   CHECK(cura.seconds == Approx(6666));
   CHECK(cura.millimeters == Approx(2500));
 }
@@ -227,8 +223,7 @@ TEST_CASE("The sketch joins what is almost straight, and nothing else") {
   GcodeChunk chunk;
   const auto add = [&](std::array<float, 3> from, std::array<float, 3> to, LineType type) {
     const float start = chunk.lines.empty() ? 0 : chunk.lines.back().end();
-    chunk.lines.push_back(
-        {.from = from, .to = to, .width = 400, .height = 200, .start = start, .duration = 1});
+    chunk.lines.push_back({.from = from, .to = to, .width = 400, .height = 200, .start = start, .duration = 1});
     chunk.facts.push_back({.type = type, .tool = 0, .fan = 0, .speed = 10, .flow = 1, .layer = 0});
   };
   // Along a very flat curve, then around a corner, then after a gap.
@@ -248,8 +243,7 @@ TEST_CASE("The sketch joins what is almost straight, and nothing else") {
 }
 
 TEST_CASE("Colors stand for the real range of the values") {
-  const GcodeModel model =
-      parse(";LAYER_CHANGE\n;TYPE:Outer wall\nM83\nG1 X10 Z0.2 E1 F600\nG1 X20 E1 F1200\nG1 X30 E1 F1800\n");
+  const GcodeModel model = parse(";LAYER_CHANGE\n;TYPE:Outer wall\nM83\nG1 X10 Z0.2 E1 F600\nG1 X20 E1 F1200\nG1 X30 E1 F1800\n");
   const GcodeLook look = GcodeLook::make(model, GcodeColorMode::kType, GcodeColorMode::kSpeed, {});
   CHECK(look.low == Approx(10));
   CHECK(look.high == Approx(30));
@@ -289,13 +283,8 @@ TEST_CASE("How fast a file is read", "[.speed]") {
   for (const auto& chunk : model.sketch)
     left += std::ssize(chunk->lines);
   const Bounds guess = guessBounds(read->text);
-  WARN("parsed in " << parsed << " ms, " << static_cast<double>(read->text.size()) / 1e3 / parsed
-                    << " MB/s; sketched in " << timer.elapsed() << " ms; " << model.lines << " lines, "
-                    << left << " in the sketch (" << model.sketchError << " mm), " << model.layers.size()
-                    << " layers, " << model.seconds << " s, slicer says "
-                    << GcodeComments::read(read->text).seconds << "; bounds " << model.bounds.low.x() << ' '
-                    << model.bounds.low.y() << ' ' << model.bounds.low.z() << " to " << model.bounds.high.x()
-                    << ' ' << model.bounds.high.y() << ' ' << model.bounds.high.z() << "; guess "
-                    << guess.low.x() << ' ' << guess.low.y() << ' ' << guess.low.z() << " to "
+  WARN("parsed in " << parsed << " ms, " << static_cast<double>(read->text.size()) / 1e3 / parsed << " MB/s; sketched in " << timer.elapsed() << " ms; " << model.lines << " lines, " << left << " in the sketch (" << model.sketchError
+                    << " mm), " << model.layers.size() << " layers, " << model.seconds << " s, slicer says " << GcodeComments::read(read->text).seconds << "; bounds " << model.bounds.low.x() << ' ' << model.bounds.low.y() << ' '
+                    << model.bounds.low.z() << " to " << model.bounds.high.x() << ' ' << model.bounds.high.y() << ' ' << model.bounds.high.z() << "; guess " << guess.low.x() << ' ' << guess.low.y() << ' ' << guess.low.z() << " to "
                     << guess.high.x() << ' ' << guess.high.y() << ' ' << guess.high.z());
 }

@@ -37,24 +37,17 @@ const ViewerType SheetDocument::kType = {
     .match =
         [](const FileInfo& info) {
           if (!info.isLocal() || !info.isRegular()) return 0;
-          const bool isOffice =
-              info.head.startsWith("PK\x03\x04") || info.head.startsWith("\xd0\xcf\x11\xe0");
+          const bool isOffice = info.head.startsWith("PK\x03\x04") || info.head.startsWith("\xd0\xcf\x11\xe0");
           const QString suffix = suffixOf(info);
-          return isOffice &&
-                         (std::ranges::contains(kDirect, suffix) || std::ranges::contains(kOthers, suffix))
-                     ? 20
-                     : 0;
+          return isOffice && (std::ranges::contains(kDirect, suffix) || std::ranges::contains(kOthers, suffix)) ? 20 : 0;
         },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<SheetDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<SheetDocument>(info, context); },
     .preload = Preload::kAfterPause,
     .keys = KeyGroup::kSheet,
     .warmUp = ":/qt/qml/Peek/Viewers/Office/warmup.xlsx",
 };
 
-SheetDocument::SheetDocument(const FileInfo& info, const Context& context)
-    : Document(info), context_(context) {
+SheetDocument::SheetDocument(const FileInfo& info, const Context& context) : Document(info), context_(context) {
   describe();
 }
 
@@ -69,15 +62,14 @@ void SheetDocument::load(JobPriority priority) {
 
 void SheetDocument::lookIntoCache() {
   converter_ = OfficeConverter::shared(context_.jobs);
-  connect(converter_.get(), &OfficeConverter::finished, this,
-          [this](const QString& output, const std::optional<Error>& error) {
-            if (output != output_ || !isWaiting_) return;
-            setWaiting(false);
-            if (error)
-              fail(*error);
-            else
-              open(QFile::encodeName(output_));
-          });
+  connect(converter_.get(), &OfficeConverter::finished, this, [this](const QString& output, const std::optional<Error>& error) {
+    if (output != output_ || !isWaiting_) return;
+    setWaiting(false);
+    if (error)
+      fail(*error);
+    else
+      open(QFile::encodeName(output_));
+  });
   connect(converter_.get(), &OfficeConverter::dropped, this, [this](const QString& output) {
     if (output != output_ || !isWaiting_) return;
     setWaiting(false);
@@ -107,12 +99,7 @@ void SheetDocument::lookIntoCache() {
 
 void SheetDocument::convert() {
   setWaiting(true);
-  converter_->convert({.path = info().path,
-                       .suffix = suffixOf(info()),
-                       .format = u"xlsx"_s,
-                       .output = output_,
-                       .profile = context_.cache.folder() + u'/' + DiskCache::kOfficeProfile,
-                       .isPreload = !isActive_});
+  converter_->convert({.path = info().path, .suffix = suffixOf(info()), .format = u"xlsx"_s, .output = output_, .profile = context_.cache.folder() + u'/' + DiskCache::kOfficeProfile, .isPreload = !isActive_});
 }
 
 void SheetDocument::open(const QByteArray& path) {
@@ -136,8 +123,7 @@ void SheetDocument::read(int index) {
   const Theme* theme = Theme::instance();
   reading_ = context_.jobs.run(
       priority_, this,
-      [book = book_, index, font = theme != nullptr ? theme->fontUi() : QFont()](
-          const std::stop_token& stop, Emitter<Result<Loaded>>& emit) -> Result<Loaded> {
+      [book = book_, index, font = theme != nullptr ? theme->fontUi() : QFont()](const std::stop_token& stop, Emitter<Result<Loaded>>& emit) -> Result<Loaded> {
         auto sheet = Sheet::read(book, index, stop, [&](std::shared_ptr<const Sheet> beginning) {
           auto widths = SheetContent::widthsOf(*beginning, font);
           emit(Loaded{.sheet = std::move(beginning), .widths = std::move(widths), .isAll = false});
@@ -217,8 +203,7 @@ qint64 SheetDocument::memoryCost() const {
 void SheetDocument::describe() {
   QStringList facts;
   if (const auto& sheet = content_.sheet()) {
-    facts << u"%1 × %2"_s.arg(formatCount(static_cast<std::uint64_t>(sheet->rowCount())),
-                              formatCount(static_cast<std::uint64_t>(sheet->columns)));
+    facts << u"%1 × %2"_s.arg(formatCount(static_cast<std::uint64_t>(sheet->rowCount())), formatCount(static_cast<std::uint64_t>(sheet->columns)));
     if (sheet->isCut) facts << u"only the beginning"_s;
     if (sheet->hasPictures) facts << u"without its charts and pictures"_s;
   }

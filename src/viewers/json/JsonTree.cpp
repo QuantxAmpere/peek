@@ -31,15 +31,12 @@ std::expected<std::shared_ptr<const JsonTree>, JsonError> JsonTree::parse(QByteA
   const qsizetype size = text.size();
   text.append(YYJSON_PADDING_SIZE, '\0');
   // Numbers stay as they are written: 1.10 is not 1.1, and large ones would lose their last digits.
-  constexpr yyjson_read_flag kFlags =
-      YYJSON_READ_INSITU | YYJSON_READ_JSON5 | YYJSON_READ_NUMBER_AS_RAW | YYJSON_READ_ALLOW_INVALID_UNICODE;
+  constexpr yyjson_read_flag kFlags = YYJSON_READ_INSITU | YYJSON_READ_JSON5 | YYJSON_READ_NUMBER_AS_RAW | YYJSON_READ_ALLOW_INVALID_UNICODE;
   yyjson_read_err error{};
-  yyjson_doc* document =
-      yyjson_read_opts(text.data(), static_cast<std::size_t>(size), kFlags, nullptr, &error);
+  yyjson_doc* document = yyjson_read_opts(text.data(), static_cast<std::size_t>(size), kFlags, nullptr, &error);
   if (document == nullptr) {
     const auto position = static_cast<qint64>(error.pos) - (isLines ? 1 : 0);
-    return std::unexpected(
-        JsonError{.message = QString::fromUtf8(error.msg), .position = std::max<qint64>(0, position)});
+    return std::unexpected(JsonError{.message = QString::fromUtf8(error.msg), .position = std::max<qint64>(0, position)});
   }
   return std::shared_ptr<const JsonTree>(new JsonTree(std::move(text), document));
 }

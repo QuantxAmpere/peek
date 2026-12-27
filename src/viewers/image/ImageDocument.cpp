@@ -18,30 +18,18 @@ constexpr double kMegapixel = 1e6;
 const ViewerType ImageDocument::kType = {
     .name = "image",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Image/ImageView.qml"_s),
-    .match =
-        [](const FileInfo& info) {
-          return info.isLocal() && info.exists && info.mime.name().startsWith("image/"_L1) ? 10 : 0;
-        },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<ImageDocument>(info, context);
-    },
+    .match = [](const FileInfo& info) { return info.isLocal() && info.exists && info.mime.name().startsWith("image/"_L1) ? 10 : 0; },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<ImageDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kImage,
     .warmUp = ":/qt/qml/Peek/Viewers/Image/warmup.png",
 };
 
-ImageDocument::ImageDocument(const FileInfo& info, const Context& context)
-    : Document(info),
-      jobs_(context.jobs),
-      tiles_(context.jobs),
-      editor_(context.jobs, info),
-      player_(context.jobs, info.path) {
+ImageDocument::ImageDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), tiles_(context.jobs), editor_(context.jobs, info), player_(context.jobs, info.path) {
   describe();
   connect(&editor_, &ImageEditor::changed, this, [this] { setUnsaved(editor_.isUnsaved()); });
   connect(&editor_, &ImageEditor::saved, this, &Document::saved);
-  connect(&player_, &FramePlayer::frameShown, this, [this](const QImage& frame) {
-    tiles_.setSource(std::make_shared<const PictureSource>(frame, frame.size()));
-  });
+  connect(&player_, &FramePlayer::frameShown, this, [this](const QImage& frame) { tiles_.setSource(std::make_shared<const PictureSource>(frame, frame.size())); });
 }
 
 void ImageDocument::load(JobPriority priority) {
@@ -58,8 +46,7 @@ void ImageDocument::start(JobPriority priority, qint64 mostPixels) {
   isPostponed_ = false;
   loading_ = jobs_.run(
       priority, this,
-      [request = ImageRequest{.info = info(), .mostPixels = mostPixels}](
-          const std::stop_token& stop, Emitter<Result<ImageStep>>& emit) -> Result<ImageStep> {
+      [request = ImageRequest{.info = info(), .mostPixels = mostPixels}](const std::stop_token& stop, Emitter<Result<ImageStep>>& emit) -> Result<ImageStep> {
         const auto publish = [&emit](ImageStep step) { emit(Result<ImageStep>(std::move(step))); };
         return loadImage(request, stop, publish, [&emit] { return emit.due(); });
       },
@@ -93,8 +80,7 @@ void ImageDocument::take(ImageStep step) {
     describe();
     Q_EMIT sizeChanged();
   }
-  if (step.isFinal && !step.isAnimated && !step.isScalable)
-    editor_.setPossible(true, step.source != nullptr && step.source->hasAlpha());
+  if (step.isFinal && !step.isAnimated && !step.isScalable) editor_.setPossible(true, step.source != nullptr && step.source->hasAlpha());
   if (step.source) {
     if (step.bytes > 0) bytes_ = step.bytes;
     tiles_.setSource(std::move(step.source));
@@ -111,12 +97,10 @@ void ImageDocument::describe() {
   if (!size_.isEmpty()) {
     facts << u"%1 × %2"_s.arg(size_.width(), 0, 'f', 0).arg(size_.height(), 0, 'f', 0);
     const double megapixels = size_.width() * size_.height() / kMegapixel;
-    if (!isScalable_ && megapixels >= 1)
-      facts << QString::number(megapixels, 'f', megapixels < 10 ? 1 : 0) + u" MP"_s;
+    if (!isScalable_ && megapixels >= 1) facts << QString::number(megapixels, 'f', megapixels < 10 ? 1 : 0) + u" MP"_s;
   }
   const QString kind = info().mime.comment();
-  facts << kind.first(std::min<qsizetype>(1, kind.size())).toUpper() +
-               kind.sliced(std::min<qsizetype>(1, kind.size()));
+  facts << kind.first(std::min<qsizetype>(1, kind.size())).toUpper() + kind.sliced(std::min<qsizetype>(1, kind.size()));
   facts << formatSize(info().stat.stx_size);
   facts << camera_;
   facts.removeAll(QString());

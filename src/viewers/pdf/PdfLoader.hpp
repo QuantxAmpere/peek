@@ -34,15 +34,12 @@ struct PdfStep {
 };
 
 // Opens a document as far as the first screen needs it.
-Result<PdfStep> loadPdf(const PdfRequest& request, const std::stop_token& stop,
-                        const std::function<void(PdfStep)>& publish);
+Result<PdfStep> loadPdf(const PdfRequest& request, const std::stop_token& stop, const std::function<void(PdfStep)>& publish);
 
 // Draws the pages that are seen from a place on.
-std::map<int, PdfSource::Overview> drawFirstPages(MuPdf& file, const std::vector<QSizeF>& sizes,
-                                                  const PdfRequest& request, const std::stop_token& stop);
+std::map<int, PdfSource::Overview> drawFirstPages(MuPdf& file, const std::vector<QSizeF>& sizes, const PdfRequest& request, const std::stop_token& stop);
 
 // The real sizes of all pages. Hands them on now and then, because long documents take a while.
-std::vector<QSizeF> measurePages(MuPdf& file, std::vector<QSizeF> sizes, const std::stop_token& stop,
-                                 const std::function<void(const std::vector<QSizeF>&)>& publish);
+std::vector<QSizeF> measurePages(MuPdf& file, std::vector<QSizeF> sizes, const std::stop_token& stop, const std::function<void(const std::vector<QSizeF>&)>& publish);
 
 }  // namespace peek

@@ -26,8 +26,7 @@ QLatin1StringView stageName(Document::Stage stage) {
 
 }  // namespace
 
-Session::Session(DocumentStore& store, Ports ports, Timing timing, QObject* parent)
-    : QObject(parent), store_(store), ports_(std::move(ports)), timing_(timing) {
+Session::Session(DocumentStore& store, Ports ports, Timing timing, QObject* parent) : QObject(parent), store_(store), ports_(std::move(ports)), timing_(timing) {
   const auto setUp = [this](QTimer& timer, std::chrono::milliseconds interval, auto action) {
     timer.setSingleShot(true);
     timer.setTimerType(Qt::PreciseTimer);
@@ -151,9 +150,7 @@ void Session::close() {
 }
 
 QJsonObject Session::state() const {
-  QJsonObject state{{"visible"_L1, visible_},   {"uri"_L1, QJsonValue()},   {"viewer"_L1, QJsonValue()},
-                    {"stage"_L1, QJsonValue()}, {"error"_L1, QJsonValue()}, {"index"_L1, index_},
-                    {"count"_L1, files_.size()}};
+  QJsonObject state{{"visible"_L1, visible_}, {"uri"_L1, QJsonValue()}, {"viewer"_L1, QJsonValue()}, {"stage"_L1, QJsonValue()}, {"error"_L1, QJsonValue()}, {"index"_L1, index_}, {"count"_L1, files_.size()}};
   if (!visible_ || shown_ == nullptr) return state;
   state["uri"_L1] = QString::fromUtf8(shown_->info().uri);
   state["viewer"_L1] = QString::fromLatin1(shownType_->name);
@@ -182,8 +179,7 @@ void Session::show(const DocumentStore::Entry& entry) {
   incoming_ = &entry;
   // From here on: the stages of the new file count, not those of the old one.
   disconnect(stageConnection_);
-  stageConnection_ =
-      connect(document, &Document::stageChanged, this, [this, document] { documentStageChanged(document); });
+  stageConnection_ = connect(document, &Document::stageChanged, this, [this, document] { documentStageChanged(document); });
   if (!visible_ || shown_ == nullptr || document->stage() != Document::Stage::kLoading) {
     present();
   } else {
@@ -209,8 +205,7 @@ void Session::present() {
     explanation->activate();
     explanation->explain(document->error().value_or(Error{}));
   }
-  ports_.surface.present(explanation ? content(explanation.get(), &store_.registry().fallback())
-                                     : content(document, shownType_));
+  ports_.surface.present(explanation ? content(explanation.get(), &store_.registry().fallback()) : content(document, shownType_));
   explanation_ = std::move(explanation);
   if (visible_ && previous != nullptr && previous != document) previous->deactivate();
   store_.show(document);
@@ -320,13 +315,7 @@ const ViewerType* Session::otherSide(const Document* document, const ViewerType*
 }
 
 PreviewSurface::Content Session::content(Document* document, const ViewerType* viewer) const {
-  return {.document = document,
-          .viewer = viewer,
-          .name = displayName(wanted_),
-          .index = index_,
-          .count = files_.size(),
-          .side = otherSide(document, viewer) == nullptr ? Side::kNone : viewer->side,
-          .fade = fade_ && visible_};
+  return {.document = document, .viewer = viewer, .name = displayName(wanted_), .index = index_, .count = files_.size(), .side = otherSide(document, viewer) == nullptr ? Side::kNone : viewer->side, .fade = fade_ && visible_};
 }
 
 }  // namespace peek

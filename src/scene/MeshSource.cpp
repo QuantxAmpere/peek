@@ -15,9 +15,7 @@ Bounds MeshSource::bounds() const {
 }
 
 double MeshSource::triangles() const {
-  return std::accumulate(groups_.begin(), groups_.end(), 0.0, [](double sum, const auto& group) {
-    return sum + static_cast<double>(group->triangles());
-  });
+  return std::accumulate(groups_.begin(), groups_.end(), 0.0, [](double sum, const auto& group) { return sum + static_cast<double>(group->triangles()); });
 }
 
 void MeshSource::addCloud(Cloud cloud) {

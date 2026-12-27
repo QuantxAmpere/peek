@@ -39,9 +39,7 @@ struct Fixture {
     FakeDocument::cost = 0;
   }
 
-  bool shows(const QByteArray& uri) const {
-    return surface.isOpen && surface.last.document != nullptr && surface.last.document->info().uri == uri;
-  }
+  bool shows(const QByteArray& uri) const { return surface.isOpen && surface.last.document != nullptr && surface.last.document->info().uri == uri; }
 
   void open(const QByteArray& uri) {
     session.preview(kView, {uri});
@@ -56,14 +54,11 @@ struct Fixture {
   FakeSurface surface;
   ViewerRegistry registry{{
       test::fakeType(
-          "slow", [](const FileInfo& info) { return info.uri.startsWith("slow") ? 5 : 0; },
-          Preload::kAfterPause),
+          "slow", [](const FileInfo& info) { return info.uri.startsWith("slow") ? 5 : 0; }, Preload::kAfterPause),
       test::fakeType(
-          "markdown", [](const FileInfo& info) { return info.uri.endsWith(".md") ? 5 : 0; }, Preload::kAlways,
-          Side::kText),
+          "markdown", [](const FileInfo& info) { return info.uri.endsWith(".md") ? 5 : 0; }, Preload::kAlways, Side::kText),
       test::fakeType(
-          "code", [](const FileInfo& info) { return info.uri.endsWith(".txt") ? 5 : 0; }, Preload::kAlways,
-          Side::kText),
+          "code", [](const FileInfo& info) { return info.uri.endsWith(".txt") ? 5 : 0; }, Preload::kAlways, Side::kText),
       test::fakeType("image", [](const FileInfo& info) { return info.uri.endsWith(".png") ? 5 : 0; }),
       test::fakeType(
           "binary", [](const FileInfo&) { return 0; }, Preload::kNever, Side::kBinary),
@@ -71,22 +66,21 @@ struct Fixture {
           "any", [](const FileInfo&) { return 1; }, Preload::kAlways, Side::kBinary),
   }};
   DocumentStore store{registry, surroundings.context()};
-  Session session{
-      store,
-      Session::Ports{.surface = surface,
-                     .probe =
-                         [this](JobPriority priority, const QByteArray& uri, Session::ProbeDone done) {
-                           ++probes;
-                           return jobs.run(
-                               priority, &session,
-                               [uri, takes = diskTakes](const std::stop_token&) {
-                                 std::this_thread::sleep_for(takes);
-                                 return test::fakeFile(uri);
-                               },
-                               std::move(done));
-                         },
-                     .sendMove = [this](ipc::ViewId, int dx, int dy) { moves.append({dx, dy}); }},
-      Session::Timing{.forgetAfter = 60ms}};
+  Session session{store,
+                  Session::Ports{.surface = surface,
+                                 .probe =
+                                     [this](JobPriority priority, const QByteArray& uri, Session::ProbeDone done) {
+                                       ++probes;
+                                       return jobs.run(
+                                           priority, &session,
+                                           [uri, takes = diskTakes](const std::stop_token&) {
+                                             std::this_thread::sleep_for(takes);
+                                             return test::fakeFile(uri);
+                                           },
+                                           std::move(done));
+                                     },
+                                 .sendMove = [this](ipc::ViewId, int dx, int dy) { moves.append({dx, dy}); }},
+                  Session::Timing{.forgetAfter = 60ms}};
 };
 
 }  // namespace
@@ -306,8 +300,7 @@ TEST_CASE("A broken file can still be seen as text") {
   REQUIRE(test::waitFor([&] { return FakeDocument::all().contains("a.md"); }));
   FakeDocument::instant = true;  // for what explains it
   FakeDocument::all()["a.md"]->breakDown();
-  REQUIRE(test::waitFor(
-      [&] { return f.surface.last.viewer != nullptr && f.surface.last.viewer->name == "any"; }));
+  REQUIRE(test::waitFor([&] { return f.surface.last.viewer != nullptr && f.surface.last.viewer->name == "any"; }));
   CHECK(f.surface.last.side == Side::kBinary);
   f.session.switchSide();
   CHECK(f.surface.last.viewer->name == "code");

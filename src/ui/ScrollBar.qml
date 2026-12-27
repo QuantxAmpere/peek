@@ -6,8 +6,7 @@ import Peek.Theme
 Item {
   id: root
 
-  readonly property real handleLength: Math.min(height, Math.max(32, height * scroller.view / Math.max(1,
-                                                                                                       scroller.content)))
+  readonly property real handleLength: Math.min(height, Math.max(32, height * scroller.view / Math.max(1, scroller.content)))
   property bool recentlyMoved: false
   required property Scroller scroller
   readonly property real track: height - handleLength

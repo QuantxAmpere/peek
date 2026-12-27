@@ -21,10 +21,8 @@ ObjectPointer<GSocketAddress> daemonAddress() {
 bool spawn(std::initializer_list<const char*> command) {
   std::array<char*, 5> arguments{};
   std::ranges::transform(command, arguments.begin(), [](const char* word) { return g_strdup(word); });
-  constexpr auto kFlags =
-      static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL);
-  const bool started =
-      g_spawn_async(nullptr, arguments.data(), nullptr, kFlags, nullptr, nullptr, nullptr, nullptr) != FALSE;
+  constexpr auto kFlags = static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL);
+  const bool started = g_spawn_async(nullptr, arguments.data(), nullptr, kFlags, nullptr, nullptr, nullptr, nullptr) != FALSE;
   for (char* word : arguments)
     g_free(word);
   return started;
@@ -71,8 +69,7 @@ void Connection::connect() {
 void Connection::connectLater() {
   if (retryTimer_ != 0) return;
   if (!isUrgent()) preview_.reset();
-  const guint delay = isUrgent() ? kUrgentRetryAfter
-                                 : kRetryAfter.at(std::min<std::size_t>(failures_, kRetryAfter.size() - 1));
+  const guint delay = isUrgent() ? kUrgentRetryAfter : kRetryAfter.at(std::min<std::size_t>(failures_, kRetryAfter.size() - 1));
   ++failures_;
   const auto retry = [](gpointer self) -> gboolean {
     static_cast<Connection*>(self)->retryTimer_ = 0;
@@ -113,8 +110,7 @@ void Connection::onBroken() {
 void Connection::readLine() {
   const auto done = [](GObject* source, GAsyncResult* result, gpointer self) {
     GError* error = nullptr;
-    const CharPointer line(
-        g_data_input_stream_read_line_finish(G_DATA_INPUT_STREAM(source), result, nullptr, &error));
+    const CharPointer line(g_data_input_stream_read_line_finish(G_DATA_INPUT_STREAM(source), result, nullptr, &error));
     const ErrorPointer owner(error);
     // Belongs to a connection that has been given up already.
     if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED) != FALSE) return;
@@ -134,24 +130,19 @@ void Connection::writeMore() {
   writing_ = std::exchange(outgoing_, {});
   const auto done = [](GObject* source, GAsyncResult* result, gpointer self) {
     GError* error = nullptr;
-    const bool written =
-        g_output_stream_write_all_finish(G_OUTPUT_STREAM(source), result, nullptr, &error) != FALSE;
+    const bool written = g_output_stream_write_all_finish(G_OUTPUT_STREAM(source), result, nullptr, &error) != FALSE;
     const ErrorPointer owner(error);
     auto* connection = static_cast<Connection*>(self);
     connection->writing_.clear();
     // The reading side notices a broken connection too, and does the rest.
     if (written || connection->connection_ != nullptr) connection->writeMore();
   };
-  g_output_stream_write_all_async(g_io_stream_get_output_stream(G_IO_STREAM(connection_.get())),
-                                  writing_.data(), writing_.size(), G_PRIORITY_DEFAULT, cancellable_.get(),
-                                  done, this);
+  g_output_stream_write_all_async(g_io_stream_get_output_stream(G_IO_STREAM(connection_.get())), writing_.data(), writing_.size(), G_PRIORITY_DEFAULT, cancellable_.get(), done, this);
 }
 
 void Connection::startDaemon() {
   GError* error = nullptr;
-  const ObjectPointer<GSubprocess> systemctl(
-      g_subprocess_new(static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDERR_SILENCE), &error, "systemctl",
-                       "--user", "start", "peek.service", nullptr));
+  const ObjectPointer<GSubprocess> systemctl(g_subprocess_new(static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDERR_SILENCE), &error, "systemctl", "--user", "start", "peek.service", nullptr));
   const ErrorPointer owner(error);
   if (systemctl == nullptr) {
     spawn({"peek", "--daemon"});

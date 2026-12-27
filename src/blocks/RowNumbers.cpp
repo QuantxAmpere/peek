@@ -30,13 +30,7 @@ void RowNumbers::setCode(bool isCode) {
 void RowNumbers::pieces(qint64 row, const RowMetrics& /*metrics*/, std::vector<RowPiece>& into) {
   const qint64 number = of_ ? of_->numberOf(row) : row + 1;
   if (number <= 0) return;
-  into.push_back({.x = 0,
-                  .width = width_,
-                  .text = QString::number(number),
-                  .style = {.ink = isCode_ ? codeInk(8) : Ink::kTextDim},
-                  .spans = {},
-                  .font = RowFont::kMono,
-                  .isRight = true});
+  into.push_back({.x = 0, .width = width_, .text = QString::number(number), .style = {.ink = isCode_ ? codeInk(8) : Ink::kTextDim}, .spans = {}, .font = RowFont::kMono, .isRight = true});
 }
 
 }  // namespace peek

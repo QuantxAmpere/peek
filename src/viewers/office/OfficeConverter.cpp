@@ -88,8 +88,7 @@ void OfficeConverter::begin(const Request& request) {
   // A copy, because LibreOffice puts a lock file next to what it opens, and the name may be anything.
   job_ = jobs_.run(
       request.isPreload ? JobPriority::kPreload : JobPriority::kInteractive, this,
-      [from = QFile::decodeName(request.path), folder = folder(),
-       name = QString(kName + u'.' + request.suffix), profile = request.profile](const std::stop_token&) {
+      [from = QFile::decodeName(request.path), folder = folder(), name = QString(kName + u'.' + request.suffix), profile = request.profile](const std::stop_token&) {
         QDir(folder).removeRecursively();
         return QDir().mkpath(profile) && QDir().mkpath(folder) && QFile::copy(from, folder + u'/' + name);
       },
@@ -109,19 +108,14 @@ void OfficeConverter::run() {
   process_->setStandardErrorFile(QProcess::nullDevice());
   // A group of its own, because it starts others.
   process_->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
-  if (running_->isPreload)
-    process_->setChildProcessModifier([] { ::setpriority(PRIO_PROCESS, 0, kNiceForPreload); });
+  if (running_->isPreload) process_->setChildProcessModifier([] { ::setpriority(PRIO_PROCESS, 0, kNiceForPreload); });
   connect(process_.get(), &QProcess::finished, this, &OfficeConverter::end);
   connect(process_.get(), &QProcess::errorOccurred, this, [this](QProcess::ProcessError problem) {
     if (problem == QProcess::FailedToStart) end();
   });
   patience_.start();
-  process_->start(
-      u"/bin/sh"_s,
-      {u"-c"_s, kScript, u"sh"_s, u"soffice"_s,
-       u"-env:UserInstallation="_s + QUrl::fromLocalFile(running_->profile).toString(QUrl::FullyEncoded),
-       u"--headless"_s, u"--norestore"_s, u"--convert-to"_s, running_->format, u"--outdir"_s,
-       folder() + u"/out"_s, folder() + u'/' + kName + u'.' + running_->suffix});
+  process_->start(u"/bin/sh"_s, {u"-c"_s, kScript, u"sh"_s, u"soffice"_s, u"-env:UserInstallation="_s + QUrl::fromLocalFile(running_->profile).toString(QUrl::FullyEncoded), u"--headless"_s, u"--norestore"_s, u"--convert-to"_s,
+                                 running_->format, u"--outdir"_s, folder() + u"/out"_s, folder() + u'/' + kName + u'.' + running_->suffix});
 }
 
 void OfficeConverter::kill() {
@@ -131,15 +125,13 @@ void OfficeConverter::kill() {
 
 void OfficeConverter::end() {
   patience_.stop();
-  const bool isMissing =
-      process_->error() == QProcess::FailedToStart || process_->exitCode() == kNoSuchProgram;
+  const bool isMissing = process_->error() == QProcess::FailedToStart || process_->exitCode() == kNoSuchProgram;
   process_.release()->deleteLater();
   job_ = jobs_.run(
       JobPriority::kInteractive, this,
       [folder = folder(), output = running_->output, format = running_->format](const std::stop_token&) {
         const QString result = folder + u"/out/"_s + kName + u'.' + format;
-        const bool isThere =
-            std::rename(QFile::encodeName(result).constData(), QFile::encodeName(output).constData()) == 0;
+        const bool isThere = std::rename(QFile::encodeName(result).constData(), QFile::encodeName(output).constData()) == 0;
         QDir(folder).removeRecursively();
         return isThere;
       },
@@ -149,8 +141,7 @@ void OfficeConverter::end() {
         } else if (isMissing) {
           finish(Error{.kind = Error::Kind::kUnsupported, .detail = u"LibreOffice is not installed."_s});
         } else if (isTooSlow_) {
-          finish(Error{.kind = Error::Kind::kTooLarge,
-                       .detail = u"LibreOffice was not done with it after a minute."_s});
+          finish(Error{.kind = Error::Kind::kTooLarge, .detail = u"LibreOffice was not done with it after a minute."_s});
         } else {
           finish(Error{.kind = Error::Kind::kBroken, .detail = u"LibreOffice could not read it."_s});
         }

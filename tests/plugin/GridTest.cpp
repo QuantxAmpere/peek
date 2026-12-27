@@ -11,16 +11,14 @@ namespace {
 // 3 4 5
 // 6 7
 Grid rows(int count = 8) {
-  return {
-      .count = count, .fillsRows = true, .cellAt = [](int i) { return Cell{.row = i / 3, .column = i % 3}; }};
+  return {.count = count, .fillsRows = true, .cellAt = [](int i) { return Cell{.row = i / 3, .column = i % 3}; }};
 }
 
 // 0 3 6
 // 1 4 7
 // 2 5
 Grid columns() {
-  return {
-      .count = 8, .fillsRows = false, .cellAt = [](int i) { return Cell{.row = i % 3, .column = i / 3}; }};
+  return {.count = 8, .fillsRows = false, .cellAt = [](int i) { return Cell{.row = i % 3, .column = i / 3}; }};
 }
 
 }  // namespace

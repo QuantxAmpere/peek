@@ -9,9 +9,7 @@ namespace peek {
 // Takes the XML of a sheet apart.
 class SheetReader {
  public:
-  SheetReader(const QByteArray& data, std::shared_ptr<const Workbook> book) : xml_(data) {
-    sheet_.book = std::move(book);
-  }
+  SheetReader(const QByteArray& data, std::shared_ptr<const Workbook> book) : xml_(data) { sheet_.book = std::move(book); }
 
   void read(const std::stop_token& stop, const std::function<void(std::shared_ptr<const Sheet>)>& publish);
 

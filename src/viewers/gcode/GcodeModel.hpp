@@ -77,11 +77,7 @@ struct GcodeChunk {
   std::vector<GcodeTravel> travels;
   Bounds bounds;  // of the lines
 
-  std::int64_t memoryCost() const {
-    return static_cast<std::int64_t>((lines.capacity() * sizeof(GcodeLine)) +
-                                     (facts.capacity() * sizeof(GcodeLineFacts)) +
-                                     (travels.capacity() * sizeof(GcodeTravel)));
-  }
+  std::int64_t memoryCost() const { return static_cast<std::int64_t>((lines.capacity() * sizeof(GcodeLine)) + (facts.capacity() * sizeof(GcodeLineFacts)) + (travels.capacity() * sizeof(GcodeTravel))); }
 };
 
 using GcodeChunks = std::vector<std::shared_ptr<const GcodeChunk>>;

@@ -26,8 +26,7 @@ int SheetReader::columnOf(QStringView reference) {
 }
 
 int SheetReader::rowOf(QStringView reference) {
-  const auto* const digit =
-      std::ranges::find_if(reference, [](QChar sign) { return sign >= u'0' && sign <= u'9'; });
+  const auto* const digit = std::ranges::find_if(reference, [](QChar sign) { return sign >= u'0' && sign <= u'9'; });
   return reference.sliced(digit - reference.begin()).toInt();
 }
 
@@ -38,15 +37,13 @@ void SheetReader::readColumn() {
   const bool isHidden = attributes.value("hidden"_L1) == "1"_L1 || attributes.value("hidden"_L1) == "true"_L1;
   const double width = isHidden ? 0 : std::max(1.0, attributes.value("width"_L1).toDouble());
   if (to < from) return;
-  if (sheet_.widths.size() < static_cast<std::size_t>(to))
-    sheet_.widths.resize(static_cast<std::size_t>(to), defaultWidth_);
+  if (sheet_.widths.size() < static_cast<std::size_t>(to)) sheet_.widths.resize(static_cast<std::size_t>(to), defaultWidth_);
   std::fill(sheet_.widths.begin() + from - 1, sheet_.widths.begin() + to, width);
 }
 
 void SheetReader::readPane() {
   const QXmlStreamAttributes attributes = xml_.attributes();
-  if (attributes.value("state"_L1).startsWith("frozen"_L1))
-    sheet_.frozen = std::clamp(attributes.value("ySplit"_L1).toInt(), 0, kMostFrozen);
+  if (attributes.value("state"_L1).startsWith("frozen"_L1)) sheet_.frozen = std::clamp(attributes.value("ySplit"_L1).toInt(), 0, kMostFrozen);
 }
 
 // Rows that are not in the file are empty.
@@ -99,10 +96,7 @@ void SheetReader::readCell(int column) {
   using Kind = SheetCell::Kind;
   const QXmlStreamAttributes attributes = xml_.attributes();
   const auto type = attributes.value("t"_L1);
-  SheetCell cell{.value = 0,
-                 .column = static_cast<std::uint16_t>(column),
-                 .style = static_cast<std::uint16_t>(attributes.value("s"_L1).toUInt()),
-                 .kind = Kind::kEmpty};
+  SheetCell cell{.value = 0, .column = static_cast<std::uint16_t>(column), .style = static_cast<std::uint16_t>(attributes.value("s"_L1).toUInt()), .kind = Kind::kEmpty};
   const auto own = [&](const QString& text, Kind kind) {
     cell.value = static_cast<double>(sheet_.texts.size());
     cell.kind = kind;
@@ -154,23 +148,19 @@ void SheetReader::readMerge() {
   if (colon < 0) return;
   const int from = columnOf(area);
   const int to = columnOf(QStringView(area).sliced(colon + 1));
-  if (from >= 0 && to > from)
-    sheet_.merged.insert(Sheet::key(rowOf(QStringView(area).first(colon)), from), to - from + 1);
+  if (from >= 0 && to > from) sheet_.merged.insert(Sheet::key(rowOf(QStringView(area).first(colon)), from), to - from + 1);
 }
 
-void SheetReader::read(const std::stop_token& stop,
-                       const std::function<void(std::shared_ptr<const Sheet>)>& publish) {
+void SheetReader::read(const std::stop_token& stop, const std::function<void(std::shared_ptr<const Sheet>)>& publish) {
   qint64 next = kFirstRows;
   while (!xml_.atEnd() && !stop.stop_requested()) {
     if (xml_.readNext() != QXmlStreamReader::StartElement) continue;
     const auto name = xml_.name();
     if (name == "pane"_L1) readPane();
-    if (name == "sheetFormatPr"_L1 && xml_.attributes().hasAttribute("defaultColWidth"_L1))
-      defaultWidth_ = xml_.attributes().value("defaultColWidth"_L1).toDouble();
+    if (name == "sheetFormatPr"_L1 && xml_.attributes().hasAttribute("defaultColWidth"_L1)) defaultWidth_ = xml_.attributes().value("defaultColWidth"_L1).toDouble();
     if (name == "col"_L1) readColumn();
     if (name == "mergeCell"_L1) readMerge();
-    if (name == "drawing"_L1 || name == "legacyDrawing"_L1)
-      sheet_.hasPictures = name == "drawing"_L1 || sheet_.hasPictures;
+    if (name == "drawing"_L1 || name == "legacyDrawing"_L1) sheet_.hasPictures = name == "drawing"_L1 || sheet_.hasPictures;
     if (name != "row"_L1) continue;
     readRow();
     if (publish && sheet_.rowCount() >= next) {

@@ -16,10 +16,7 @@ RowPiece part(const LineText& line, qsizetype from, qsizetype to, double x) {
   for (const TextSpan& span : line.spans) {
     const auto start = std::max<qsizetype>(span.start, from);
     const auto stop = std::min<qsizetype>(span.start + span.length, to);
-    if (start < stop)
-      piece.spans.push_back({.start = static_cast<int>(start - from),
-                             .length = static_cast<int>(stop - start),
-                             .style = span.style});
+    if (start < stop) piece.spans.push_back({.start = static_cast<int>(start - from), .length = static_cast<int>(stop - start), .style = span.style});
   }
   return piece;
 }
@@ -76,12 +73,7 @@ void TextContent::wrap() {
     setRows(LineRows(*file_, columns_, {}));
     return;
   }
-  wrapping_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [file = file_, columns = columns_](const std::stop_token& stop) {
-        return LineRows(*file, columns, stop);
-      },
-      [this](LineRows rows) { setRows(std::move(rows)); });
+  wrapping_ = jobs_.run(JobPriority::kInteractive, this, [file = file_, columns = columns_](const std::stop_token& stop) { return LineRows(*file, columns, stop); }, [this](LineRows rows) { setRows(std::move(rows)); });
 }
 
 void TextContent::setRows(LineRows rows) {
@@ -132,8 +124,7 @@ void TextContent::askFor(qint64 block) {
 void TextContent::findColors(qint64 block) {
   if (!tree_) return;
   coloring_[block] = jobs_.run(
-      JobPriority::kInteractive, this,
-      [tree = tree_, block](const std::stop_token&) { return tree->spans(block * kBlock, kBlock); },
+      JobPriority::kInteractive, this, [tree = tree_, block](const std::stop_token&) { return tree->spans(block * kBlock, kBlock); },
       [this, block](LineSpans spans) {
         coloring_.erase(block);
         colors_[block] = std::move(spans);
@@ -147,8 +138,7 @@ LineText TextContent::lineText(qint64 line) {
   if (colors == colors_.end()) askFor(line / kBlock);
   const auto inBlock = static_cast<std::size_t>(line % kBlock);
   const bool isColored = colors != colors_.end() && inBlock < colors->second.size();
-  return file_->isBinary() ? showBytes(file_->line(line))
-                           : showLine(file_->line(line), isColored ? colors->second[inBlock] : kNone);
+  return file_->isBinary() ? showBytes(file_->line(line)) : showLine(file_->line(line), isColored ? colors->second[inBlock] : kNone);
 }
 
 void TextContent::pieces(qint64 row, const RowMetrics& metrics, std::vector<RowPiece>& into) {
@@ -159,15 +149,12 @@ void TextContent::pieces(qint64 row, const RowMetrics& metrics, std::vector<RowP
   }
   LineText line = lineText(row);
   if (line.text.size() <= kWide) {
-    into.push_back(
-        {.x = 0, .width = 0, .text = std::move(line.text), .style = kPlain, .spans = std::move(line.spans)});
+    into.push_back({.x = 0, .width = 0, .text = std::move(line.text), .style = kPlain, .spans = std::move(line.spans)});
     return;
   }
   // Only the part that is seen. Laying out 20 000 characters would take longer than a frame.
-  const auto from =
-      std::clamp<qsizetype>(static_cast<qsizetype>(metrics.left / metrics.character), 0, line.text.size());
-  const auto to = std::clamp<qsizetype>(static_cast<qsizetype>(std::ceil(metrics.right / metrics.character)),
-                                        from, line.text.size());
+  const auto from = std::clamp<qsizetype>(static_cast<qsizetype>(metrics.left / metrics.character), 0, line.text.size());
+  const auto to = std::clamp<qsizetype>(static_cast<qsizetype>(std::ceil(metrics.right / metrics.character)), from, line.text.size());
   into.push_back(part(line, from, to, static_cast<double>(from) * metrics.character));
 }
 
@@ -178,8 +165,7 @@ void TextContent::addPart(qint64 row, const RowMetrics& metrics, std::vector<Row
   const WrappedLine wrapped = wrapLine(line.text, rows_.columns());
   if (number >= wrapped.starts.size()) return;
   const qsizetype to = number + 1 < wrapped.starts.size() ? wrapped.starts[number + 1] : line.text.size();
-  into.push_back(
-      part(line, wrapped.starts[number], to, number == 0 ? 0 : wrapped.indent * metrics.character));
+  into.push_back(part(line, wrapped.starts[number], to, number == 0 ? 0 : wrapped.indent * metrics.character));
 }
 
 }  // namespace peek

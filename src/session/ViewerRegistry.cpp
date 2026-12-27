@@ -16,8 +16,7 @@ const ViewerType& ViewerRegistry::find(const FileInfo& info) const {
   return *best;
 }
 
-const ViewerType* ViewerRegistry::otherSide(const FileInfo& info, const ViewerType& shown,
-                                            bool hasFailed) const {
+const ViewerType* ViewerRegistry::otherSide(const FileInfo& info, const ViewerType& shown, bool hasFailed) const {
   if (shown.side == Side::kNone || !info.isRegular() || info.head.isEmpty()) return nullptr;
   const ViewerType& usual = find(info);
   if (!hasFailed && usual.side != Side::kNone && usual.side != shown.side) return &usual;

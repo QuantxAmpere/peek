@@ -39,8 +39,7 @@ struct Fixture {
 
 TEST_CASE("A JSON file as rows") {
   Fixture test;
-  test.content.setRows(
-      open(R"({"a": 1.10, "b": [true, null], "c": "x\ny", "big": 12345678901234567890123})"));
+  test.content.setRows(open(R"({"a": 1.10, "b": [true, null], "c": "x\ny", "big": 12345678901234567890123})"));
   REQUIRE(test.content.count() == 7);
   CHECK(test.row(0) == u"▾ { 4 }"_s);
   CHECK(test.row(1) == u"a: 1.10"_s);
@@ -96,8 +95,7 @@ TEST_CASE("The place of a mistake") {
 
 TEST_CASE("Links, colors and long strings") {
   Fixture test;
-  const QByteArray text =
-      R"(["https://example.org/a", "#336699", "#33669980", ")" + QByteArray(1000, 'x') + R"("])";
+  const QByteArray text = R"(["https://example.org/a", "#336699", "#33669980", ")" + QByteArray(1000, 'x') + R"("])";
   test.content.setRows(open(text));
   // "0: " begins at the fifth character: three for the depth and two for the triangle.
   CHECK(test.content.linkAt(1, 85, 10) == QUrl(u"https://example.org/a"_s));

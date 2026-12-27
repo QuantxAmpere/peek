@@ -38,8 +38,7 @@ void FrameClock::setWindow(QQuickWindow* window) {
 void FrameClock::frame() {
   if (!running_) return;
   double seconds = kFirstFrame;
-  if (sinceLast_.isValid())
-    seconds = std::min(static_cast<double>(sinceLast_.nsecsElapsed()) / 1e9, kLongestStep);
+  if (sinceLast_.isValid()) seconds = std::min(static_cast<double>(sinceLast_.nsecsElapsed()) / 1e9, kLongestStep);
   sinceLast_.start();
   Q_EMIT tick(seconds);
   if (running_ && window_) window_->update();

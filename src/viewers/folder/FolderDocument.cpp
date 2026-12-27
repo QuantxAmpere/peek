@@ -30,17 +30,13 @@ QVariantList describeFolder(const FileInfo& info) {
   const QStorageInfo storage(QFile::decodeName(info.path));
   if (storage.isValid() && storage.bytesTotal() > 0) {
     addDetail(rows, u"File system"_s,
-              u"%1, %2 free of %3"_s.arg(QString::fromLatin1(storage.fileSystemType()),
-                                         formatSize(static_cast<std::uint64_t>(storage.bytesAvailable())),
-                                         formatSize(static_cast<std::uint64_t>(storage.bytesTotal()))));
+              u"%1, %2 free of %3"_s.arg(QString::fromLatin1(storage.fileSystemType()), formatSize(static_cast<std::uint64_t>(storage.bytesAvailable())), formatSize(static_cast<std::uint64_t>(storage.bytesTotal()))));
   }
   return rows;
 }
 
 QVariantMap share(const QString& name, qint64 bytes, qint64 all) {
-  return {{u"name"_s, name},
-          {u"share"_s, all > 0 ? static_cast<double>(bytes) / static_cast<double>(all) : 0.0},
-          {u"size"_s, formatSize(static_cast<std::uint64_t>(bytes))}};
+  return {{u"name"_s, name}, {u"share"_s, all > 0 ? static_cast<double>(bytes) / static_cast<double>(all) : 0.0}, {u"size"_s, formatSize(static_cast<std::uint64_t>(bytes))}};
 }
 
 }  // namespace
@@ -49,16 +45,13 @@ const ViewerType FolderDocument::kType = {
     .name = "folder",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Folder/FolderView.qml"_s),
     .match = [](const FileInfo& info) { return info.isLocal() && info.isFolder() ? 10 : 0; },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<FolderDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<FolderDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
     .warmUp = ".",
 };
 
-FolderDocument::FolderDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs) {
+FolderDocument::FolderDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs) {
   setFacts(u"Folder"_s);
 }
 
@@ -71,18 +64,15 @@ void FolderDocument::load(JobPriority priority) {
         if (stage() == Stage::kLoading) setStage(Stage::kPartial);
       });
   reading_ = jobs_.run(
-      priority, this,
-      [path = info().path](const std::stop_token& stop) { return FolderEntries::read(path, stop); },
+      priority, this, [path = info().path](const std::stop_token& stop) { return FolderEntries::read(path, stop); },
       [this](Result<FolderEntries> entries) {
         if (!entries) {
           fail(entries.error());
           return;
         }
         const qint64 files = entries->count - entries->folders;
-        QString facts = amount(entries->folders, u"folder"_s, u"folders"_s) + u" · "_s +
-                        amount(files, u"file"_s, u"files"_s);
-        if (entries->hidden > 0)
-          facts += u" · %1 hidden"_s.arg(formatCount(static_cast<std::uint64_t>(entries->hidden)));
+        QString facts = amount(entries->folders, u"folder"_s, u"folders"_s) + u" · "_s + amount(files, u"file"_s, u"files"_s);
+        if (entries->hidden > 0) facts += u" · %1 hidden"_s.arg(formatCount(static_cast<std::uint64_t>(entries->hidden)));
         setFacts(facts);
         rows_.setEntries(*std::move(entries));
         hasEntries_ = true;
@@ -111,8 +101,7 @@ void FolderDocument::count() {
   }
   counting_ = jobs_.run(
       JobPriority::kInteractive, this,
-      [path = info().path, folders = std::move(folders)](const std::stop_token& stop,
-                                                         Emitter<FolderCount>& emit) {
+      [path = info().path, folders = std::move(folders)](const std::stop_token& stop, Emitter<FolderCount>& emit) {
         FolderCount last;
         FolderCounter(path, folders).run(stop, [&](FolderCount count) {
           if (count.isDone)
@@ -152,10 +141,8 @@ QString FolderDocument::onDisk() const {
 
 QString FolderDocument::leftOut() const {
   QStringList parts;
-  if (count_.unreadable > 0)
-    parts << amount(count_.unreadable, u"folder could not be read"_s, u"folders could not be read"_s);
-  if (count_.otherSystems > 0)
-    parts << amount(count_.otherSystems, u"other file system left out"_s, u"other file systems left out"_s);
+  if (count_.unreadable > 0) parts << amount(count_.unreadable, u"folder could not be read"_s, u"folders could not be read"_s);
+  if (count_.otherSystems > 0) parts << amount(count_.otherSystems, u"other file system left out"_s, u"other file systems left out"_s);
   return parts.join(u"\n"_s);
 }
 

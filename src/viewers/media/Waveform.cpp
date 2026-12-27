@@ -19,8 +19,7 @@ qint16 toShort(double value) {
 std::optional<Waveform::Piece> Waveform::between(double from, double to) const {
   if (secondsPerPiece <= 0 || pieces.empty()) return std::nullopt;
   const auto first = static_cast<std::size_t>(std::max(0.0, from / secondsPerPiece));
-  const auto last =
-      std::max(first + 1, static_cast<std::size_t>(std::max(0.0, std::ceil(to / secondsPerPiece))));
+  const auto last = std::max(first + 1, static_cast<std::size_t>(std::max(0.0, std::ceil(to / secondsPerPiece))));
   if (last > pieces.size() && first >= pieces.size()) return std::nullopt;
   Piece all;
   double squares = 0;
@@ -64,10 +63,7 @@ std::optional<Waveform> Waveform::load(const QByteArray& data) {
 WaveformBuilder::WaveformBuilder(double samplesPerSecond, double expectedSeconds)
     : samplesPerSecond_(samplesPerSecond),
       // Unknown: as if it was a minute. Pieces grow on their own.
-      samplesPerPiece_(std::max(
-          qint64{1},
-          static_cast<qint64>(std::ceil(samplesPerSecond * (expectedSeconds > 0 ? expectedSeconds : 60) /
-                                        Waveform::kPieces)))) {
+      samplesPerPiece_(std::max(qint64{1}, static_cast<qint64>(std::ceil(samplesPerSecond * (expectedSeconds > 0 ? expectedSeconds : 60) / Waveform::kPieces)))) {
   sums_.reserve(Waveform::kPieces + 1);
 }
 
@@ -78,8 +74,7 @@ void WaveformBuilder::add(std::span<const float> samples) {
       sums_.emplace_back();
       inLast_ = 0;
     }
-    const auto part =
-        samples.first(std::min(samples.size(), static_cast<std::size_t>(samplesPerPiece_ - inLast_)));
+    const auto part = samples.first(std::min(samples.size(), static_cast<std::size_t>(samplesPerPiece_ - inLast_)));
     Sum& sum = sums_.back();
     float low = 0;
     float high = 0;
@@ -101,9 +96,7 @@ void WaveformBuilder::halve() {
   for (std::size_t i = 0; i < sums_.size() / 2; ++i) {
     const Sum& left = sums_[2 * i];
     const Sum& right = sums_[(2 * i) + 1];
-    sums_[i] = {.low = std::min(left.low, right.low),
-                .high = std::max(left.high, right.high),
-                .squares = left.squares + right.squares};
+    sums_[i] = {.low = std::min(left.low, right.low), .high = std::max(left.high, right.high), .squares = left.squares + right.squares};
   }
   sums_.resize(sums_.size() / 2);
   samplesPerPiece_ *= 2;
@@ -114,10 +107,8 @@ Waveform WaveformBuilder::result() const {
   waveform.secondsPerPiece = static_cast<double>(samplesPerPiece_) / samplesPerSecond_;
   waveform.pieces.reserve(sums_.size());
   for (std::size_t i = 0; i < sums_.size(); ++i) {
-    const auto count =
-        static_cast<double>(i + 1 == sums_.size() ? std::max(inLast_, qint64{1}) : samplesPerPiece_);
-    waveform.pieces.push_back(
-        {.low = sums_[i].low, .high = sums_[i].high, .loudness = std::sqrt(sums_[i].squares / count)});
+    const auto count = static_cast<double>(i + 1 == sums_.size() ? std::max(inLast_, qint64{1}) : samplesPerPiece_);
+    waveform.pieces.push_back({.low = sums_[i].low, .high = sums_[i].high, .loudness = std::sqrt(sums_[i].squares / count)});
   }
   return waveform;
 }

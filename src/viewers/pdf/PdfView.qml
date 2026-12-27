@@ -150,16 +150,14 @@ Viewer {
     onActiveTranslationChanged: {
       if (!active)
         return;
-      pages.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y)
-                            * root.ratio));
+      pages.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y) * root.ratio));
       last = Qt.point(activeTranslation.x, activeTranslation.y);
     }
   }
   PinchHandler {
     target: null
 
-    onScaleChanged: delta => pages.zoomBy(delta, Qt.point(centroid.position.x * root.ratio,
-                                                          centroid.position.y * root.ratio))
+    onScaleChanged: delta => pages.zoomBy(delta, Qt.point(centroid.position.x * root.ratio, centroid.position.y * root.ratio))
   }
   TapHandler {
     onDoubleTapped: point => {
@@ -188,10 +186,8 @@ Viewer {
       }
       const sideways = event.modifiers & Qt.ShiftModifier;
       const angle = Qt.point(event.angleDelta.x, event.angleDelta.y);
-      pages.vertical.wheel(sideways ? 0 : angle.y, sideways ? 0 : event.pixelDelta.y * root.ratio,
-                           event.phase);
-      pages.horizontal.wheel(sideways ? angle.y || angle.x : angle.x, event.pixelDelta.x * root.ratio,
-                             event.phase);
+      pages.vertical.wheel(sideways ? 0 : angle.y, sideways ? 0 : event.pixelDelta.y * root.ratio, event.phase);
+      pages.horizontal.wheel(sideways ? angle.y || angle.x : angle.x, event.pixelDelta.x * root.ratio, event.phase);
     }
   }
   ScrollBar {

@@ -43,9 +43,7 @@ Viewer {
       reveal.restart();
   }
   function settle() {
-    if (streamed && (document as MeshDocument).source.cloudKnowsEdges && view.settled === 0 &&
-        !settling.running)
-
+    if (streamed && (document as MeshDocument).source.cloudKnowsEdges && view.settled === 0 && !settling.running)
       settling.start();
   }
 

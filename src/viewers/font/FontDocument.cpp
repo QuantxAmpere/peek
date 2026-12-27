@@ -26,38 +26,26 @@ const ViewerType FontDocument::kType = {
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Font/FontView.qml"_s),
     .match =
         [](const FileInfo& info) {
-          static const QSet<QString> kTypes = {u"font/ttf"_s,
-                                               u"font/otf"_s,
-                                               u"font/collection"_s,
-                                               u"font/woff"_s,
-                                               u"font/woff2"_s,
-                                               u"application/x-font-ttf"_s,
-                                               u"application/x-font-otf"_s,
-                                               u"application/font-woff"_s,
-                                               u"application/x-font-type1"_s};
+          static const QSet<QString> kTypes = {
+              u"font/ttf"_s, u"font/otf"_s, u"font/collection"_s, u"font/woff"_s, u"font/woff2"_s, u"application/x-font-ttf"_s, u"application/x-font-otf"_s, u"application/font-woff"_s, u"application/x-font-type1"_s};
           return info.isLocal() && info.isRegular() && kTypes.contains(info.mime.name()) ? 10 : 0;
         },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<FontDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<FontDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
 };
 
-FontDocument::FontDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), rows_(*this) {
+FontDocument::FontDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), rows_(*this) {
   setFacts(info.mime.comment() + u" · "_s + formatSize(info.stat.stx_size));
   rest_.setSingleShot(true);
   rest_.setInterval(kRest);
   connect(&rest_, &QTimer::timeout, &rows_, &GlyphRows::redraw);
 }
 
-Result<FontDocument::Loaded> FontDocument::read(const QByteArray& path, QByteArray data, int index,
-                                                QStringList faces) {
+Result<FontDocument::Loaded> FontDocument::read(const QByteArray& path, QByteArray data, int index, QStringList faces) {
   if (data.isEmpty()) {
     QFile file(QFile::decodeName(path));
-    if (!file.open(QIODevice::ReadOnly))
-      return std::unexpected(Error{.kind = Error::Kind::kNoPermission, .detail = file.errorString()});
+    if (!file.open(QIODevice::ReadOnly)) return std::unexpected(Error{.kind = Error::Kind::kNoPermission, .detail = file.errorString()});
     if (file.size() > kMostBytes) return std::unexpected(Error{.kind = Error::Kind::kTooLarge, .detail = {}});
     data = file.readAll();
   }
@@ -74,10 +62,7 @@ void FontDocument::load(JobPriority priority) {
 
 void FontDocument::open(JobPriority priority) {
   loading_ = jobs_.run(
-      priority, this,
-      [path = info().path, data = data_, index = index_, faces = faces_](const std::stop_token&) {
-        return read(path, data, index, faces);
-      },
+      priority, this, [path = info().path, data = data_, index = index_, faces = faces_](const std::stop_token&) { return read(path, data, index, faces); },
       [this](Result<Loaded> loaded) {
         if (loaded)
           take(*std::move(loaded));
@@ -101,11 +86,9 @@ void FontDocument::take(Loaded loaded) {
   if (regular != facts_.instances.end()) places_ = {regular->axes.begin(), regular->axes.end()};
   rows_.setBlocks(facts_.blocks);
   QString facts = facts_.style;
-  if (faces_.size() > 1)
-    facts += u" · "_s + formatCount(static_cast<std::uint64_t>(faces_.size())) + u" fonts"_s;
+  if (faces_.size() > 1) facts += u" · "_s + formatCount(static_cast<std::uint64_t>(faces_.size())) + u" fonts"_s;
   if (!facts_.axes.empty()) facts += u" · variable"_s;
-  facts += u" · "_s + formatCount(static_cast<std::uint64_t>(facts_.glyphs)) + u" glyphs · "_s +
-           facts_.format + u" · "_s + formatSize(info().stat.stx_size);
+  facts += u" · "_s + formatCount(static_cast<std::uint64_t>(facts_.glyphs)) + u" glyphs · "_s + facts_.format + u" · "_s + formatSize(info().stat.stx_size);
   setFacts(facts);
   Q_EMIT this->loaded();
   Q_EMIT sampleChanged();
@@ -156,8 +139,7 @@ void FontDocument::setFace(const QString& index) {
 QVariantList FontDocument::axes() const {
   QVariantList all;
   for (const FontAxis& axis : facts_.axes) {
-    all.append(QVariantMap{
-        {u"name"_s, axis.name}, {u"least"_s, axis.least}, {u"most"_s, axis.most}, {u"usual"_s, axis.usual}});
+    all.append(QVariantMap{{u"name"_s, axis.name}, {u"least"_s, axis.least}, {u"most"_s, axis.most}, {u"usual"_s, axis.usual}});
   }
   return all;
 }

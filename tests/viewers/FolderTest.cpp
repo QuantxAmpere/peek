@@ -21,9 +21,7 @@ void write(const QString& path, qsizetype size) {
 
 FolderCount countAll(const QString& path, const std::vector<QByteArray>& asked = {}) {
   FolderCount last;
-  FolderCounter(QFile::encodeName(path), asked).run(std::stop_token(), [&](FolderCount count) {
-    last = std::move(count);
-  });
+  FolderCounter(QFile::encodeName(path), asked).run(std::stop_token(), [&](FolderCount count) { last = std::move(count); });
   return last;
 }
 

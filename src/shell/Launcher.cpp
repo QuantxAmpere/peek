@@ -55,8 +55,7 @@ Program editor(const FileInfo& info, const QString& terminal) {
 }
 
 bool hasSystemd() {
-  return !QStandardPaths::findExecutable(u"systemd-run"_s).isEmpty() &&
-         QFile::exists(qEnvironmentVariable("XDG_RUNTIME_DIR") + u"/systemd/private"_s);
+  return !QStandardPaths::findExecutable(u"systemd-run"_s).isEmpty() && QFile::exists(qEnvironmentVariable("XDG_RUNTIME_DIR") + u"/systemd/private"_s);
 }
 
 // The program of a desktop file, with the file in its command.
@@ -66,8 +65,7 @@ Result<Program> programOf(GAppInfo* app, const FileInfo& info, const QString& te
   const std::unique_ptr<char, GFree> exec(g_desktop_app_info_get_string(desktop, "Exec"));
   QByteArrayList command = expandExec(exec.get(), info, name);
   if (command.isEmpty()) {
-    return std::unexpected(
-        Error{.kind = Error::Kind::kUnsupported, .detail = u"%1 cannot be started"_s.arg(name)});
+    return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = u"%1 cannot be started"_s.arg(name)});
   }
   if (g_desktop_app_info_get_boolean(desktop, "Terminal") != FALSE) command = inTerminal(terminal, command);
   return Program{.name = name, .command = command};
@@ -80,8 +78,7 @@ Result<Program> findProgram(const FileInfo& info, const QString& terminal) {
   const GObjectPointer<GAppInfo> app(g_file_query_default_handler(file.get(), nullptr, nullptr));
   if (app == nullptr || !G_IS_DESKTOP_APP_INFO(app.get())) {
     if (info.isRegular() && info.mime.inherits(u"text/plain"_s)) return editor(info, terminal);
-    return std::unexpected(
-        Error{.kind = Error::Kind::kUnsupported, .detail = u"No program is set for this kind of file"_s});
+    return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = u"No program is set for this kind of file"_s});
   }
   return programOf(app.get(), info, terminal);
 }
@@ -89,13 +86,10 @@ Result<Program> findProgram(const FileInfo& info, const QString& terminal) {
 Result<void> openLink(const QUrl& url) {
   const QByteArray scheme = url.scheme().toLatin1();
   if (scheme != "https" && scheme != "http" && scheme != "mailto") {
-    return std::unexpected(Error{.kind = Error::Kind::kUnsupported,
-                                 .detail = u"peek does not open %1 links"_s.arg(url.scheme())});
+    return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = u"peek does not open %1 links"_s.arg(url.scheme())});
   }
   const GObjectPointer<GAppInfo> app(g_app_info_get_default_for_uri_scheme(scheme.constData()));
-  if (app == nullptr || !G_IS_DESKTOP_APP_INFO(app.get()))
-    return std::unexpected(
-        Error{.kind = Error::Kind::kUnsupported, .detail = u"No program is set for links"_s});
+  if (app == nullptr || !G_IS_DESKTOP_APP_INFO(app.get())) return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = u"No program is set for links"_s});
   FileInfo link;
   link.uri = url.toEncoded();
   const auto program = programOf(app.get(), link, {});
@@ -105,8 +99,7 @@ Result<void> openLink(const QUrl& url) {
 
 Result<void> start(const Program& program) {
   QByteArrayList command = program.command;
-  if (hasSystemd())
-    command = QByteArrayList{"systemd-run", "--user", "--scope", "--collect", "--quiet", "--"} + command;
+  if (hasSystemd()) command = QByteArrayList{"systemd-run", "--user", "--scope", "--collect", "--quiet", "--"} + command;
 
   // Not QProcess, which only knows arguments that are text.
   QByteArrayList environment;
@@ -120,17 +113,13 @@ Result<void> start(const Program& program) {
     result.push_back(nullptr);
     return result;
   };
-  constexpr auto kFlags =
-      static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL);
+  constexpr auto kFlags = static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL);
   GError* error = nullptr;
-  const bool started =
-      g_spawn_async(QFile::encodeName(QDir::homePath()).constData(), pointers(command).data(),
-                    pointers(environment).data(), kFlags, nullptr, nullptr, nullptr, &error) != FALSE;
+  const bool started = g_spawn_async(QFile::encodeName(QDir::homePath()).constData(), pointers(command).data(), pointers(environment).data(), kFlags, nullptr, nullptr, nullptr, &error) != FALSE;
   if (started) return {};
   const QString reason = QString::fromUtf8(error->message);
   g_error_free(error);
-  return std::unexpected(Error{.kind = Error::Kind::kInternal,
-                               .detail = u"%1 could not be started: %2"_s.arg(program.name, reason)});
+  return std::unexpected(Error{.kind = Error::Kind::kInternal, .detail = u"%1 could not be started: %2"_s.arg(program.name, reason)});
 }
 
 QByteArrayList expandExec(const QByteArray& exec, const FileInfo& info, const QString& name) {

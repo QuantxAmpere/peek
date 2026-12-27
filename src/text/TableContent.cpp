@@ -18,8 +18,7 @@ std::pair<int, int> TableContent::columnsIn(const RowMetrics& metrics) const {
   const double scale = metrics.fontSize / kFontSize;
   const auto from = std::ranges::upper_bound(edges_, metrics.left / scale);
   const auto to = std::ranges::lower_bound(edges_, metrics.right / scale);
-  return {static_cast<int>(from - edges_.begin()),
-          std::min(columnCount(), static_cast<int>(to - edges_.begin()) + 1)};
+  return {static_cast<int>(from - edges_.begin()), std::min(columnCount(), static_cast<int>(to - edges_.begin()) + 1)};
 }
 
 std::pair<double, double> TableContent::columnAt(int column, double fontSize) const {
@@ -37,13 +36,7 @@ void TableContent::pieces(qint64 row, const RowMetrics& metrics, std::vector<Row
     TableCell& cell = cells_[i];
     if (cell.text.isEmpty()) continue;
     const auto [x, width] = columnAt(from + static_cast<int>(i), metrics.fontSize);
-    into.push_back({.x = x,
-                    .width = width,
-                    .text = std::move(cell.text),
-                    .style = {.ink = Ink::kText, .isBold = cell.isBold},
-                    .spans = {},
-                    .font = RowFont::kUi,
-                    .isRight = cell.isRight});
+    into.push_back({.x = x, .width = width, .text = std::move(cell.text), .style = {.ink = Ink::kText, .isBold = cell.isBold}, .spans = {}, .font = RowFont::kUi, .isRight = cell.isRight});
   }
 }
 
@@ -86,9 +79,7 @@ std::vector<double> TableContent::measure(const std::vector<std::vector<QString>
   for (const auto& row : rows) {
     if (widths.size() < row.size()) widths.resize(row.size(), kNarrowest);
     for (std::size_t i = 0; i < row.size(); ++i) {
-      if (widths[i] < kWidest && !row[i].isEmpty())
-        widths[i] = std::max(
-            widths[i], metrics.horizontalAdvance(row[i].first(std::min<qsizetype>(row[i].size(), 100))) + 2);
+      if (widths[i] < kWidest && !row[i].isEmpty()) widths[i] = std::max(widths[i], metrics.horizontalAdvance(row[i].first(std::min<qsizetype>(row[i].size(), 100))) + 2);
     }
   }
   for (double& width : widths)

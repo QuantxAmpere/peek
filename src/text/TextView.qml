@@ -8,9 +8,7 @@ import Peek.Ui
 RowsView {
   id: root
 
-  readonly property int columns: Settings.wrapLines && width > 0 ? Math.max(20, Math.floor((width - gutter
-                                                                                            - 16) / characterWidth)) :
-                                                                   0
+  readonly property int columns: Settings.wrapLines && width > 0 ? Math.max(20, Math.floor((width - gutter - 16) / characterWidth)) : 0
   property TextContent content: null
 
   background: Theme.codeBackground

@@ -5,8 +5,7 @@
 
 namespace peek {
 
-ThunarHider::ThunarHider(Ports ports, std::chrono::milliseconds patience, QObject* parent)
-    : QObject(parent), ports_(std::move(ports)) {
+ThunarHider::ThunarHider(Ports ports, std::chrono::milliseconds patience, QObject* parent) : QObject(parent), ports_(std::move(ports)) {
   patience_.setSingleShot(true);
   patience_.setInterval(patience);
   connect(&patience_, &QTimer::timeout, this, [this] {

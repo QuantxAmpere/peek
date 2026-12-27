@@ -21,8 +21,7 @@ using Qt::StringLiterals::operator""_L1;
 using Qt::StringLiterals::operator""_s;
 
 constexpr qint64 kMostBytes = qint64{2} * 1024 * 1024 * 1024;
-constexpr qint64 kThumbnailFrom =
-    qint64{4} * 1000 * 1000;  // smaller images are decoded faster than looking for one
+constexpr qint64 kThumbnailFrom = qint64{4} * 1000 * 1000;  // smaller images are decoded faster than looking for one
 constexpr int kRowsAtOnce = 16;
 constexpr int kBytesPerPixel = 4;
 
@@ -37,33 +36,27 @@ qint64 pixelsOf(QSize size) {
 ImageStep finished(PixelPyramid pyramid) {
   const QSize size = pyramid.size();
   const qint64 bytes = pyramid.bytes();
-  return {.size = size,
-          .source = std::make_shared<const ImageSource>(std::move(pyramid)),
-          .isFinal = true,
-          .bytes = bytes};
+  return {.size = size, .source = std::make_shared<const ImageSource>(std::move(pyramid)), .isFinal = true, .bytes = bytes};
 }
 
 std::optional<QColorTransform> transformOf(const QByteArray& profile) {
   if (profile.isEmpty()) return std::nullopt;
   const QColorSpace space = QColorSpace::fromIccProfile(profile);
   const QColorSpace wanted(QColorSpace::SRgb);
-  if (!space.isValid() || space == wanted || space.colorModel() != QColorSpace::ColorModel::Rgb)
-    return std::nullopt;
+  if (!space.isValid() || space == wanted || space.colorModel() != QColorSpace::ColorModel::Rgb) return std::nullopt;
   return space.transformationToColorSpace(wanted);
 }
 
 // The rows of the image so far, over a thumbnail if there is one.
 class GrowingPicture {
  public:
-  GrowingPicture(const PixelPyramid& pyramid, const QImage& thumbnail)
-      : pyramid_(pyramid), level_(pyramid.overviewLevel()) {
+  GrowingPicture(const PixelPyramid& pyramid, const QImage& thumbnail) : pyramid_(pyramid), level_(pyramid.overviewLevel()) {
     const QSize size = pyramid.level(level_).size();
     if (thumbnail.isNull()) {
       picture_ = QImage(size, QImage::Format_ARGB32_Premultiplied);
       picture_.fill(Qt::transparent);
     } else {
-      picture_ = thumbnail.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
-                     .convertToFormat(QImage::Format_RGB32);
+      picture_ = thumbnail.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB32);
     }
   }
 
@@ -89,8 +82,7 @@ struct Progress {
 };
 
 // Nothing if QImageReader should do it.
-std::optional<ImageStep> loadJpeg(const FileInfo& info, QImageIOHandler::Transformations transformation,
-                                  const QImage& storedThumbnail, const Progress& progress) {
+std::optional<ImageStep> loadJpeg(const FileInfo& info, QImageIOHandler::Transformations transformation, const QImage& storedThumbnail, const Progress& progress) {
   CancellableFile file(QFile::decodeName(info.path), progress.stop);
   if (!file.open(QIODevice::ReadOnly | QIODevice::Unbuffered)) return std::nullopt;
   JpegReader reader(file);
@@ -103,8 +95,7 @@ std::optional<ImageStep> loadJpeg(const FileInfo& info, QImageIOHandler::Transfo
   const bool isTurned = transformation.testFlag(QImageIOHandler::TransformationRotate90);
   const QSize upright = isTurned ? size.transposed() : size;
   // The thumbnail is upright, the rows are not yet.
-  GrowingPicture picture(pyramid,
-                         transformation == QImageIOHandler::TransformationNone ? storedThumbnail : QImage());
+  GrowingPicture picture(pyramid, transformation == QImageIOHandler::TransformationNone ? storedThumbnail : QImage());
   int row = 0;
   while (row < size.height()) {
     if (progress.stop.stop_requested()) return ImageStep{};
@@ -115,15 +106,13 @@ std::optional<ImageStep> loadJpeg(const FileInfo& info, QImageIOHandler::Transfo
       isGood = reader.readRow(pyramid.row(row));
     if (!isGood) return std::nullopt;
     if (toScreen) {
-      QImage rows(pyramid.row(first), size.width(), last - first, qsizetype{size.width()} * kBytesPerPixel,
-                  QImage::Format_RGB32);
+      QImage rows(pyramid.row(first), size.width(), last - first, qsizetype{size.width()} * kBytesPerPixel, QImage::Format_RGB32);
       rows.applyColorTransform(*toScreen);
     }
     pyramid.setFinishedRows(row);
     if (row < size.height() && progress.isDue()) {
       const QImage soFar = uprightImage(picture.update().copy(), transformation);
-      progress.publish(
-          {.size = upright, .source = std::make_shared<const PictureSource>(soFar, upright, true)});
+      progress.publish({.size = upright, .source = std::make_shared<const PictureSource>(soFar, upright, true)});
     }
   }
   if (transformation == QImageIOHandler::TransformationNone) return finished(std::move(pyramid));
@@ -137,8 +126,7 @@ Result<ImageStep> loadSvg(const FileInfo& info) {
   if (!source) return std::unexpected(source.error());
   const QSizeF size = (*source)->partSize(0);
   const qint64 bytes = (*source)->overview(0).sizeInBytes();
-  return ImageStep{
-      .size = size, .source = *std::move(source), .isScalable = true, .isFinal = true, .bytes = bytes};
+  return ImageStep{.size = size, .source = *std::move(source), .isScalable = true, .isFinal = true, .bytes = bytes};
 }
 
 Error::Kind kindOf(QImageReader::ImageReaderError error) {
@@ -158,9 +146,7 @@ bool isSvg(const FileInfo& info) {
   return info.mime.name().startsWith("image/svg+xml"_L1);
 }
 
-Result<ImageStep> loadImage(const ImageRequest& request, const std::stop_token& stop,
-                            const std::function<void(ImageStep)>& publish,
-                            const std::function<bool()>& isDue) {
+Result<ImageStep> loadImage(const ImageRequest& request, const std::stop_token& stop, const std::function<void(ImageStep)>& publish, const std::function<bool()>& isDue) {
   const FileInfo& info = request.info;
   if (isSvg(info)) return loadSvg(info);
 
@@ -203,11 +189,7 @@ Result<ImageStep> loadImage(const ImageRequest& request, const std::stop_token& 
   if (isAnimated) {
     const qint64 bytes = image.sizeInBytes();
     const QSize frame = image.size();
-    return ImageStep{.size = frame,
-                     .source = std::make_shared<const PictureSource>(std::move(image), frame),
-                     .isAnimated = true,
-                     .isFinal = true,
-                     .bytes = bytes};
+    return ImageStep{.size = frame, .source = std::make_shared<const PictureSource>(std::move(image), frame), .isAnimated = true, .isFinal = true, .bytes = bytes};
   }
   PixelPyramid pyramid(std::move(image));
   if (pyramid.isNull()) return failed(Error::Kind::kTooLarge, u"There is not enough memory."_s);

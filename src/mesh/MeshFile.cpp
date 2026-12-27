@@ -40,14 +40,12 @@ bool put(QFile& file, std::span<const Value> values) {
   static constexpr std::array<char, kAlignment> kZeros{};
   const auto size = static_cast<std::int64_t>(values.size_bytes());
   const std::int64_t rest = aligned(size) - size;
-  return file.write(reinterpret_cast<const char*>(values.data()), size) == size &&
-         file.write(kZeros.data(), rest) == rest;
+  return file.write(reinterpret_cast<const char*>(values.data()), size) == size && file.write(kZeros.data(), rest) == rest;
 }
 
 // Takes the next array from the file. Nothing if there is not that much in it.
 template <typename Value>
-bool take(const uchar* data, std::int64_t size, std::int64_t& at, std::int64_t count,
-          std::span<const Value>& values) {
+bool take(const uchar* data, std::int64_t size, std::int64_t& at, std::int64_t count, std::span<const Value>& values) {
   constexpr auto kSize = static_cast<std::int64_t>(sizeof(Value));
   if (count < 0 || count > (size - at) / kSize) return false;
   values = {reinterpret_cast<const Value*>(data + at), static_cast<std::size_t>(count)};
@@ -56,9 +54,7 @@ bool take(const uchar* data, std::int64_t size, std::int64_t& at, std::int64_t c
 }
 
 bool isInside(std::span<const MeshFace> faces, std::int64_t vertices) {
-  return std::ranges::all_of(faces, [vertices](const MeshFace& face) {
-    return face.vertices % 3 == 0 && std::int64_t{face.firstVertex} + face.vertices <= vertices;
-  });
+  return std::ranges::all_of(faces, [vertices](const MeshFace& face) { return face.vertices % 3 == 0 && std::int64_t{face.firstVertex} + face.vertices <= vertices; });
 }
 
 Error broken() {
@@ -85,8 +81,7 @@ std::optional<MeshFile::Block> MeshFile::append(QFile& file, const Mesh& mesh) {
   header.low = {mesh.bounds.low.x(), mesh.bounds.low.y(), mesh.bounds.low.z()};
   header.high = {mesh.bounds.high.x(), mesh.bounds.high.y(), mesh.bounds.high.z()};
   const std::int64_t offset = file.pos();
-  const bool isWritten = put(file, std::span<const Header>(&header, 1)) && put(file, mesh.vertices) &&
-                         put(file, mesh.colors) && put(file, mesh.edges) && put(file, mesh.faces);
+  const bool isWritten = put(file, std::span<const Header>(&header, 1)) && put(file, mesh.vertices) && put(file, mesh.colors) && put(file, mesh.edges) && put(file, mesh.faces);
   if (!isWritten) return std::nullopt;
   return Block{.offset = offset, .size = file.pos() - offset};
 }
@@ -97,12 +92,9 @@ Result<Mesh> MeshFile::open(const QString& path) {
 
 Result<Mesh> MeshFile::open(const QString& path, const Block& block) {
   auto file = std::make_shared<QFile>(path);
-  if (!file->open(QIODevice::ReadOnly))
-    return std::unexpected(Error{.kind = Error::Kind::kNotFound, .detail = file->errorString()});
+  if (!file->open(QIODevice::ReadOnly)) return std::unexpected(Error{.kind = Error::Kind::kNotFound, .detail = file->errorString()});
   const std::int64_t size = block.size;
-  if (std::cmp_less(size, sizeof(Header)) || block.offset < 0 || block.offset % kAlignment != 0 ||
-      block.offset > file->size() - size)
-    return std::unexpected(broken());
+  if (std::cmp_less(size, sizeof(Header)) || block.offset < 0 || block.offset % kAlignment != 0 || block.offset > file->size() - size) return std::unexpected(broken());
   const uchar* data = file->map(block.offset, size);
   if (data == nullptr) return std::unexpected(broken());
 
@@ -110,11 +102,8 @@ Result<Mesh> MeshFile::open(const QString& path, const Block& block) {
   std::memcpy(&header, data, sizeof(header));
   Mesh mesh;
   std::int64_t at = sizeof(header);
-  if (header.magic != kMagic || header.vertices % 3 != 0 ||
-      (header.colors != 0 && header.colors != header.vertices) ||
-      !take(data, size, at, header.vertices, mesh.vertices) ||
-      !take(data, size, at, header.colors, mesh.colors) || !take(data, size, at, header.edges, mesh.edges) ||
-      !take(data, size, at, header.faces, mesh.faces) || !isInside(mesh.faces, header.vertices))
+  if (header.magic != kMagic || header.vertices % 3 != 0 || (header.colors != 0 && header.colors != header.vertices) || !take(data, size, at, header.vertices, mesh.vertices) || !take(data, size, at, header.colors, mesh.colors) ||
+      !take(data, size, at, header.edges, mesh.edges) || !take(data, size, at, header.faces, mesh.faces) || !isInside(mesh.faces, header.vertices))
     return std::unexpected(broken());
   mesh.memory = std::move(file);
   mesh.parts = header.parts;
@@ -124,8 +113,7 @@ Result<Mesh> MeshFile::open(const QString& path, const Block& block) {
   mesh.bounds.low = {header.low[0], header.low[1], header.low[2]};
   mesh.bounds.high = {header.high[0], header.high[1], header.high[2]};
   const QVector3D extent = mesh.bounds.size();
-  if (mesh.bounds.isEmpty() || !std::isfinite(extent.x() + extent.y() + extent.z()))
-    return std::unexpected(broken());
+  if (mesh.bounds.isEmpty() || !std::isfinite(extent.x() + extent.y() + extent.z())) return std::unexpected(broken());
   return mesh;
 }
 

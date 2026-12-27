@@ -21,15 +21,11 @@ struct Item {
   qsizetype size = 0;
 };
 
-const std::vector<Item> kItems = {{.name = "./docs/read me 10.txt", .size = 10},
-                                  {.name = "./docs/read me 9.txt", .size = 9},
-                                  {.name = "./docs/deep/er/x.bin", .size = 5000},
-                                  {.name = "./top.png", .size = 300}};
+const std::vector<Item> kItems = {{.name = "./docs/read me 10.txt", .size = 10}, {.name = "./docs/read me 9.txt", .size = 9}, {.name = "./docs/deep/er/x.bin", .size = 5000}, {.name = "./top.png", .size = 300}};
 
 using Setting = int (*)(archive*);
 
-QByteArray writeArchive(const QString& path, Setting format, Setting filter, const std::vector<Item>& items,
-                        const char* options = nullptr) {
+QByteArray writeArchive(const QString& path, Setting format, Setting filter, const std::vector<Item>& items, const char* options = nullptr) {
   archive* writer = archive_write_new();
   format(writer);
   if (filter != nullptr) filter(writer);
@@ -60,8 +56,7 @@ Result<ArchiveListing> read(const QByteArray& path) {
   return ArchiveReader(path, 0, std::stop_token(), [](const ArchiveListing&) {}).read();
 }
 
-void collect(const ArchiveTree& tree, ArchiveTree::Id folder, const QByteArray& before,
-             QByteArrayList& into) {
+void collect(const ArchiveTree& tree, ArchiveTree::Id folder, const QByteArray& before, QByteArrayList& into) {
   for (const ArchiveTree::Id each : tree.children(folder)) {
     const QByteArray path = before + tree.name(each).toByteArray();
     into << path;
@@ -87,21 +82,16 @@ TEST_CASE("Every format lists the same tree") {
     Setting filter;
   };
 
-  const Kind kind = GENERATE(
-      Kind{"zip", archive_write_set_format_zip, nullptr}, Kind{"7z", archive_write_set_format_7zip, nullptr},
-      Kind{"tar", archive_write_set_format_pax_restricted, nullptr},
-      Kind{"tar.gz", archive_write_set_format_pax_restricted, archive_write_add_filter_gzip},
-      Kind{"tar.xz", archive_write_set_format_pax_restricted, archive_write_add_filter_xz},
-      Kind{"tar.zst", archive_write_set_format_pax_restricted, archive_write_add_filter_zstd},
-      Kind{"cpio", archive_write_set_format_cpio, nullptr});
+  const Kind kind = GENERATE(Kind{"zip", archive_write_set_format_zip, nullptr}, Kind{"7z", archive_write_set_format_7zip, nullptr}, Kind{"tar", archive_write_set_format_pax_restricted, nullptr},
+                             Kind{"tar.gz", archive_write_set_format_pax_restricted, archive_write_add_filter_gzip}, Kind{"tar.xz", archive_write_set_format_pax_restricted, archive_write_add_filter_xz},
+                             Kind{"tar.zst", archive_write_set_format_pax_restricted, archive_write_add_filter_zstd}, Kind{"cpio", archive_write_set_format_cpio, nullptr});
   CAPTURE(kind.name);
   const auto listing = read(writeArchive(path, kind.format, kind.filter, kItems));
   REQUIRE(listing);
   CHECK(listing->isDone);
   CHECK_FALSE(listing->damage);
   const ArchiveTree& tree = *listing->tree;
-  CHECK(names(tree) == QByteArrayList{"docs", "docs/deep", "docs/deep/er", "docs/deep/er/x.bin",
-                                      "docs/read me 9.txt", "docs/read me 10.txt", "top.png"});
+  CHECK(names(tree) == QByteArrayList{"docs", "docs/deep", "docs/deep/er", "docs/deep/er/x.bin", "docs/read me 9.txt", "docs/read me 10.txt", "top.png"});
   CHECK(tree.files() == 4);
   CHECK(tree.folders() == 3);
   CHECK(tree.total().size == 5319);
@@ -111,8 +101,7 @@ TEST_CASE("Every format lists the same tree") {
 
 TEST_CASE("A ZIP file says how large its files are packed, and which are encrypted") {
   const QTemporaryDir folder;
-  const auto listing = read(writeArchive(folder.filePath(u"a.zip"_s), archive_write_set_format_zip, nullptr,
-                                         kItems, "zip:encryption=zipcrypt"));
+  const auto listing = read(writeArchive(folder.filePath(u"a.zip"_s), archive_write_set_format_zip, nullptr, kItems, "zip:encryption=zipcrypt"));
   REQUIRE(listing);
   CHECK(listing->tree->hasPackedSizes());
   CHECK(listing->tree->hasEncrypted());
@@ -122,8 +111,7 @@ TEST_CASE("A ZIP file says how large its files are packed, and which are encrypt
 
 TEST_CASE("A ZIP file with something in front, and one without its end") {
   const QTemporaryDir folder;
-  QFile file(QFile::decodeName(
-      writeArchive(folder.filePath(u"a.zip"_s), archive_write_set_format_zip, nullptr, kItems)));
+  QFile file(QFile::decodeName(writeArchive(folder.filePath(u"a.zip"_s), archive_write_set_format_zip, nullptr, kItems)));
   REQUIRE(file.open(QIODevice::ReadOnly));
   const QByteArray data = file.readAll();
   const auto readData = [&](const QByteArray& changed) {
@@ -151,8 +139,7 @@ TEST_CASE("A ZIP file with something in front, and one without its end") {
 
 TEST_CASE("A single compressed file") {
   const QTemporaryDir folder;
-  const auto listing = read(writeArchive(folder.filePath(u"dump.sql.xz"_s), archive_write_set_format_raw,
-                                         archive_write_add_filter_xz, {{.name = "x", .size = 700'000}}));
+  const auto listing = read(writeArchive(folder.filePath(u"dump.sql.xz"_s), archive_write_set_format_raw, archive_write_add_filter_xz, {{.name = "x", .size = 700'000}}));
   REQUIRE(listing);
   CHECK(names(*listing->tree) == QByteArrayList{"dump.sql"});
   CHECK(listing->tree->total().size == 700'000);
@@ -170,8 +157,7 @@ TEST_CASE("Archives that are not what they seem") {
   CHECK(read("/does/not/exist").error().kind == Error::Kind::kNotFound);
 
   const std::vector<Item> many(200, {.name = "some/file", .size = 50'000});
-  QFile cut(QFile::decodeName(
-      writeArchive(folder.filePath(u"b.tar"_s), archive_write_set_format_pax_restricted, nullptr, many)));
+  QFile cut(QFile::decodeName(writeArchive(folder.filePath(u"b.tar"_s), archive_write_set_format_pax_restricted, nullptr, many)));
   REQUIRE(cut.resize(5'020'000));
   const auto part = read(QFile::encodeName(cut.fileName()));
   REQUIRE(part);
@@ -182,9 +168,7 @@ TEST_CASE("Archives that are not what they seem") {
 TEST_CASE("Reading an archive stops at its limit and when it is told to") {
   const QTemporaryDir folder;
   const std::vector<Item> many(400, {.name = "some/file", .size = 100'000});
-  const QByteArray path =
-      writeArchive(folder.filePath(u"a.tar.lz4"_s), archive_write_set_format_pax_restricted,
-                   archive_write_add_filter_none, many);
+  const QByteArray path = writeArchive(folder.filePath(u"a.tar.lz4"_s), archive_write_set_format_pax_restricted, archive_write_add_filter_none, many);
   const std::stop_source stop;
   stop.request_stop();
   const auto stopped = ArchiveReader(path, 0, stop.get_token(), [](const ArchiveListing&) {}).read();
@@ -200,8 +184,7 @@ TEST_CASE("Paths in archives") {
   tree.add("a/b/", {.modified = 5, .isFolder = true});
   tree.add("./", {.isFolder = true});
   tree.finish();
-  CHECK(names(tree) ==
-        QByteArrayList{"..", "../..", "../../out", "/", "//etc", "//etc/passwd", "a", "a/b", "a/b/c"});
+  CHECK(names(tree) == QByteArrayList{"..", "../..", "../../out", "/", "//etc", "//etc/passwd", "a", "a/b", "a/b/c"});
   CHECK(tree.total().size == 3);
 }
 

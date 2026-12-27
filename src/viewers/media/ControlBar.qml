@@ -11,8 +11,7 @@ Rectangle {
   readonly property Player player: media?.player ?? null
   required property real position
   property bool recentlyMoved: false
-  readonly property bool shown: stays || recentlyMoved || hover.hovered || !(player?.playing ?? false)
-                                || player.scrubbing
+  readonly property bool shown: stays || recentlyMoved || hover.hovered || !(player?.playing ?? false) || player.scrubbing
   property bool stays: false
   property bool waveform: false
   property bool waveformOffered: false

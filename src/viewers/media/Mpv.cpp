@@ -45,12 +45,10 @@ std::shared_ptr<mpv_handle> createMpv() {
       {"audio-client-name", "peek"},
   };
   for (const auto& [name, value] : options) {
-    if (const int code = mpv_set_option_string(handle.get(), name, value); code < 0)
-      qWarning("mpv does not take %s=%s: %s", name, value, mpv_error_string(code));
+    if (const int code = mpv_set_option_string(handle.get(), name, value); code < 0) qWarning("mpv does not take %s=%s: %s", name, value, mpv_error_string(code));
   }
   // Tests must not be heard.
-  if (const QByteArray output = qgetenv("PEEK_AUDIO_OUTPUT"); !output.isEmpty())
-    mpv_set_option_string(handle.get(), "ao", output.constData());
+  if (const QByteArray output = qgetenv("PEEK_AUDIO_OUTPUT"); !output.isEmpty()) mpv_set_option_string(handle.get(), "ao", output.constData());
   if (const int code = mpv_initialize(handle.get()); code < 0) {
     qWarning("mpv does not start: %s", mpv_error_string(code));
     return nullptr;

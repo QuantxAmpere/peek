@@ -63,16 +63,10 @@ class FontDocument : public Document {
 
   // Runs in a job with the font, and hands the result to `done`. `wish` gets the look that is set now.
   template <typename Value>
-  Job draw(QObject* context, FontWish wish, std::function<Value(FontFace&, const FontWish&)> work,
-           std::function<void(const Value&)> done) {
+  Job draw(QObject* context, FontWish wish, std::function<Value(FontFace&, const FontWish&)> work, std::function<void(const Value&)> done) {
     if (!font_) return {};
     wish.axes = {places_.cbegin(), places_.cend()};
-    return jobs_.run(
-        JobPriority::kInteractive, context,
-        [font = font_, wish = std::move(wish), work = std::move(work)](const std::stop_token&) {
-          return work(*font, wish);
-        },
-        [done = std::move(done)](const Value& value) { done(value); });
+    return jobs_.run(JobPriority::kInteractive, context, [font = font_, wish = std::move(wish), work = std::move(work)](const std::stop_token&) { return work(*font, wish); }, [done = std::move(done)](const Value& value) { done(value); });
   }
 
  Q_SIGNALS:

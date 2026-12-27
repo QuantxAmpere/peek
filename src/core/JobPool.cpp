@@ -42,9 +42,7 @@ void Job::setPriority(JobPriority priority) {
   if (state_) pool_->reprioritize(state_, priority);
 }
 
-JobPool::JobPool(QObject* parent)
-    : QObject(parent),
-      interactiveThreads_(std::max(4, static_cast<int>(std::jthread::hardware_concurrency()) / 2)) {
+JobPool::JobPool(QObject* parent) : QObject(parent), interactiveThreads_(std::max(4, static_cast<int>(std::jthread::hardware_concurrency()) / 2)) {
   for (int i = 0; i < interactiveThreads_; ++i) {
     threads_.emplace_back([this](const std::stop_token& stop) { work(stop, JobPriority::kInteractive); });
   }

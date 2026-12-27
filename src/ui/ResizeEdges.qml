@@ -34,8 +34,7 @@ Item {
     y: root.height - height
   }
   Repeater {
-    model: [Qt.LeftEdge | Qt.TopEdge, Qt.RightEdge | Qt.TopEdge, Qt.LeftEdge | Qt.BottomEdge, Qt.RightEdge
-      | Qt.BottomEdge]
+    model: [Qt.LeftEdge | Qt.TopEdge, Qt.RightEdge | Qt.TopEdge, Qt.LeftEdge | Qt.BottomEdge, Qt.RightEdge | Qt.BottomEdge]
 
     Edge {
       required property int modelData

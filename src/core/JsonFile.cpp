@@ -25,8 +25,7 @@ bool writeObject(const QString& path, const QJsonObject& object) {
 
 }  // namespace
 
-JsonFile::JsonFile(JobPool& jobs, QString path, QObject* parent)
-    : QObject(parent), jobs_(jobs), path_(std::move(path)), values_(readObject(path_)) {
+JsonFile::JsonFile(JobPool& jobs, QString path, QObject* parent) : QObject(parent), jobs_(jobs), path_(std::move(path)), values_(readObject(path_)) {
   using std::chrono_literals::operator""ms;
   saveTimer_.setSingleShot(true);
   saveTimer_.setInterval(50ms);
@@ -70,10 +69,7 @@ void JsonFile::save() {
     return;
   }
   isSaving_ = true;
-  saving_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [path = path_, values = values_](const std::stop_token&) { return writeObject(path, values); },
-      [this](bool) { isSaving_ = false; });
+  saving_ = jobs_.run(JobPriority::kInteractive, this, [path = path_, values = values_](const std::stop_token&) { return writeObject(path, values); }, [this](bool) { isSaving_ = false; });
 }
 
 void JsonFile::reload() {

@@ -50,19 +50,13 @@ void readStrings(const QByteArray& data, std::vector<QString>& strings) {
 }  // namespace
 
 Result<std::shared_ptr<const Workbook>> Workbook::read(const QByteArray& path, const std::stop_token& stop) {
-  const auto parts = ZipParts::read(
-      path,
-      [](const QByteArray& name) {
-        return name == kBook || name == ZipParts::relationsOf(kBook) || name == "xl/sharedStrings.xml" ||
-               name == "xl/styles.xml" || name.startsWith("xl/theme/theme1.xml");
-      },
-      stop);
+  const auto parts =
+      ZipParts::read(path, [](const QByteArray& name) { return name == kBook || name == ZipParts::relationsOf(kBook) || name == "xl/sharedStrings.xml" || name == "xl/styles.xml" || name.startsWith("xl/theme/theme1.xml"); }, stop);
   if (!parts) return std::unexpected(parts.error());
   auto book = std::make_shared<Workbook>();
   book->path = path;
   readBook(*parts, *book);
-  if (book->sheets.empty())
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There is no sheet in it."_s});
+  if (book->sheets.empty()) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There is no sheet in it."_s});
   readStrings(parts->find("xl/sharedStrings.xml"), book->strings);
   SheetStyles::read(parts->find("xl/styles.xml"), parts->find("xl/theme/theme1.xml"), *book);
   return book;

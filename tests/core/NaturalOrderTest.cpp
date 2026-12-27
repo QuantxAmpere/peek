@@ -27,7 +27,6 @@ TEST_CASE("The order of names that only differ a little is always the same") {
   std::vector<std::string> names = {"b", "10", "01", "1", "a", "A", "a10", "a9", "a09", ""};
   std::ranges::sort(names, [](const auto& one, const auto& other) { return comesBefore(one, other); });
   CHECK(names.front().empty());
-  CHECK(std::ranges::is_sorted(names,
-                               [](const auto& one, const auto& other) { return comesBefore(one, other); }));
+  CHECK(std::ranges::is_sorted(names, [](const auto& one, const auto& other) { return comesBefore(one, other); }));
   CHECK(names.back() == "b");
 }

@@ -22,10 +22,7 @@ int matchMedia(const FileInfo& info) {
   if (!info.isLocal() || !info.isRegular()) return 0;
   // Lists of files are text, and notes without instruments make no sound.
   if (info.mime.inherits(u"text/plain"_s) || info.mime.name().contains("midi"_L1)) return 0;
-  const auto isMedia = [](const QString& name) {
-    return name.startsWith("video/"_L1) || name.startsWith("audio/"_L1) || name == "application/ogg"_L1 ||
-           name == "application/x-matroska"_L1 || name == "application/vnd.rn-realmedia"_L1;
-  };
+  const auto isMedia = [](const QString& name) { return name.startsWith("video/"_L1) || name.startsWith("audio/"_L1) || name == "application/ogg"_L1 || name == "application/x-matroska"_L1 || name == "application/vnd.rn-realmedia"_L1; };
   return isMedia(info.mime.name()) ? 10 : 0;
 }
 
@@ -35,15 +32,12 @@ const ViewerType MediaDocument::kType = {
     .name = "media",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Media/MediaView.qml"_s),
     .match = matchMedia,
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<MediaDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<MediaDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kMedia,
 };
 
-MediaDocument::MediaDocument(const FileInfo& info, const Context& context)
-    : Document(info), context_(context), player_(Player::instance(context)) {
+MediaDocument::MediaDocument(const FileInfo& info, const Context& context) : Document(info), context_(context), player_(Player::instance(context)) {
   connect(player_, &Player::opened, this, [this] {
     if (!player_->isOpenFor(this)) return;
     setStage(Stage::kReady);
@@ -116,8 +110,7 @@ void MediaDocument::follow() {
 
 void MediaDocument::readStill(double seconds) {
   looking_ = context_.jobs.run(
-      JobPriority::kInteractive, this,
-      [reader = stills_, seconds](const std::stop_token&) { return reader->read(seconds); },
+      JobPriority::kInteractive, this, [reader = stills_, seconds](const std::stop_token&) { return reader->read(seconds); },
       [this](const QImage& still) {
         if (player_->isOpenFor(this) && !still.isNull()) {
           trace::event("still");
@@ -171,8 +164,7 @@ void MediaDocument::wantWaveform() {
   const QString cached = context_.cache.path(u"waveform"_s, info(), kWaveformVersion);
   listening_ = context_.jobs.run(
       isActive_ ? JobPriority::kInteractive : JobPriority::kPreload, this,
-      [path = info().path, cached, &cache = context_.cache](const std::stop_token& stop,
-                                                            Emitter<Waveform>& emit) {
+      [path = info().path, cached, &cache = context_.cache](const std::stop_token& stop, Emitter<Waveform>& emit) {
         if (const auto data = cache.read(cached)) {
           if (auto waveform = Waveform::load(*data)) return *std::move(waveform);
         }
@@ -194,8 +186,7 @@ void MediaDocument::describe() {
   if (!facts_.picture.isEmpty()) {
     facts << u"%1 × %2"_s.arg(facts_.picture.width()).arg(facts_.picture.height());
     // 23.976, 25, 59.94
-    if (facts_.picturesPerSecond > 0)
-      facts << u"%1 fps"_s.arg(std::round(facts_.picturesPerSecond * 100) / 100);
+    if (facts_.picturesPerSecond > 0) facts << u"%1 fps"_s.arg(std::round(facts_.picturesPerSecond * 100) / 100);
     facts << facts_.videoCodec;
   } else if (isAudible()) {
     facts << facts_.audioCodec << u"%1 kHz"_s.arg(facts_.sampleRate / 1000.0);

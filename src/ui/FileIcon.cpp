@@ -10,8 +10,7 @@ namespace peek {
 
 FileIcon::FileIcon(QQuickItem* parent) : QQuickItem(parent) {
   setFlag(ItemHasContents);
-  if (const FileIcons* icons = FileIcons::instance())
-    connect(icons, &FileIcons::ready, this, &FileIcon::refresh);
+  if (const FileIcons* icons = FileIcons::instance()) connect(icons, &FileIcons::ready, this, &FileIcon::refresh);
 }
 
 void FileIcon::setMimeType(const QString& type) {
@@ -48,8 +47,7 @@ QSGNode* FileIcon::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
   if (std::exchange(imageChanged_, false)) picture->setTexture(window()->createTextureFromImage(image_));
   const double ratio = window()->effectiveDevicePixelRatio();
   const QSizeF size = QSizeF(image_.size()) / ratio;
-  picture->setRect(
-      QRectF((width() - size.width()) / 2, (height() - size.height()) / 2, size.width(), size.height()));
+  picture->setRect(QRectF((width() - size.width()) / 2, (height() - size.height()) / 2, size.width(), size.height()));
   return picture;
 }
 

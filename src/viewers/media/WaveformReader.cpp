@@ -39,12 +39,10 @@ std::unexpected<Error> broken(int code) {
 class Mixer {
  public:
   std::span<const float> mix(const AVFrame& frame) {
-    if (!converter_ || frame.format != format_ || frame.sample_rate != rate_ ||
-        frame.ch_layout.nb_channels != channels_) {
+    if (!converter_ || frame.format != format_ || frame.sample_rate != rate_ || frame.ch_layout.nb_channels != channels_) {
       const AVChannelLayout mono = AV_CHANNEL_LAYOUT_MONO;
       SwrContext* converter = nullptr;
-      swr_alloc_set_opts2(&converter, &mono, AV_SAMPLE_FMT_FLT, frame.sample_rate, &frame.ch_layout,
-                          static_cast<AVSampleFormat>(frame.format), frame.sample_rate, 0, nullptr);
+      swr_alloc_set_opts2(&converter, &mono, AV_SAMPLE_FMT_FLT, frame.sample_rate, &frame.ch_layout, static_cast<AVSampleFormat>(frame.format), frame.sample_rate, 0, nullptr);
       converter_.reset(converter);
       // The average of all channels, so that the loudest possible sound is 1.
       if (converter_) av_opt_set_double(converter_.get(), "rematrix_maxval", 1, 0);
@@ -58,8 +56,7 @@ class Mixer {
     }
     samples_.resize(static_cast<std::size_t>(frame.nb_samples));
     auto* out = reinterpret_cast<std::uint8_t*>(samples_.data());
-    const int count =
-        swr_convert(converter_.get(), &out, frame.nb_samples, frame.extended_data, frame.nb_samples);
+    const int count = swr_convert(converter_.get(), &out, frame.nb_samples, frame.extended_data, frame.nb_samples);
     return std::span(samples_).first(static_cast<std::size_t>(std::max(0, count)));
   }
 
@@ -73,15 +70,13 @@ class Mixer {
 
 }  // namespace
 
-Result<Waveform> readWaveform(const QByteArray& path, const std::stop_token& stop,
-                              const std::function<void(Waveform)>& publish) {
+Result<Waveform> readWaveform(const QByteArray& path, const std::stop_token& stop, const std::function<void(Waveform)>& publish) {
   const auto file = AvFile::open(path, stop);
   if (!file) return std::unexpected(file.error());
   AVFormatContext* context = (*file)->context();
   const AVCodec* decoder = nullptr;
   const int index = av_find_best_stream(context, AVMEDIA_TYPE_AUDIO, -1, -1, &decoder, 0);
-  if (index < 0)
-    return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = avErrorText(index)});
+  if (index < 0) return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = avErrorText(index)});
   const std::span streams(context->streams, context->nb_streams);
   for (AVStream* stream : streams)
     if (stream->index != index) stream->discard = AVDISCARD_ALL;

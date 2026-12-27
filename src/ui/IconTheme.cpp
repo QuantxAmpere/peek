@@ -75,9 +75,7 @@ void IconTheme::load(const QString& name, const QStringList& folders, QStringLis
     const int size = number(section, u"Size"_s, 48) * number(section, u"Scale"_s, 1);
     const bool scales = section.value(u"Type"_s) == "Scalable"_L1;
     for (const QString& root : roots) {
-      directories.append({.path = root + directory.trimmed() + u'/',
-                          .smallest = scales ? number(section, u"MinSize"_s, size) : size,
-                          .largest = scales ? number(section, u"MaxSize"_s, size) : size});
+      directories.append({.path = root + directory.trimmed() + u'/', .smallest = scales ? number(section, u"MinSize"_s, size) : size, .largest = scales ? number(section, u"MaxSize"_s, size) : size});
     }
   }
   themes_.append(directories);

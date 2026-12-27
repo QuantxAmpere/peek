@@ -14,8 +14,7 @@ class TilePicture : public QSGGeometryNode {
   TilePicture();
 
   // `source` is the part of the picture that is seen, in its pixels.
-  void set(QSGTexture* texture, const QRectF& area, const QRectF& source, QSGTexture::Filtering filtering,
-           const QMatrix4x4& colors);
+  void set(QSGTexture* texture, const QRectF& area, const QRectF& source, QSGTexture::Filtering filtering, const QMatrix4x4& colors);
 
  private:
   QSGGeometry geometry_{QSGGeometry::defaultAttributes_TexturedPoint2D(), 4};

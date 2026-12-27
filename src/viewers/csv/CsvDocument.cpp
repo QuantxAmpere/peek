@@ -25,13 +25,10 @@ const ViewerType CsvDocument::kType = {
     .match =
         [](const FileInfo& info) {
           if (!info.isLocal() || !info.isRegular() || info.stat.stx_size == 0) return 0;
-          const bool isTable =
-              info.mime.inherits(u"text/csv"_s) || info.mime.inherits(u"text/tab-separated-values"_s);
+          const bool isTable = info.mime.inherits(u"text/csv"_s) || info.mime.inherits(u"text/tab-separated-values"_s);
           return isTable ? 10 : 0;
         },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<CsvDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<CsvDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
     .side = Side::kText,
@@ -51,19 +48,15 @@ void CsvDocument::start(JobPriority priority, qint64 most) {
   const Theme* theme = Theme::instance();
   loading_ = jobs_.run(
       priority, this,
-      [request = TextRequest{.path = info().path, .most = most},
-       font = theme != nullptr ? theme->fontUi() : QFont()](const std::stop_token& stop,
-                                                            Emitter<Result<Loaded>>& emit) -> Result<Loaded> {
+      [request = TextRequest{.path = info().path, .most = most}, font = theme != nullptr ? theme->fontUi() : QFont()](const std::stop_token& stop, Emitter<Result<Loaded>>& emit) -> Result<Loaded> {
         std::optional<CsvFile::Format> format;
         const auto open = [&](RawText text, bool isAll) {
           if (!format) format = CsvFile::guess(text.utf8);
-          Loaded loaded{
-              .file = CsvFile::index(std::move(text), *format, stop), .columns = {}, .isAll = isAll};
+          Loaded loaded{.file = CsvFile::index(std::move(text), *format, stop), .columns = {}, .isAll = isAll};
           if (loaded.file) loaded.columns = CsvColumns::find(*loaded.file, font);
           return loaded;
         };
-        auto text =
-            readText(request, stop, [&](RawText beginning) { emit(open(std::move(beginning), false)); });
+        auto text = readText(request, stop, [&](RawText beginning) { emit(open(std::move(beginning), false)); });
         if (!text) return std::unexpected(text.error());
         return open(*std::move(text), true);
       },

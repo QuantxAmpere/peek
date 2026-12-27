@@ -48,8 +48,7 @@ struct Palette {
   };
 
   // Takes the colors as they are. If something is hard to read, the theme has to change, not peek.
-  static Palette make(const Desktop& desktop, const KittyColors& kitty,
-                      const std::optional<SchemeColors>& scheme);
+  static Palette make(const Desktop& desktop, const KittyColors& kitty, const std::optional<SchemeColors>& scheme);
   // On the way from one palette to another, for the fade between themes.
   static Palette mix(const Palette& from, const Palette& to, double progress);
 

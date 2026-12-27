@@ -113,9 +113,7 @@ constexpr std::array kBindings = {
 
 bool matches(const Binding& binding, const QKeyEvent& event) {
   // Shift is part of the character, and the keypad is not a different key.
-  const Qt::KeyboardModifiers modifiers =
-      event.modifiers() &
-      (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier | (binding.modifiers & Qt::ShiftModifier));
+  const Qt::KeyboardModifiers modifiers = event.modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier | (binding.modifiers & Qt::ShiftModifier));
   if (modifiers != binding.modifiers) return false;
   if (binding.key != 0) return event.key() == binding.key;
   return event.text().size() == 1 && event.text().front() == binding.character;
@@ -215,9 +213,7 @@ std::span<const Binding> KeyMap::bindings() {
 }
 
 std::optional<Action> KeyMap::find(KeyGroup group, const QKeyEvent& event) {
-  const auto* binding = std::ranges::find_if(kBindings, [&](const Binding& each) {
-    return (!each.group || each.group == group) && matches(each, event);
-  });
+  const auto* binding = std::ranges::find_if(kBindings, [&](const Binding& each) { return (!each.group || each.group == group) && matches(each, event); });
   if (binding == kBindings.end()) return std::nullopt;
   return binding->action;
 }

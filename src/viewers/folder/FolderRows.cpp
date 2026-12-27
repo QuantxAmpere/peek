@@ -41,11 +41,7 @@ EntryRows::Entry FolderRows::entry(qint64 row) const {
     size = formatSize(static_cast<std::uint64_t>(entry.size));
   else if (index < sizes_.size())
     size = formatSize(static_cast<std::uint64_t>(sizes_[index]));
-  return {.name = QFile::decodeName(entry.name),
-          .note = entry.isLink ? u"link"_s : QString(),
-          .cells = {size, entry.modified == 0 ? QString() : formatTime(entry.modified)},
-          .isFolder = entry.isFolder,
-          .isDim = entry.name.startsWith('.')};
+  return {.name = QFile::decodeName(entry.name), .note = entry.isLink ? u"link"_s : QString(), .cells = {size, entry.modified == 0 ? QString() : formatTime(entry.modified)}, .isFolder = entry.isFolder, .isDim = entry.name.startsWith('.')};
 }
 
 }  // namespace peek

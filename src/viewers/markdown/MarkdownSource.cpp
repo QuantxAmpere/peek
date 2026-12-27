@@ -35,8 +35,7 @@ QSizeF sizeOf(const QString& source, const QByteArray& folder) {
 
 }  // namespace
 
-MarkdownSource::MarkdownSource(JobPool& jobs, QByteArray folder, QObject* parent)
-    : FlowSource(parent), jobs_(jobs), folder_(std::move(folder)) {
+MarkdownSource::MarkdownSource(JobPool& jobs, QByteArray folder, QObject* parent) : FlowSource(parent), jobs_(jobs), folder_(std::move(folder)) {
   if (const Theme* theme = Theme::instance()) {
     connect(theme, &Theme::changed, this, &MarkdownSource::layOut);
     connect(theme, &Theme::fontsChanged, this, &MarkdownSource::layOut);
@@ -45,18 +44,14 @@ MarkdownSource::MarkdownSource(JobPool& jobs, QByteArray folder, QObject* parent
 
 std::function<FlowLayout(const MarkdownBlock&, const std::stop_token&)> MarkdownSource::layouter() const {
   const Theme* theme = Theme::instance();
-  TextLayouter texts = theme == nullptr ? TextLayouter(QFont(), QFont(), Palette())
-                                        : TextLayouter(theme->fontUi(), theme->fontMono(), theme->palette());
-  return [texts = std::move(texts), view = view_, folder = folder_](const MarkdownBlock& document,
-                                                                    const std::stop_token& stop) {
-    MarkdownLayouter layouter(texts, view,
-                              [&folder](const QString& source) { return sizeOf(source, folder); });
+  TextLayouter texts = theme == nullptr ? TextLayouter(QFont(), QFont(), Palette()) : TextLayouter(theme->fontUi(), theme->fontMono(), theme->palette());
+  return [texts = std::move(texts), view = view_, folder = folder_](const MarkdownBlock& document, const std::stop_token& stop) {
+    MarkdownLayouter layouter(texts, view, [&folder](const QString& source) { return sizeOf(source, folder); });
     return layouter.lay(document, stop);
   };
 }
 
-void MarkdownSource::set(std::shared_ptr<const MarkdownBlock> document,
-                         std::shared_ptr<const FlowLayout> layout) {
+void MarkdownSource::set(std::shared_ptr<const MarkdownBlock> document, std::shared_ptr<const FlowLayout> layout) {
   document_ = std::move(document);
   if (layout->width == view_.width) {
     layout_ = std::move(layout);
@@ -109,8 +104,7 @@ QImage MarkdownSource::picture(const QString& source) {
                 QImageReader reader(path);
                 reader.setAutoTransform(true);
                 const QSize size = reader.size();
-                if (std::max(size.width(), size.height()) > kLargestPicture)
-                  reader.setScaledSize(size.scaled(kLargestPicture, kLargestPicture, Qt::KeepAspectRatio));
+                if (std::max(size.width(), size.height()) > kLargestPicture) reader.setScaledSize(size.scaled(kLargestPicture, kLargestPicture, Qt::KeepAspectRatio));
                 return reader.read().convertToFormat(QImage::Format_ARGB32_Premultiplied);
               },
               [this, source](QImage image) {

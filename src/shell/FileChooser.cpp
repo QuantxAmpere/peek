@@ -27,8 +27,7 @@ const QString kResponse = u"Response"_s;
 // What the desktop calls the window that asks, so that the dialog lies in front of it.
 QString nameOfWindow() {
   QWindow* window = QGuiApplication::focusWindow();
-  auto* services =
-      dynamic_cast<QDesktopUnixServices*>(QGuiApplicationPrivate::platformIntegration()->services());
+  auto* services = dynamic_cast<QDesktopUnixServices*>(QGuiApplicationPrivate::platformIntegration()->services());
   return window != nullptr && services != nullptr ? services->portalWindowIdentifier(window) : QString();
 }
 
@@ -38,8 +37,7 @@ FileChooser::~FileChooser() {
   if (request_.isEmpty()) return;
   stopListening();
   // Nobody waits for the answer any more, so the dialog goes away.
-  QDBusConnection::sessionBus().send(
-      QDBusMessage::createMethodCall(kService, request_, kRequest, u"Close"_s));
+  QDBusConnection::sessionBus().send(QDBusMessage::createMethodCall(kService, request_, kRequest, u"Close"_s));
 }
 
 void FileChooser::save(const QString& title, const QByteArray& folder, const QString& name, Done done) {
@@ -52,17 +50,12 @@ void FileChooser::save(const QString& title, const QByteArray& folder, const QSt
   }
   // The answer could come before the reply to the call, so its place is agreed on in advance.
   const QString token = u"peek%1"_s.arg(QRandomGenerator::global()->generate());
-  request_ = u"/org/freedesktop/portal/desktop/request/%1/%2"_s.arg(
-      bus.baseService().remove(0, 1).replace(u'.', u'_'), token);
+  request_ = u"/org/freedesktop/portal/desktop/request/%1/%2"_s.arg(bus.baseService().remove(0, 1).replace(u'.', u'_'), token);
   bus.connect(kService, request_, kRequest, kResponse, this, SLOT(answered(uint, QVariantMap)));
 
-  auto call = QDBusMessage::createMethodCall(kService, u"/org/freedesktop/portal/desktop"_s,
-                                             u"org.freedesktop.portal.FileChooser"_s, u"SaveFile"_s);
+  auto call = QDBusMessage::createMethodCall(kService, u"/org/freedesktop/portal/desktop"_s, u"org.freedesktop.portal.FileChooser"_s, u"SaveFile"_s);
   // Paths end with a zero there.
-  call << nameOfWindow() << title
-       << QVariantMap{{u"handle_token"_s, token},
-                      {u"current_name"_s, name},
-                      {u"current_folder"_s, QByteArray(folder).append('\0')}};
+  call << nameOfWindow() << title << QVariantMap{{u"handle_token"_s, token}, {u"current_name"_s, name}, {u"current_folder"_s, QByteArray(folder).append('\0')}};
   auto* watcher = new QDBusPendingCallWatcher(bus.asyncCall(call), this);
   connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* reply) {
     reply->deleteLater();
@@ -86,8 +79,7 @@ void FileChooser::finish(Outcome outcome, const QByteArray& path) {
 }
 
 void FileChooser::stopListening() {
-  QDBusConnection::sessionBus().disconnect(kService, request_, kRequest, kResponse, this,
-                                           SLOT(answered(uint, QVariantMap)));
+  QDBusConnection::sessionBus().disconnect(kService, request_, kRequest, kResponse, this, SLOT(answered(uint, QVariantMap)));
 }
 
 }  // namespace peek

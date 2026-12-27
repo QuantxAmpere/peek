@@ -27,8 +27,7 @@ Result<std::unique_ptr<StillReader>> StillReader::open(const QByteArray& path, c
   AVFormatContext* context = reader->file_->context();
   const AVCodec* decoder = nullptr;
   reader->stream_ = av_find_best_stream(context, AVMEDIA_TYPE_VIDEO, -1, -1, &decoder, 0);
-  if (reader->stream_ < 0)
-    return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = avErrorText(reader->stream_)});
+  if (reader->stream_ < 0) return std::unexpected(Error{.kind = Error::Kind::kUnsupported, .detail = avErrorText(reader->stream_)});
   const std::span streams(context->streams, context->nb_streams);
   for (AVStream* stream : streams)
     if (stream->index != reader->stream_) stream->discard = AVDISCARD_ALL;
@@ -40,8 +39,7 @@ Result<std::unique_ptr<StillReader>> StillReader::open(const QByteArray& path, c
   // Threads for whole pictures would only add waiting, because there is just one.
   reader->codec_->thread_type = FF_THREAD_SLICE;
   reader->codec_->thread_count = 4;
-  if (const int code = avcodec_open2(reader->codec_, decoder, nullptr); code < 0)
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = avErrorText(code)});
+  if (const int code = avcodec_open2(reader->codec_, decoder, nullptr); code < 0) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = avErrorText(code)});
   reader->packet_ = av_packet_alloc();
   reader->frame_ = av_frame_alloc();
   reader->scaler_ = sws_alloc_context();
@@ -63,8 +61,7 @@ StillReader::~StillReader() {
 
 QImage StillReader::read(double seconds) {
   AVFormatContext* context = file_->context();
-  const AVStream* stream =
-      std::span(context->streams, context->nb_streams)[static_cast<std::size_t>(stream_)];
+  const AVStream* stream = std::span(context->streams, context->nb_streams)[static_cast<std::size_t>(stream_)];
   qint64 time = std::llround(seconds / av_q2d(stream->time_base));
   if (stream->start_time != AV_NOPTS_VALUE) time += stream->start_time;
   if (av_seek_frame(context, stream_, time, AVSEEK_FLAG_BACKWARD) < 0) return {};
@@ -94,8 +91,7 @@ QImage StillReader::read(double seconds) {
 
 QImage StillReader::convert(AVFrame& frame) {
   // Most files do not say it, and everybody guesses by the size. mpv does it like this.
-  if (frame.colorspace == AVCOL_SPC_UNSPECIFIED)
-    frame.colorspace = frame.width >= 1280 || frame.height > 576 ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
+  if (frame.colorspace == AVCOL_SPC_UNSPECIFIED) frame.colorspace = frame.width >= 1280 || frame.height > 576 ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
   QImage image(size_, QImage::Format_RGBX8888);
   if (image.isNull()) return {};
   AVFrame* target = av_frame_alloc();

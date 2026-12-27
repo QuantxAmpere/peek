@@ -16,8 +16,7 @@ constexpr Bounds kBox = {.low = {100, 100, 0}, .high = {150, 180, 30}};
 QPointF seen(const OrbitCamera& camera, QVector3D point) {
   const QVector4D at = camera.matrix() * QVector4D(point, 1);
   CHECK(at.w() > 0);
-  return {(static_cast<double>(at.x() / at.w()) + 1) / 2 * camera.view().width(),
-          (1 - static_cast<double>(at.y() / at.w())) / 2 * camera.view().height()};
+  return {(static_cast<double>(at.x() / at.w()) + 1) / 2 * camera.view().width(), (1 - static_cast<double>(at.y() / at.w())) / 2 * camera.view().height()};
 }
 
 void wait(OrbitCamera& camera) {
@@ -34,8 +33,7 @@ TEST_CASE("All of the model is in the view, and not smaller than needed") {
     camera.setBounds(kBox);
     double nearest = 1e9;
     for (unsigned int i = 0; i < 8; ++i) {
-      const QPointF at = seen(camera, {(i & 1U) != 0 ? 150.0F : 100.0F, (i & 2U) != 0 ? 180.0F : 100.0F,
-                                       (i & 4U) != 0 ? 30.0F : 0.0F});
+      const QPointF at = seen(camera, {(i & 1U) != 0 ? 150.0F : 100.0F, (i & 2U) != 0 ? 180.0F : 100.0F, (i & 4U) != 0 ? 30.0F : 0.0F});
       nearest = std::min({nearest, at.x(), at.y(), view.width() - at.x(), view.height() - at.y()});
     }
     CHECK(nearest == Approx(0).margin(0.5));

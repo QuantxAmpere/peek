@@ -71,9 +71,7 @@ qsizetype readBracket(QStringView code, qsizetype pos, std::vector<Token>& out) 
 // Month, day, hour, minute and second letters, am/pm and "General"; any other letter is a literal.
 qsizetype readWord(QStringView code, qsizetype pos, std::vector<Token>& out) {
   const QStringView rest = code.mid(pos);
-  const auto is = [&rest](QStringView word) {
-    return rest.left(word.size()).compare(word, Qt::CaseInsensitive) == 0;
-  };
+  const auto is = [&rest](QStringView word) { return rest.left(word.size()).compare(word, Qt::CaseInsensitive) == 0; };
   if (is(u"general")) {
     out.push_back(makeToken(Kind::kGeneral));
     return pos + 7;
@@ -86,8 +84,7 @@ qsizetype readWord(QStringView code, qsizetype pos, std::vector<Token>& out) {
     out.push_back({.kind = Kind::kAmPm, .text = QStringLiteral("A/P")});
     return pos + 3;
   }
-  static constexpr std::pair<char, Kind> kLetters[] = {
-      {'y', Kind::kYear}, {'m', Kind::kMonth}, {'d', Kind::kDay}, {'h', Kind::kHour}, {'s', Kind::kSecond}};
+  static constexpr std::pair<char, Kind> kLetters[] = {{'y', Kind::kYear}, {'m', Kind::kMonth}, {'d', Kind::kDay}, {'h', Kind::kHour}, {'s', Kind::kSecond}};
   const auto lower = static_cast<char>(asciiAt(code, pos) | 0x20);
   for (const auto& [letter, kind] : kLetters) {
     if (lower != letter) continue;
@@ -107,8 +104,7 @@ qsizetype readPoint(QStringView code, qsizetype pos, std::vector<Token>& out) {
     qsizetype end = pos + 1;
     while (asciiAt(code, end) == '0')
       ++end;
-    out.push_back(
-        makeToken(Kind::kFraction, {}, '\0', static_cast<int>(std::min<qsizetype>(end - pos - 1, 6))));
+    out.push_back(makeToken(Kind::kFraction, {}, '\0', static_cast<int>(std::min<qsizetype>(end - pos - 1, 6))));
     return end;
   }
   out.push_back(makeToken(Kind::kPoint));
@@ -166,8 +162,7 @@ std::vector<Token> tokenize(QStringView code) {
       pos = close + 1;
     } else if (ch == '\\' || ch == '_') {  // \x is x; _x is a space as wide as x
       if (next < size) {
-        out.push_back(
-            {.kind = Kind::kLiteral, .text = ch == '\\' ? QString(code[next]) : QStringLiteral(" ")});
+        out.push_back({.kind = Kind::kLiteral, .text = ch == '\\' ? QString(code[next]) : QStringLiteral(" ")});
       }
       pos = next + 1;
     } else if (ch == '*') {  // a fill character: shows nothing here
@@ -186,11 +181,7 @@ std::vector<Token> tokenize(QStringView code) {
     } else if (isLetter(ch)) {
       pos = readWord(code, pos, out);
     } else {
-      const Kind kind = ch == ';'   ? Kind::kSeparator
-                        : ch == ',' ? Kind::kComma
-                        : ch == '%' ? Kind::kPercent
-                        : ch == '@' ? Kind::kText
-                                    : Kind::kLiteral;
+      const Kind kind = ch == ';' ? Kind::kSeparator : ch == ',' ? Kind::kComma : ch == '%' ? Kind::kPercent : ch == '@' ? Kind::kText : Kind::kLiteral;
       out.push_back({.kind = kind, .text = kind == Kind::kLiteral ? QString(code[pos]) : QString()});
       pos = next;
     }
@@ -202,18 +193,15 @@ std::vector<Token> tokenize(QStringView code) {
 void finishNumeric(Section& section) {
   std::vector<Token>& tokens = section.tokens;
   for (std::size_t pos = 0; pos < tokens.size(); ++pos) {
-    if (tokens[pos].kind == Kind::kPoint && section.pointIndex < 0)
-      section.pointIndex = static_cast<int>(pos);
+    if (tokens[pos].kind == Kind::kPoint && section.pointIndex < 0) section.pointIndex = static_cast<int>(pos);
     if (tokens[pos].kind == Kind::kExponent && section.exponentIndex < 0) {
       section.exponentIndex = static_cast<int>(pos);
     }
-    if (tokens[pos].kind == Kind::kSlash && section.slashIndex < 0)
-      section.slashIndex = static_cast<int>(pos);
+    if (tokens[pos].kind == Kind::kSlash && section.slashIndex < 0) section.slashIndex = static_cast<int>(pos);
     if (tokens[pos].kind == Kind::kPercent) ++section.percentCount;
   }
   if (section.exponentIndex >= 0 && section.pointIndex > section.exponentIndex) section.pointIndex = -1;
-  const auto end =
-      section.exponentIndex >= 0 ? static_cast<std::size_t>(section.exponentIndex) : tokens.size();
+  const auto end = section.exponentIndex >= 0 ? static_cast<std::size_t>(section.exponentIndex) : tokens.size();
   if (section.pointIndex >= 0) {
     for (auto pos = static_cast<std::size_t>(section.pointIndex) + 1; pos < end; ++pos) {
       if (tokens[pos].kind == Kind::kDigit) ++section.fractionDigits;
@@ -241,22 +229,18 @@ void finishNumeric(Section& section) {
 
 // A month is minutes when an hour comes before it or a second after it, ignoring literals in between.
 void finishDate(std::vector<Token>& tokens) {
-  const auto isSkipped = [](Kind kind) {
-    return kind == Kind::kLiteral || kind == Kind::kPoint || kind == Kind::kComma;
-  };
+  const auto isSkipped = [](Kind kind) { return kind == Kind::kLiteral || kind == Kind::kPoint || kind == Kind::kComma; };
   for (std::size_t pos = 0; pos < tokens.size(); ++pos) {
     if (tokens[pos].kind != Kind::kMonth) continue;
     bool isMinute = false;
     for (std::size_t before = pos; before-- > 0;) {
       if (isSkipped(tokens[before].kind)) continue;
-      isMinute = tokens[before].kind == Kind::kHour ||
-                 (tokens[before].kind == Kind::kElapsed && tokens[before].ch == 'h');
+      isMinute = tokens[before].kind == Kind::kHour || (tokens[before].kind == Kind::kElapsed && tokens[before].ch == 'h');
       break;
     }
     for (std::size_t after = pos + 1; !isMinute && after < tokens.size(); ++after) {
       if (isSkipped(tokens[after].kind)) continue;
-      isMinute = tokens[after].kind == Kind::kSecond ||
-                 (tokens[after].kind == Kind::kElapsed && tokens[after].ch == 's');
+      isMinute = tokens[after].kind == Kind::kSecond || (tokens[after].kind == Kind::kElapsed && tokens[after].ch == 's');
       break;
     }
     if (isMinute) tokens[pos].kind = Kind::kMinute;
@@ -272,17 +256,9 @@ Section makeSection(std::vector<Token> tokens) {
     tokens.erase(tokens.begin());
   }
   section.tokens = std::move(tokens);
-  const auto has = [&section](std::initializer_list<Kind> kinds) {
-    return std::ranges::any_of(
-        section.tokens, [kinds](const Token& token) { return std::ranges::contains(kinds, token.kind); });
-  };
-  const auto hasElapsed = [&section](char unit) {
-    return std::ranges::any_of(section.tokens, [unit](const Token& token) {
-      return token.kind == Kind::kElapsed && token.ch == unit;
-    });
-  };
-  section.hasDate = has({Kind::kYear, Kind::kMonth, Kind::kDay, Kind::kHour, Kind::kSecond, Kind::kFraction,
-                         Kind::kAmPm, Kind::kElapsed});
+  const auto has = [&section](std::initializer_list<Kind> kinds) { return std::ranges::any_of(section.tokens, [kinds](const Token& token) { return std::ranges::contains(kinds, token.kind); }); };
+  const auto hasElapsed = [&section](char unit) { return std::ranges::any_of(section.tokens, [unit](const Token& token) { return token.kind == Kind::kElapsed && token.ch == unit; }); };
+  section.hasDate = has({Kind::kYear, Kind::kMonth, Kind::kDay, Kind::kHour, Kind::kSecond, Kind::kFraction, Kind::kAmPm, Kind::kElapsed});
   if (section.hasDate) {
     finishDate(section.tokens);
   } else {

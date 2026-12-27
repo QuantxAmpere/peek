@@ -57,8 +57,8 @@ class TextContent : public RowProvider {
   void wrapped();
 
  private:
-  static constexpr int kWide = 1000;     // characters of a line that is not laid out as a whole
-  static constexpr qint64 kBlock = 128;  // lines that get their colors together
+  static constexpr int kWide = 1000;                     // characters of a line that is not laid out as a whole
+  static constexpr qint64 kBlock = 128;                  // lines that get their colors together
   static constexpr qint64 kAtOnce = qint64{256} * 1024;  // bytes that are wrapped within a frame
 
   void askFor(qint64 block);

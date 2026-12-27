@@ -66,8 +66,7 @@ void GcodeItem::adjustCamera() {
   const Bounds& bounds = followed_->bounds();
   if (bounds.isEmpty()) return;
   const auto& bed = followed_->comments().bed;
-  camera()->setSurroundings(static_cast<double>(std::hypot(bed[2] - bed[0], bed[3] - bed[1])) +
-                            static_cast<double>(bounds.radius()));
+  camera()->setSurroundings(static_cast<double>(std::hypot(bed[2] - bed[0], bed[3] - bed[1])) + static_cast<double>(bounds.radius()));
   if (camera()->bounds().isEmpty()) {
     camera()->setBounds(bounds);
   } else {
@@ -107,18 +106,14 @@ GcodeItem::State GcodeItem::state() const {
     const GcodeColorMode mode = state.look ? state.look->mode : GcodeColorMode::kType;
     state.now = makePalette(mode, theme->palette(), followed_->comments().filaments);
   }
-  state.colorChange = colorChange_.state() == QAbstractAnimation::Running
-                          ? static_cast<float>(colorChange_.currentValue().toDouble())
-                          : 1;
+  state.colorChange = colorChange_.state() == QAbstractAnimation::Running ? static_cast<float>(colorChange_.currentValue().toDouble()) : 1;
   state.time = static_cast<float>(player_->time());
   state.secondsPerSecond = static_cast<float>(1 / player_->speed());
   state.cooled = static_cast<float>(player_->cooled());
   state.heat = player_->cooled() > GcodePlayer::kCooling ? 0 : 1;
   if (state.model && !state.model->layers.empty()) {
     const auto& layers = state.model->layers;
-    const auto at = [&](int layer) {
-      return layers[std::min(static_cast<std::size_t>(std::max(0, layer)), layers.size() - 1)].start;
-    };
+    const auto at = [&](int layer) { return layers[std::min(static_cast<std::size_t>(std::max(0, layer)), layers.size() - 1)].start; };
     // The purge line has no reason to go away.
     state.lowestStart = player_->lowest() == 0 ? -1 : at(player_->lowest());
     state.upperStart = at(player_->layer());
@@ -131,11 +126,7 @@ GcodeItem::State GcodeItem::state() const {
     state.nozzleAt = *nozzle;
     state.nozzle = static_cast<float>(nozzle_);
   }
-  if (height() > 0)
-    state.pixel = static_cast<float>(2 * std::tan(OrbitCamera::kFieldOfView / 2 * std::numbers::pi / 180) /
-                                     static_cast<double>(effectiveColorBufferSize().height() > 0
-                                                             ? effectiveColorBufferSize().height()
-                                                             : height()));
+  if (height() > 0) state.pixel = static_cast<float>(2 * std::tan(OrbitCamera::kFieldOfView / 2 * std::numbers::pi / 180) / static_cast<double>(effectiveColorBufferSize().height() > 0 ? effectiveColorBufferSize().height() : height()));
   state.isMoving = rest_.isActive();
   return state;
 }

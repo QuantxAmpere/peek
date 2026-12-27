@@ -13,11 +13,7 @@ constexpr double kScreensAround = 0.5;
 }  // namespace
 
 QTransform TileView::transform() const {
-  return QTransform()
-      .translate(size.width() / 2, size.height() / 2)
-      .rotate(angle)
-      .scale(zoom, zoom)
-      .translate(-center.x(), -center.y());
+  return QTransform().translate(size.width() / 2, size.height() / 2).rotate(angle).scale(zoom, zoom).translate(-center.x(), -center.y());
 }
 
 QRectF TileView::area() const {
@@ -25,16 +21,14 @@ QRectF TileView::area() const {
 }
 
 QRect tilePixels(QSizeF partSize, const TileKey& key) {
-  const QRect whole(0, 0, static_cast<int>(std::ceil(partSize.width() * key.scale)),
-                    static_cast<int>(std::ceil(partSize.height() * key.scale)));
+  const QRect whole(0, 0, static_cast<int>(std::ceil(partSize.width() * key.scale)), static_cast<int>(std::ceil(partSize.height() * key.scale)));
   return QRect(key.x * kTileSize, key.y * kTileSize, kTileSize, kTileSize) & whole;
 }
 
 QRectF tileArea(const TilePart& part, const TileKey& key) {
   const QRect pixels = tilePixels(part.size, key);
   // The last pixel may reach over the end of the part.
-  const QRectF area(part.position.x() + pixels.x() / key.scale, part.position.y() + pixels.y() / key.scale,
-                    pixels.width() / key.scale, pixels.height() / key.scale);
+  const QRectF area(part.position.x() + pixels.x() / key.scale, part.position.y() + pixels.y() / key.scale, pixels.width() / key.scale, pixels.height() / key.scale);
   return area & QRectF(part.position, part.size);
 }
 
@@ -64,15 +58,12 @@ TilePlan planTiles(std::span<const TilePart> parts, const TileView& view, double
     const QRectF overlap = wanted & QRectF(part.position, part.size);
     if (overlap.isEmpty()) continue;
     const double tile = kTileSize / scale;  // in units
-    const auto index = [tile](double from, double to) {
-      return static_cast<int>(std::floor((to - from) / tile));
-    };
+    const auto index = [tile](double from, double to) { return static_cast<int>(std::floor((to - from) / tile)); };
     const int lastX = index(0, std::nextafter(overlap.right() - part.position.x(), 0));
     const int lastY = index(0, std::nextafter(overlap.bottom() - part.position.y(), 0));
     for (int y = index(part.position.y(), overlap.top()); y <= lastY; ++y) {
       for (int x = index(part.position.x(), overlap.left()); x <= lastX; ++x) {
-        const TileKey key{
-            .generation = generation, .part = static_cast<int>(i), .scale = scale, .x = x, .y = y};
+        const TileKey key{.generation = generation, .part = static_cast<int>(i), .scale = scale, .x = x, .y = y};
         const QRectF area = tileArea(part, key);
         if (area.isEmpty()) continue;
         const QPointF away = area.center() - view.center;
@@ -83,8 +74,7 @@ TilePlan planTiles(std::span<const TilePart> parts, const TileView& view, double
       }
     }
   }
-  std::ranges::sort(candidates, {},
-                    [](const Candidate& each) { return std::tuple(each.turn, each.distance, each.key); });
+  std::ranges::sort(candidates, {}, [](const Candidate& each) { return std::tuple(each.turn, each.distance, each.key); });
   plan.tiles.reserve(candidates.size());
   for (const Candidate& each : candidates) {
     plan.tiles.push_back(each.key);

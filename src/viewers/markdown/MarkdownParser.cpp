@@ -137,9 +137,7 @@ void Reader::leaveBlock(MD_BLOCKTYPE type) {
 
 void Reader::enterSpan(MD_SPANTYPE type, void* detail) {
   if (type == MD_SPAN_IMG) {
-    if (inPicture++ == 0)
-      picture = {
-          .source = attribute(static_cast<MD_SPAN_IMG_DETAIL*>(detail)->src), .alternative = {}, .link = {}};
+    if (inPicture++ == 0) picture = {.source = attribute(static_cast<MD_SPAN_IMG_DETAIL*>(detail)->src), .alternative = {}, .link = {}};
     return;
   }
   builder.pushFormat();
@@ -192,8 +190,7 @@ void Reader::addText(MD_TEXTTYPE type, QByteArrayView bytes) {
 }
 
 MarkdownBlock plainCell(const QString& text) {
-  MarkdownBlock cell{
-      .kind = Kind::kCell, .label = {}, .text = {.text = text, .runs = {}, .pictures = {}}, .children = {}};
+  MarkdownBlock cell{.kind = Kind::kCell, .label = {}, .text = {.text = text, .runs = {}, .pictures = {}}, .children = {}};
   return cell;
 }
 
@@ -214,10 +211,7 @@ qsizetype readFrontMatter(QByteArrayView text, MarkdownBlock& into) {
     const auto match = kPair.match(line.trimmed());
     if (!match.hasMatch() || line.startsWith(u' ')) {
       // More than pairs of names and values.
-      into.children.push_back({.kind = Kind::kCode,
-                               .label = u"yaml"_s,
-                               .text = {.text = inside, .runs = {}, .pictures = {}},
-                               .children = {}});
+      into.children.push_back({.kind = Kind::kCode, .label = u"yaml"_s, .text = {.text = inside, .runs = {}, .pictures = {}}, .children = {}});
       return end;
     }
     MarkdownBlock row{.kind = Kind::kRow, .label = {}, .text = {}, .children = {}};
@@ -233,8 +227,7 @@ void findLabels(MarkdownBlock& block) {
   for (MarkdownBlock& child : block.children)
     findLabels(child);
   if (block.kind != Kind::kQuote || block.children.empty()) return;
-  static const QRegularExpression kLabel(u"^\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\]\\s*"_s,
-                                         QRegularExpression::CaseInsensitiveOption);
+  static const QRegularExpression kLabel(u"^\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\]\\s*"_s, QRegularExpression::CaseInsensitiveOption);
   MarkdownText& first = block.children.front().text;
   const auto match = kLabel.match(first.text);
   if (!match.hasMatch()) return;
@@ -288,8 +281,7 @@ MarkdownBlock parseMarkdown(QByteArrayView text) {
   md_parse(text.data(), static_cast<MD_SIZE>(text.size()), &parser, &reader);
   MarkdownBlock document = reader.builder.finish();
   findLabels(document);
-  document.children.insert(document.children.begin(), std::make_move_iterator(front.children.begin()),
-                           std::make_move_iterator(front.children.end()));
+  document.children.insert(document.children.begin(), std::make_move_iterator(front.children.begin()), std::make_move_iterator(front.children.end()));
   return document;
 }
 

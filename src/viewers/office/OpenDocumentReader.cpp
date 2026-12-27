@@ -27,12 +27,9 @@ std::optional<double> length(const QXmlStreamReader& xml, QLatin1StringView name
 void readLook(const QXmlStreamReader& xml, ParagraphLook& look) {
   if (xml.name() == "text-properties"_L1) {
     if (const auto size = length(xml, "font-size"_L1)) look.run.size = size;
-    if (const QString weight = value(xml, "font-weight"_L1); !weight.isEmpty())
-      look.run.isBold = weight == "bold"_L1;
-    if (const QString style = value(xml, "font-style"_L1); !style.isEmpty())
-      look.run.isItalic = style == "italic"_L1;
-    if (const QString line = value(xml, "text-underline-style"_L1); !line.isEmpty())
-      look.run.isUnderlined = line != "none"_L1;
+    if (const QString weight = value(xml, "font-weight"_L1); !weight.isEmpty()) look.run.isBold = weight == "bold"_L1;
+    if (const QString style = value(xml, "font-style"_L1); !style.isEmpty()) look.run.isItalic = style == "italic"_L1;
+    if (const QString line = value(xml, "text-underline-style"_L1); !line.isEmpty()) look.run.isUnderlined = line != "none"_L1;
     // Fonts usually have the same name in the list of fonts as on the computer.
     if (const QString font = value(xml, "font-family"_L1); !font.isEmpty())
       look.run.font = font;
@@ -45,8 +42,7 @@ void readLook(const QXmlStreamReader& xml, ParagraphLook& look) {
     if (const auto after = length(xml, "margin-bottom"_L1)) look.after = after;
     if (const auto left = length(xml, "margin-left"_L1)) look.left = left;
     const QString side = value(xml, "text-align"_L1);
-    if (!side.isEmpty())
-      look.alignment = side == "end"_L1 ? u"right"_s : side == "start"_L1 ? u"left"_s : side;
+    if (!side.isEmpty()) look.alignment = side == "end"_L1 ? u"right"_s : side == "start"_L1 ? u"left"_s : side;
     if (value(xml, "break-before"_L1) == "page"_L1) look.startsPage = true;
   }
 }
@@ -54,8 +50,7 @@ void readLook(const QXmlStreamReader& xml, ParagraphLook& look) {
 }  // namespace
 
 Result<Draft> OpenDocumentReader::read(const QByteArray& path, const std::stop_token& stop) {
-  const auto parts = ZipParts::read(
-      path, [](const QByteArray& name) { return name == "content.xml" || name == "styles.xml"; }, stop);
+  const auto parts = ZipParts::read(path, [](const QByteArray& name) { return name == "content.xml" || name == "styles.xml"; }, stop);
   if (!parts) return std::unexpected(parts.error());
   OpenDocumentReader reader;
   reader.readStyles(parts->find("styles.xml"));
@@ -63,11 +58,9 @@ Result<Draft> OpenDocumentReader::read(const QByteArray& path, const std::stop_t
   reader.xml_.addData(parts->find("content.xml"));
   reader.readBody(stop);
   Draft draft = std::move(reader.draft_);
-  if (draft.html.isEmpty() && draft.slides.empty())
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = {}});
+  if (draft.html.isEmpty() && draft.slides.empty()) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = {}});
   if (reader.pictures_.empty()) return draft;
-  const auto pictures =
-      ZipParts::read(path, [&](const QByteArray& name) { return reader.pictures_.contains(name); }, stop);
+  const auto pictures = ZipParts::read(path, [&](const QByteArray& name) { return reader.pictures_.contains(name); }, stop);
   if (pictures) {
     for (const QByteArray& name : reader.pictures_)
       draft.pictures.insert(QString::fromUtf8(name), pictures->find(name));
@@ -83,8 +76,7 @@ void OpenDocumentReader::readStyles(const QByteArray& data) {
     if (xml.readNext() != QXmlStreamReader::StartElement) continue;
     const auto name = xml.name();
     if (name == "body"_L1) return;
-    if (name == "default-style"_L1)
-      current = value(xml, "family"_L1) == "paragraph"_L1 ? &styles_[QString()] : nullptr;
+    if (name == "default-style"_L1) current = value(xml, "family"_L1) == "paragraph"_L1 ? &styles_[QString()] : nullptr;
     if (name == "style"_L1) {
       current = &styles_[value(xml, "name"_L1)];
       current->base = value(xml, "parent-style-name"_L1);
@@ -96,9 +88,7 @@ void OpenDocumentReader::readStyles(const QByteArray& data) {
         isSized = true;
         draft_.page = page;
         const double all = length(xml, "margin"_L1).value_or(56.7);
-        draft_.margins = {
-            length(xml, "margin-left"_L1).value_or(all), length(xml, "margin-top"_L1).value_or(all),
-            length(xml, "margin-right"_L1).value_or(all), length(xml, "margin-bottom"_L1).value_or(all)};
+        draft_.margins = {length(xml, "margin-left"_L1).value_or(all), length(xml, "margin-top"_L1).value_or(all), length(xml, "margin-right"_L1).value_or(all), length(xml, "margin-bottom"_L1).value_or(all)};
       }
     }
     if (current != nullptr) readLook(xml, current->look);
@@ -107,9 +97,7 @@ void OpenDocumentReader::readStyles(const QByteArray& data) {
 
 ParagraphLook OpenDocumentReader::look(const QString& style) const {
   std::vector<const Style*> chain;
-  for (auto each = styles_.constFind(style);
-       each != styles_.cend() && chain.size() < kDeepest && !style.isEmpty();
-       each = styles_.constFind(each->base)) {
+  for (auto each = styles_.constFind(style); each != styles_.cend() && chain.size() < kDeepest && !style.isEmpty(); each = styles_.constFind(each->base)) {
     chain.push_back(&*each);
     if (each->base.isEmpty()) break;
   }
@@ -126,8 +114,7 @@ void OpenDocumentReader::readBody(const std::stop_token& stop) {
     if (xml_.readNext() != QXmlStreamReader::StartElement) continue;
     if (xml_.name() == "text"_L1 && xml_.prefix() == "office"_L1) {
       const ParagraphLook base = styles_.value({}).look;
-      draft_.html = u"<html><body style=\"white-space:pre-wrap;"_s + kTextFont + base.run.css() + u"\">"_s +
-                    readTexts(stop) + u"</body></html>"_s;
+      draft_.html = u"<html><body style=\"white-space:pre-wrap;"_s + kTextFont + base.run.css() + u"\">"_s + readTexts(stop) + u"</body></html>"_s;
       return;
     }
     if (xml_.name() == "page"_L1 && xml_.prefix() == "draw"_L1) {
@@ -141,13 +128,11 @@ void OpenDocumentReader::readBody(const std::stop_token& stop) {
 
 void OpenDocumentReader::readFrame() {
   DraftBox box;
-  box.area = {pointsOf(value(xml_, "x"_L1)), pointsOf(value(xml_, "y"_L1)), pointsOf(value(xml_, "width"_L1)),
-              pointsOf(value(xml_, "height"_L1))};
+  box.area = {pointsOf(value(xml_, "x"_L1)), pointsOf(value(xml_, "y"_L1)), pointsOf(value(xml_, "width"_L1)), pointsOf(value(xml_, "height"_L1))};
   const bool isTitle = value(xml_, "class"_L1) == "title"_L1;
   while (xml_.readNextStartElement()) {
     if (xml_.name() == "text-box"_L1) {
-      box.html = u"<body style=\"%1font-size:%2pt\">"_s.arg(kSlideFont).arg(isTitle ? 36 : 20) +
-                 readTexts({}) + u"</body>"_s;
+      box.html = u"<body style=\"%1font-size:%2pt\">"_s.arg(kSlideFont).arg(isTitle ? 36 : 20) + readTexts({}) + u"</body>"_s;
       continue;
     }
     if (xml_.name() == "table"_L1) box.html = readTable();
@@ -222,8 +207,7 @@ QString OpenDocumentReader::readParagraph() {
     } else if (name == "line-break"_L1) {
       text += u"<br/>"_s;
     } else if (name == "frame"_L1) {
-      const QSizeF size =
-          QSizeF(pointsOf(value(xml_, "width"_L1)), pointsOf(value(xml_, "height"_L1))) * 96 / 72;
+      const QSizeF size = QSizeF(pointsOf(value(xml_, "width"_L1)), pointsOf(value(xml_, "height"_L1))) * 96 / 72;
       QString picture;
       while (xml_.readNextStartElement()) {
         if (xml_.name() == "image"_L1 && picture.isEmpty()) picture = value(xml_, "href"_L1);
@@ -232,17 +216,14 @@ QString OpenDocumentReader::readParagraph() {
       --depth;
       if (!picture.startsWith("Pictures/"_L1) || size.isEmpty()) continue;
       pictures_.insert(picture.toUtf8());
-      text += u"<img src=\"%1\" width=\"%2\" height=\"%3\"/>"_s.arg(picture.toHtmlEscaped())
-                  .arg(qRound(size.width()))
-                  .arg(qRound(size.height()));
+      text += u"<img src=\"%1\" width=\"%2\" height=\"%3\"/>"_s.arg(picture.toHtmlEscaped()).arg(qRound(size.width())).arg(qRound(size.height()));
     } else if (name == "note"_L1 || name == "annotation"_L1) {
       xml_.skipCurrentElement();
       --depth;
     }
   }
   QString css = own.run.css();
-  BlockSpace space{
-      .before = own.before.value_or(0), .after = own.after.value_or(0), .left = own.left.value_or(0)};
+  BlockSpace space{.before = own.before.value_or(0), .after = own.after.value_or(0), .left = own.left.value_or(0)};
   if (listLevel_ > 0) {
     space.left = kListIndent * listLevel_;
     if (std::exchange(startsItem_, false)) {
@@ -252,14 +233,11 @@ QString OpenDocumentReader::readParagraph() {
   }
   css += space.css();
   if (own.startsPage) css += u"page-break-before:always;"_s;
-  return u"<p style=\""_s + css + u'"' +
-         (own.alignment.isEmpty() ? QString() : u" align=\""_s + own.alignment.toHtmlEscaped() + u'"') +
-         u'>' + (text.isEmpty() ? u"&nbsp;"_s : text) + u"</p>"_s;
+  return u"<p style=\""_s + css + u'"' + (own.alignment.isEmpty() ? QString() : u" align=\""_s + own.alignment.toHtmlEscaped() + u'"') + u'>' + (text.isEmpty() ? u"&nbsp;"_s : text) + u"</p>"_s;
 }
 
 QString OpenDocumentReader::readTable() {
-  QString html =
-      u"<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\" width=\"100%\" style=\"border-collapse:collapse\">"_s;
+  QString html = u"<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\" width=\"100%\" style=\"border-collapse:collapse\">"_s;
   int depth = 1;
   while (!xml_.atEnd() && depth > 0) {
     xml_.readNext();
@@ -271,9 +249,7 @@ QString OpenDocumentReader::readTable() {
     ++depth;
     if (xml_.name() == "table-row"_L1) html += u"<tr>"_s;
     if (xml_.name() == "table-cell"_L1) {
-      html +=
-          u"<td colspan=\"%1\">"_s.arg(std::clamp(value(xml_, "number-columns-spanned"_L1).toInt(), 1, 60)) +
-          readTexts({}) + u"</td>"_s;
+      html += u"<td colspan=\"%1\">"_s.arg(std::clamp(value(xml_, "number-columns-spanned"_L1).toInt(), 1, 60)) + readTexts({}) + u"</td>"_s;
       --depth;
     }
   }

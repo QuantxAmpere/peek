@@ -131,17 +131,14 @@ void MarkdownLayouter::addParagraph(const MarkdownText& text, Area area, const T
       for (const MarkdownRun& run : text.runs) {
         const qsizetype start = std::max(run.start, from);
         const qsizetype end = std::min(run.start + run.length, to);
-        if (start < end)
-          part.runs.push_back({.start = start - from, .length = end - start, .format = run.format});
+        if (start < end) part.runs.push_back({.start = start - from, .length = end - start, .format = run.format});
       }
       return part;
     };
     const qsizetype position = text.pictures[i].position;
     addText(partBetween(done, position));
     std::size_t next = i + 1;
-    while (
-        next < text.pictures.size() &&
-        QStringView(text.text).sliced(position, text.pictures[next].position - position).trimmed().isEmpty())
+    while (next < text.pictures.size() && QStringView(text.text).sliced(position, text.pictures[next].position - position).trimmed().isEmpty())
       ++next;
     addPictures(std::span(text.pictures).subspan(i, next - i), area, look.alignment);
     done = text.pictures[next - 1].position;
@@ -150,8 +147,7 @@ void MarkdownLayouter::addParagraph(const MarkdownText& text, Area area, const T
   }
 }
 
-void MarkdownLayouter::addPictures(std::span<const MarkdownPicture> pictures, Area area,
-                                   Qt::Alignment alignment) {
+void MarkdownLayouter::addPictures(std::span<const MarkdownPicture> pictures, Area area, Qt::Alignment alignment) {
   struct Placed {
     const MarkdownPicture* picture;
     QSizeF size;
@@ -282,19 +278,15 @@ void MarkdownLayouter::addCode(const MarkdownBlock& block, Area area) {
       width = std::max(width, indent + part.naturalTextWidth());
     }
     layout->endLayout();
-    if (!line.text.isEmpty())
-      flow_.fragments.push_back(
-          {.area = {area.x + padding, y_, width, height}, .what = FlowText{.layout = std::move(layout)}});
+    if (!line.text.isEmpty()) flow_.fragments.push_back({.area = {area.x + padding, y_, width, height}, .what = FlowText{.layout = std::move(layout)}});
     y_ += std::max(height, lineHeight);
   }
   y_ += padding;
-  flow_.fragments[box] = {.area = QRectF(area.x, top, area.width, y_ - top).toAlignedRect(),
-                          .what = FlowBox{.fill = palette().codeBackground, .edge = {}, .radius = 6}};
+  flow_.fragments[box] = {.area = QRectF(area.x, top, area.width, y_ - top).toAlignedRect(), .what = FlowBox{.fill = palette().codeBackground, .edge = {}, .radius = 6}};
   if (block.label.isEmpty()) return;
   const TextLook look{.size = 12 * view_.scale, .color = palette().code[8], .alignment = Qt::AlignRight};
   const MarkdownText label = plain(block.label);
-  texts_.place(texts_.lay(label, look, area.width - scaled(20)), label,
-               {area.x + scaled(10), top + scaled(4)}, flow_);
+  texts_.place(texts_.lay(label, look, area.width - scaled(20)), label, {area.x + scaled(10), top + scaled(4)}, flow_);
 }
 
 void MarkdownLayouter::addQuote(const MarkdownBlock& block, Area area) {
@@ -319,8 +311,7 @@ void MarkdownLayouter::addQuote(const MarkdownBlock& block, Area area) {
   const QColor before = std::exchange(textColor_, block.label.isEmpty() ? palette().textDim : textColor_);
   add(block.children, inside, scaled(kGap));
   textColor_ = before;
-  flow_.fragments[bar] = {.area = QRectF(area.x, top, scaled(4), y_ - top).toAlignedRect(),
-                          .what = FlowBox{.fill = color, .edge = {}}};
+  flow_.fragments[bar] = {.area = QRectF(area.x, top, scaled(4), y_ - top).toAlignedRect(), .what = FlowBox{.fill = color, .edge = {}}};
 }
 
 void MarkdownLayouter::addList(const MarkdownBlock& block, Area area) {
@@ -343,15 +334,10 @@ void MarkdownLayouter::addItem(const MarkdownBlock& block, int number, Area area
     const double size = scaled(14);
     const QRectF box(area.x + scaled(4), y_ + scaled(5), size, size);
     const bool isDone = block.level == 1;
-    addBox(box, {.fill = isDone ? palette().accent : QColor(),
-                 .edge = isDone ? palette().accent : palette().textDim,
-                 .radius = 3});
+    addBox(box, {.fill = isDone ? palette().accent : QColor(), .edge = isDone ? palette().accent : palette().textDim, .radius = 3});
     if (isDone) {
       const MarkdownText check = plain(u"✓"_s);
-      const TextLook look{.size = 12 * view_.scale,
-                          .isBold = true,
-                          .color = palette().onAccent,
-                          .alignment = Qt::AlignHCenter};
+      const TextLook look{.size = 12 * view_.scale, .isBold = true, .color = palette().onAccent, .alignment = Qt::AlignHCenter};
       const auto laid = texts_.lay(check, look, size);
       texts_.place(laid, check, {box.x(), box.center().y() - (laid.height / 2)}, flow_);
     }
@@ -420,8 +406,7 @@ void MarkdownLayouter::addTable(const MarkdownBlock& block, Area area) {
     }
     y_ = std::max(bottom, rowTop + scaled(12));
     if (i % 2 == 0) {
-      flow_.fragments[stripe] = {.area = QRectF(area.x, rowTop, width, y_ - rowTop).toAlignedRect(),
-                                 .what = FlowBox{.fill = palette().surface, .edge = {}}};
+      flow_.fragments[stripe] = {.area = QRectF(area.x, rowTop, width, y_ - rowTop).toAlignedRect(), .what = FlowBox{.fill = palette().surface, .edge = {}}};
     }
     if (i > 0) addBox({area.x, rowTop, width, 1}, {.fill = palette().line, .edge = {}});
   }
@@ -441,8 +426,7 @@ void MarkdownLayouter::addDetails(const MarkdownBlock& block, Area area) {
   look.color = textColor_;
   look.isBold = true;
   addParagraph(summary, {.x = area.x + indent, .width = area.width - indent}, look);
-  flow_.links.push_back(
-      {.area = {area.x, top, area.width, y_ - top}, .target = kDetails + QString::number(block.level)});
+  flow_.links.push_back({.area = {area.x, top, area.width, y_ - top}, .target = kDetails + QString::number(block.level)});
   if (!isOpen) return;
   y_ += scaled(kGap / 2);
   const std::vector<MarkdownBlock> rest(block.children.begin() + (hasSummary ? 1 : 0), block.children.end());

@@ -1,6 +1,6 @@
 BasedOnStyle: Google
 Standard: c++20
-ColumnLimit: 110
+ColumnLimit: 240
 IndentWidth: 2
 AccessModifierOffset: -1
 AllowShortFunctionsOnASingleLine: Inline

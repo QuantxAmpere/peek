@@ -26,8 +26,7 @@ struct DestroyContext {
 QSizeF sizeOf(RsvgHandle* handle) {
   double width = 0;
   double height = 0;
-  if (rsvg_handle_get_intrinsic_size_in_pixels(handle, &width, &height) != FALSE && width > 0 && height > 0)
-    return {width, height};
+  if (rsvg_handle_get_intrinsic_size_in_pixels(handle, &width, &height) != FALSE && width > 0 && height > 0) return {width, height};
   gboolean hasBox = FALSE;
   RsvgRectangle box{};
   rsvg_handle_get_intrinsic_dimensions(handle, nullptr, nullptr, nullptr, nullptr, &hasBox, &box);
@@ -50,12 +49,10 @@ Result<std::shared_ptr<const SvgSource>> SvgSource::open(const QByteArray& data,
 }
 
 Result<SvgSource::Handle> SvgSource::parse() const {
-  const std::unique_ptr<GInputStream, Unref> stream(
-      g_memory_input_stream_new_from_data(data_.constData(), data_.size(), nullptr));
+  const std::unique_ptr<GInputStream, Unref> stream(g_memory_input_stream_new_from_data(data_.constData(), data_.size(), nullptr));
   const std::unique_ptr<GFile, Unref> file(g_file_new_for_path(path_.constData()));
   GError* error = nullptr;
-  Handle handle(rsvg_handle_new_from_stream_sync(stream.get(), file.get(), RSVG_HANDLE_FLAG_UNLIMITED,
-                                                 nullptr, &error));
+  Handle handle(rsvg_handle_new_from_stream_sync(stream.get(), file.get(), RSVG_HANDLE_FLAG_UNLIMITED, nullptr, &error));
   if (handle) return handle;
   const std::unique_ptr<GError, FreeError> owned(error);
   return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = QString::fromUtf8(owned->message)});
@@ -79,13 +76,10 @@ QImage SvgSource::render(int /*part*/, double scale, QRect pixels, const std::st
   QImage image(pixels.size(), QImage::Format_ARGB32_Premultiplied);
   image.fill(Qt::transparent);
   {
-    const std::unique_ptr<cairo_surface_t, DestroySurface> surface(
-        cairo_image_surface_create_for_data(image.bits(), CAIRO_FORMAT_ARGB32, image.width(), image.height(),
-                                            static_cast<int>(image.bytesPerLine())));
+    const std::unique_ptr<cairo_surface_t, DestroySurface> surface(cairo_image_surface_create_for_data(image.bits(), CAIRO_FORMAT_ARGB32, image.width(), image.height(), static_cast<int>(image.bytesPerLine())));
     const std::unique_ptr<cairo_t, DestroyContext> context(cairo_create(surface.get()));
     cairo_translate(context.get(), -pixels.x(), -pixels.y());
-    const RsvgRectangle whole{
-        .x = 0, .y = 0, .width = size_.width() * scale, .height = size_.height() * scale};
+    const RsvgRectangle whole{.x = 0, .y = 0, .width = size_.width() * scale, .height = size_.height() * scale};
     rsvg_handle_render_document(handle.get(), context.get(), &whole, nullptr);
     cairo_surface_flush(surface.get());
   }

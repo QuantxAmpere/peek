@@ -9,13 +9,9 @@ namespace {
 using Qt::StringLiterals::operator""_L1;
 
 // The colors with a number, from the time before there were others. The first eight are there twice.
-constexpr std::array<QRgb, 56> kIndexed = {
-    0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0x800000, 0x008000,
-    0x000080, 0x808000, 0x800080, 0x008080, 0xc0c0c0, 0x808080, 0x9999ff, 0x993366, 0xffffcc, 0xccffff,
-    0x660066, 0xff8080, 0x0066cc, 0xccccff, 0x000080, 0xff00ff, 0xffff00, 0x00ffff, 0x800080, 0x800000,
-    0x008080, 0x0000ff, 0x00ccff, 0xccffff, 0xccffcc, 0xffff99, 0x99ccff, 0xff99cc, 0xcc99ff, 0xffcc99,
-    0x3366ff, 0x33cccc, 0x99cc00, 0xffcc00, 0xff9900, 0xff6600, 0x666699, 0x969696, 0x003366, 0x339966,
-    0x003300, 0x333300, 0x993300, 0x993366, 0x333399, 0x333333};
+constexpr std::array<QRgb, 56> kIndexed = {0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0x800000, 0x008000, 0x000080, 0x808000, 0x800080, 0x008080, 0xc0c0c0, 0x808080, 0x9999ff, 0x993366, 0xffffcc,
+                                           0xccffff, 0x660066, 0xff8080, 0x0066cc, 0xccccff, 0x000080, 0xff00ff, 0xffff00, 0x00ffff, 0x800080, 0x800000, 0x008080, 0x0000ff, 0x00ccff, 0xccffff, 0xccffcc, 0xffff99, 0x99ccff, 0xff99cc,
+                                           0xcc99ff, 0xffcc99, 0x3366ff, 0x33cccc, 0x99cc00, 0xffcc00, 0xff9900, 0xff6600, 0x666699, 0x969696, 0x003366, 0x339966, 0x003300, 0x333300, 0x993300, 0x993366, 0x333399, 0x333333};
 
 bool isOn(const QXmlStreamReader& xml) {
   const auto value = xml.attributes().value("val"_L1);
@@ -75,10 +71,8 @@ void SheetStyles::readTheme(const QByteArray& data) {
     if (xml.readNext() != QXmlStreamReader::StartElement || xml.name() != "clrScheme"_L1) continue;
     forEachInside(xml, [&] {
       const QXmlStreamAttributes attributes = xml.attributes();
-      if (xml.name() == "srgbClr"_L1)
-        theme_.push_back(QColor::fromString(u'#' + attributes.value("val"_L1).toString()));
-      if (xml.name() == "sysClr"_L1)
-        theme_.push_back(QColor::fromString(u'#' + attributes.value("lastClr"_L1).toString()));
+      if (xml.name() == "srgbClr"_L1) theme_.push_back(QColor::fromString(u'#' + attributes.value("val"_L1).toString()));
+      if (xml.name() == "sysClr"_L1) theme_.push_back(QColor::fromString(u'#' + attributes.value("lastClr"_L1).toString()));
     });
     break;
   }
@@ -108,9 +102,7 @@ void SheetStyles::readFills(QXmlStreamReader& xml) {
 
 void SheetStyles::readFormats(QXmlStreamReader& xml) {
   forEachInside(xml, [&] {
-    if (xml.name() == "numFmt"_L1)
-      codes_.insert(xml.attributes().value("numFmtId"_L1).toInt(),
-                    xml.attributes().value("formatCode"_L1).toString());
+    if (xml.name() == "numFmt"_L1) codes_.insert(xml.attributes().value("numFmtId"_L1).toInt(), xml.attributes().value("formatCode"_L1).toString());
   });
 }
 
@@ -143,8 +135,7 @@ void SheetStyles::readCells(QXmlStreamReader& xml, Workbook& into) {
       Qt::Alignment& alignment = into.styles.back().alignment;
       if (side == "left"_L1 || side == "fill"_L1 || side == "justify"_L1) alignment = Qt::AlignLeft;
       if (side == "right"_L1) alignment = Qt::AlignRight;
-      if (side == "center"_L1 || side == "centerContinuous"_L1 || side == "distributed"_L1)
-        alignment = Qt::AlignHCenter;
+      if (side == "center"_L1 || side == "centerContinuous"_L1 || side == "distributed"_L1) alignment = Qt::AlignHCenter;
     }
   });
 }

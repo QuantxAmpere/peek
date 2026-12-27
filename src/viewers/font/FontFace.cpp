@@ -34,16 +34,12 @@ void blend(const FT_Bitmap& bitmap, int left, int top, const QColor& color, QIma
     auto* to = reinterpret_cast<QRgb*>(into.scanLine(top + row));
     for (int x = std::max(0, -left); x < width && left + x < into.width(); ++x) {
       int covered = from[x];
-      if (bitmap.pixel_mode == FT_PIXEL_MODE_MONO)
-        covered = (from[x / 8] & (0x80U >> static_cast<unsigned>(x % 8))) != 0 ? 255 : 0;
+      if (bitmap.pixel_mode == FT_PIXEL_MODE_MONO) covered = (from[x / 8] & (0x80U >> static_cast<unsigned>(x % 8))) != 0 ? 255 : 0;
       if (covered == 0) continue;
       const int alpha = covered * opacity / 255;
       const QRgb below = to[left + x];
-      const auto mix = [&](int above, int under) {
-        return ((above * alpha) + (under * (255 - alpha))) / 255;
-      };
-      to[left + x] = qRgba(mix(color.red(), qRed(below)), mix(color.green(), qGreen(below)),
-                           mix(color.blue(), qBlue(below)), alpha + (qAlpha(below) * (255 - alpha) / 255));
+      const auto mix = [&](int above, int under) { return ((above * alpha) + (under * (255 - alpha))) / 255; };
+      to[left + x] = qRgba(mix(color.red(), qRed(below)), mix(color.green(), qGreen(below)), mix(color.blue(), qBlue(below)), alpha + (qAlpha(below) * (255 - alpha) / 255));
     }
   }
 }
@@ -60,9 +56,7 @@ QPainterPath pathOf(FT_Outline& outline, double x, double y) {
     double x;
     double y;
 
-    QPointF at(const FT_Vector* point) const {
-      return {x + (static_cast<double>(point->x) / kUnits), y - (static_cast<double>(point->y) / kUnits)};
-    }
+    QPointF at(const FT_Vector* point) const { return {x + (static_cast<double>(point->x) / kUnits), y - (static_cast<double>(point->y) / kUnits)}; }
   };
 
   State state{.path = {}, .x = x, .y = y};
@@ -111,13 +105,10 @@ Result<std::shared_ptr<FontFace>> FontFace::open(QByteArray data, int index) {
   std::shared_ptr<FontFace> font(new FontFace);
   font->data_ = std::move(data);
   FT_Library library = nullptr;
-  if (FT_Init_FreeType(&library) != 0)
-    return std::unexpected(
-        Error{.kind = Error::Kind::kInternal, .detail = QStringLiteral("FreeType does not start.")});
+  if (FT_Init_FreeType(&library) != 0) return std::unexpected(Error{.kind = Error::Kind::kInternal, .detail = QStringLiteral("FreeType does not start.")});
   font->library_.reset(library);
   FT_Face face = nullptr;
-  const FT_Error code = FT_New_Memory_Face(library, reinterpret_cast<const FT_Byte*>(font->data_.constData()),
-                                           font->data_.size(), index, &face);
+  const FT_Error code = FT_New_Memory_Face(library, reinterpret_cast<const FT_Byte*>(font->data_.constData()), font->data_.size(), index, &face);
   if (code != 0) {
     const char* text = FT_Error_String(code);
     return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = QString::fromLatin1(text)});
@@ -173,9 +164,7 @@ std::vector<FontFace::Placed> FontFace::place(const FontWish& wish, double scale
   std::vector<Placed> all;
   all.reserve(count);
   for (unsigned i = 0; i < count && x < wish.width; ++i) {
-    all.push_back({.glyph = infos[i].codepoint,
-                   .x = x + (positions[i].x_offset / kUnits * scale),
-                   .y = y - (positions[i].y_offset / kUnits * scale)});
+    all.push_back({.glyph = infos[i].codepoint, .x = x + (positions[i].x_offset / kUnits * scale), .y = y - (positions[i].y_offset / kUnits * scale)});
     x += positions[i].x_advance / kUnits * scale;
   }
   return all;
@@ -186,23 +175,18 @@ void FontFace::paint(const Placed& glyph, double scale, const QColor& color, QIm
   FT_GlyphSlot slot = face_->glyph;
   const double whole = std::floor(glyph.x);
   const double line = std::round(glyph.y);
-  if (slot->format == FT_GLYPH_FORMAT_OUTLINE)
-    FT_Outline_Translate(&slot->outline, static_cast<FT_Pos>(std::lround((glyph.x - whole) * kUnits)), 0);
+  if (slot->format == FT_GLYPH_FORMAT_OUTLINE) FT_Outline_Translate(&slot->outline, static_cast<FT_Pos>(std::lround((glyph.x - whole) * kUnits)), 0);
   if (slot->format != FT_GLYPH_FORMAT_BITMAP && FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL) != 0) return;
   const FT_Bitmap& bitmap = slot->bitmap;
   if (bitmap.buffer == nullptr) return;
   if (bitmap.pixel_mode == FT_PIXEL_MODE_BGRA) {
-    const QImage picture(bitmap.buffer, static_cast<int>(bitmap.width), static_cast<int>(bitmap.rows),
-                         bitmap.pitch, QImage::Format_ARGB32_Premultiplied);
+    const QImage picture(bitmap.buffer, static_cast<int>(bitmap.width), static_cast<int>(bitmap.rows), bitmap.pitch, QImage::Format_ARGB32_Premultiplied);
     QPainter painter(&into);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    painter.drawImage(QRectF(glyph.x + (slot->bitmap_left * scale), glyph.y - (slot->bitmap_top * scale),
-                             picture.width() * scale, picture.height() * scale),
-                      picture);
+    painter.drawImage(QRectF(glyph.x + (slot->bitmap_left * scale), glyph.y - (slot->bitmap_top * scale), picture.width() * scale, picture.height() * scale), picture);
     return;
   }
-  blend(bitmap, static_cast<int>(whole) + slot->bitmap_left, static_cast<int>(line) - slot->bitmap_top, color,
-        into);
+  blend(bitmap, static_cast<int>(whole) + slot->bitmap_left, static_cast<int>(line) - slot->bitmap_top, color, into);
 }
 
 QImage FontFace::draw(const FontWish& wish) {
@@ -221,8 +205,7 @@ QPainterPath FontFace::outline(const FontWish& wish) {
   if (!FT_IS_SCALABLE(face_.get())) return path;
   for (const Placed& each : place(wish, scale)) {
     if (FT_Load_Glyph(face_.get(), each.glyph, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP) != 0) continue;
-    if (face_->glyph->format == FT_GLYPH_FORMAT_OUTLINE)
-      path.addPath(pathOf(face_->glyph->outline, each.x, std::round(each.y)));
+    if (face_->glyph->format == FT_GLYPH_FORMAT_OUTLINE) path.addPath(pathOf(face_->glyph->outline, each.x, std::round(each.y)));
   }
   return path;
 }
@@ -234,11 +217,9 @@ QImage FontFace::drawCells(std::span<const std::uint32_t> glyphs, int cell, cons
   double left = 0;
   for (const std::uint32_t glyph : glyphs) {
     double advance = 0;
-    if (FT_Load_Glyph(face_.get(), glyph, FT_LOAD_NO_HINTING | FT_LOAD_COLOR) == 0)
-      advance = static_cast<double>(face_->glyph->advance.x) / kUnits * scale;
+    if (FT_Load_Glyph(face_.get(), glyph, FT_LOAD_NO_HINTING | FT_LOAD_COLOR) == 0) advance = static_cast<double>(face_->glyph->advance.x) / kUnits * scale;
     // Marks that sit on other letters have no width of their own.
-    paint({.glyph = glyph, .x = left + ((cell - advance) / 2), .y = cell * kInCell}, scale, wish.color,
-          image);
+    paint({.glyph = glyph, .x = left + ((cell - advance) / 2), .y = cell * kInCell}, scale, wish.color, image);
     left += cell;
   }
   return image;

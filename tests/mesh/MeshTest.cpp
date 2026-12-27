@@ -19,12 +19,9 @@ using Triangle = std::array<QVector3D, 3>;
 
 // A box from 0 to its size: 12 triangles that look outward.
 std::vector<Triangle> box(float x, float y, float z) {
-  const auto corner = [&](unsigned int i) {
-    return QVector3D((i & 1U) != 0 ? x : 0, (i & 2U) != 0 ? y : 0, (i & 4U) != 0 ? z : 0);
-  };
+  const auto corner = [&](unsigned int i) { return QVector3D((i & 1U) != 0 ? x : 0, (i & 2U) != 0 ? y : 0, (i & 4U) != 0 ? z : 0); };
   std::vector<Triangle> all;
-  constexpr std::array<std::array<unsigned int, 4>, 6> kSides = {
-      {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}}};
+  constexpr std::array<std::array<unsigned int, 4>, 6> kSides = {{{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}}};
   for (const auto& side : kSides) {
     all.push_back({corner(side[0]), corner(side[1]), corner(side[2])});
     all.push_back({corner(side[0]), corner(side[2]), corner(side[3])});
@@ -56,8 +53,7 @@ QByteArray text(const std::vector<Triangle>& triangles) {
   for (const Triangle& triangle : triangles) {
     data += "facet normal 0 0 0\n  outer loop\n";
     for (const QVector3D& corner : triangle)
-      data +=
-          "    vertex " + number(corner.x()) + " +" + number(corner.y()) + "\t" + number(corner.z()) + "\r\n";
+      data += "    vertex " + number(corner.x()) + " +" + number(corner.y()) + "\t" + number(corner.z()) + "\r\n";
     data += "  endloop\nendfacet\n";
   }
   return data + "endsolid outer test\n";
@@ -136,8 +132,7 @@ TEST_CASE("Damaged STL files do no harm") {
   CHECK(cut->triangles() == 5);
 
   std::vector<Triangle> strange = box(10, 20, 30);
-  const Triangle nonsense = {QVector3D(std::numeric_limits<float>::quiet_NaN(), 0, 0), QVector3D(1e30F, 0, 0),
-                             QVector3D()};
+  const Triangle nonsense = {QVector3D(std::numeric_limits<float>::quiet_NaN(), 0, 0), QVector3D(1e30F, 0, 0), QVector3D()};
   strange.push_back(nonsense);
   const Result<Mesh> mesh = readData(binary(strange));
   REQUIRE(mesh);
@@ -145,9 +140,7 @@ TEST_CASE("Damaged STL files do no harm") {
 }
 
 TEST_CASE("Normals survive being packed") {
-  for (const QVector3D direction :
-       {QVector3D(0, 0, 1), QVector3D(0, 0, -1), QVector3D(1, 0, 0), QVector3D(0, -1, 0), QVector3D(1, 2, 3),
-        QVector3D(-3, 1, -2), QVector3D(-1, -1, -1)}) {
+  for (const QVector3D direction : {QVector3D(0, 0, 1), QVector3D(0, 0, -1), QVector3D(1, 0, 0), QVector3D(0, -1, 0), QVector3D(1, 2, 3), QVector3D(-3, 1, -2), QVector3D(-1, -1, -1)}) {
     const QVector3D back = unpackNormal(packNormal(direction * 7));
     CHECK((back - direction.normalized()).length() < 0.001F);
   }

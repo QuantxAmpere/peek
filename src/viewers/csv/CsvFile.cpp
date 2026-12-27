@@ -126,14 +126,12 @@ CsvFile::Format CsvFile::guess(QByteArrayView text) {
   }
   if (rows.size() > 1) {
     const Row first = split(rows.front(), format.separator);
-    format.hasHeader = std::ranges::none_of(
-        first, [](const QString& cell) { return cell.trimmed().isEmpty() || isNumber(cell); });
+    format.hasHeader = std::ranges::none_of(first, [](const QString& cell) { return cell.trimmed().isEmpty() || isNumber(cell); });
   }
   return format;
 }
 
-std::shared_ptr<const CsvFile> CsvFile::index(RawText text, const Format& format,
-                                              const std::stop_token& stop) {
+std::shared_ptr<const CsvFile> CsvFile::index(RawText text, const Format& format, const std::stop_token& stop) {
   auto file = std::make_shared<CsvFile>();
   file->text_ = std::move(text);
   file->format_ = format;

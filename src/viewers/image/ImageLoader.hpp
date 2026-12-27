@@ -30,9 +30,7 @@ struct ImageRequest {
 
 // Loads an image, best things first: its size, a thumbnail, its rows as they are decoded, and the whole.
 // `publish` gets the steps on the way, `isDue` says whether it is time for another picture.
-Result<ImageStep> loadImage(const ImageRequest& request, const std::stop_token& stop,
-                            const std::function<void(ImageStep)>& publish,
-                            const std::function<bool()>& isDue);
+Result<ImageStep> loadImage(const ImageRequest& request, const std::stop_token& stop, const std::function<void(ImageStep)>& publish, const std::function<bool()>& isDue);
 
 bool isSvg(const FileInfo& info);
 

@@ -27,9 +27,7 @@ bool Application::notify(QObject* receiver, QEvent* event) {
   const bool result = QGuiApplication::notify(receiver, event);
   const std::int64_t duration = monotonicNs() - start;
   if (duration > kSlowNs) {
-    trace::event(
-        "slow_event",
-        {{"receiver"_L1, receiverName}, {"type"_L1, type}, {"ms"_L1, static_cast<double>(duration) / 1e6}});
+    trace::event("slow_event", {{"receiver"_L1, receiverName}, {"type"_L1, type}, {"ms"_L1, static_cast<double>(duration) / 1e6}});
   }
   return result;
 }

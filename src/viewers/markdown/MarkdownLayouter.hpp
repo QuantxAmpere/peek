@@ -23,8 +23,7 @@ class MarkdownLayouter {
   // Says how large a picture is, from its header; empty if there is none.
   using Measure = std::function<QSizeF(const QString&)>;
 
-  MarkdownLayouter(TextLayouter texts, MarkdownView view, Measure measure)
-      : texts_(std::move(texts)), view_(std::move(view)), measure_(std::move(measure)) {}
+  MarkdownLayouter(TextLayouter texts, MarkdownView view, Measure measure) : texts_(std::move(texts)), view_(std::move(view)), measure_(std::move(measure)) {}
 
   // Links to something in the program itself begin with this.
   static constexpr QStringView kDetails = u"details:";

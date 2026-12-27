@@ -75,10 +75,7 @@ TEST_CASE("Tiles of a page fit together, on every thread") {
     std::vector<std::jthread> threads;
     threads.reserve(tiles.size());
     for (int i = 0; i < 6; ++i) {
-      threads.emplace_back([&, i] {
-        tiles[static_cast<std::size_t>(i)] =
-            (*file)->render(0, 2.5, {(i % 2) * 250, (i / 2) * 250, 250, 250}, {});
-      });
+      threads.emplace_back([&, i] { tiles[static_cast<std::size_t>(i)] = (*file)->render(0, 2.5, {(i % 2) * 250, (i / 2) * 250, 250, 250}, {}); });
     }
   }
   for (int i = 0; i < 6; ++i)

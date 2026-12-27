@@ -26,17 +26,14 @@ const ViewerType CodeDocument::kType = {
           // And then there are copies like notes.txt.bak, and names that say nothing at all.
           return info.isText ? 2 : 0;
         },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<CodeDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<CodeDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
     .side = Side::kText,
     .warmUp = ":/qt/qml/Peek/Viewers/Code/warmup.cpp.txt",
 };
 
-CodeDocument::CodeDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), content_(context.jobs) {
+CodeDocument::CodeDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), content_(context.jobs) {
   describe();
 }
 
@@ -49,11 +46,8 @@ void CodeDocument::start(JobPriority priority, qint64 most) {
   isPostponed_ = false;
   loading_ = jobs_.run(
       priority, this,
-      [request = TextRequest{.path = info().path, .most = most, .takesBytes = true}](
-          const std::stop_token& stop, Emitter<std::pair<Loaded, bool>>& emit) {
-        Loaded whole = loadText(request, stop, [&emit](std::shared_ptr<const TextFile> beginning) {
-          emit({std::move(beginning), false});
-        });
+      [request = TextRequest{.path = info().path, .most = most, .takesBytes = true}](const std::stop_token& stop, Emitter<std::pair<Loaded, bool>>& emit) {
+        Loaded whole = loadText(request, stop, [&emit](std::shared_ptr<const TextFile> beginning) { emit({std::move(beginning), false}); });
         return std::pair(std::move(whole), true);
       },
       [this, priority, most](std::pair<Loaded, bool> loaded) {
@@ -95,8 +89,7 @@ void CodeDocument::describe() {
     facts << file->encoding();
   }
   const QString kind = info().mime.comment();
-  facts << kind.first(std::min<qsizetype>(1, kind.size())).toUpper() +
-               kind.sliced(std::min<qsizetype>(1, kind.size()));
+  facts << kind.first(std::min<qsizetype>(1, kind.size())).toUpper() + kind.sliced(std::min<qsizetype>(1, kind.size()));
   facts << formatSize(info().stat.stx_size);
   facts.removeAll(QString());
   setFacts(facts.join(u" · "_s));

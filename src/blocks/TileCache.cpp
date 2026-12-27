@@ -13,8 +13,7 @@ void TileCache::insert(const TileKey& key, QImage image, QRect pixels) {
   const qint64 bytes = image.sizeInBytes();
   if (const Tile* old = find(key)) bytes_ -= old->bytes;
   bytes_ += bytes;
-  tiles_.insert_or_assign(
-      key, Tile{.image = std::move(image), .pixels = pixels, .bytes = bytes, .lastSeen = now_});
+  tiles_.insert_or_assign(key, Tile{.image = std::move(image), .pixels = pixels, .bytes = bytes, .lastSeen = now_});
 }
 
 void TileCache::see(const TileKey& key) {
@@ -23,8 +22,7 @@ void TileCache::see(const TileKey& key) {
 
 void TileCache::trim() {
   while (bytes_ > limit_) {
-    const auto oldest =
-        std::ranges::min_element(tiles_, {}, [](const auto& entry) { return entry.second.lastSeen; });
+    const auto oldest = std::ranges::min_element(tiles_, {}, [](const auto& entry) { return entry.second.lastSeen; });
     if (oldest == tiles_.end() || oldest->second.lastSeen >= now_) return;
     bytes_ -= oldest->second.bytes;
     tiles_.erase(oldest);

@@ -32,19 +32,7 @@ QString letters(int number, char16_t first) {
 }
 
 QString roman(int number) {
-  constexpr std::array<std::pair<int, const char*>, 13> kSigns = {{{1000, "m"},
-                                                                   {900, "cm"},
-                                                                   {500, "d"},
-                                                                   {400, "cd"},
-                                                                   {100, "c"},
-                                                                   {90, "xc"},
-                                                                   {50, "l"},
-                                                                   {40, "xl"},
-                                                                   {10, "x"},
-                                                                   {9, "ix"},
-                                                                   {5, "v"},
-                                                                   {4, "iv"},
-                                                                   {1, "i"}}};
+  constexpr std::array<std::pair<int, const char*>, 13> kSigns = {{{1000, "m"}, {900, "cm"}, {500, "d"}, {400, "cd"}, {100, "c"}, {90, "xc"}, {50, "l"}, {40, "xl"}, {10, "x"}, {9, "ix"}, {5, "v"}, {4, "iv"}, {1, "i"}}};
   QString text;
   if (number > 4000) return QString::number(number);
   for (const auto& [size, sign] : kSigns) {
@@ -102,8 +90,7 @@ RunLook WordStyles::readRun(QXmlStreamReader& xml, QString* style) {
     if (name == "u"_L1) look.isUnderlined = isOn(xml);
     if (name == "strike"_L1) look.isStruck = isOn(xml);
     if (name == "sz"_L1) look.size = value(xml).toDouble() / 2;
-    if (name == "vertAlign"_L1)
-      look.shift = value(xml) == "superscript"_L1 ? 1 : value(xml) == "subscript"_L1 ? -1 : 0;
+    if (name == "vertAlign"_L1) look.shift = value(xml) == "superscript"_L1 ? 1 : value(xml) == "subscript"_L1 ? -1 : 0;
     if (name == "color"_L1 && value(xml).size() == 6) look.color = u'#' + value(xml);
     if (name == "rStyle"_L1 && style != nullptr) *style = value(xml);
     xml.skipCurrentElement();
@@ -131,18 +118,13 @@ ParagraphLook WordStyles::readParagraph(QXmlStreamReader& xml, QString* style) {
     if (name == "pStyle"_L1 && style != nullptr) *style = value(xml);
     if (name == "jc"_L1) {
       const QString side = value(xml);
-      look.alignment = side == "both"_L1    ? u"justify"_s
-                       : side == "end"_L1   ? u"right"_s
-                       : side == "start"_L1 ? u"left"_s
-                                            : side;
+      look.alignment = side == "both"_L1 ? u"justify"_s : side == "end"_L1 ? u"right"_s : side == "start"_L1 ? u"left"_s : side;
     }
     if (name == "spacing"_L1) {
       look.before = points("before"_L1);
       look.after = points("after"_L1);
       const QString rule = value(xml, "lineRule"_L1);
-      if (const double line = value(xml, "line"_L1).toDouble();
-          line > 0 && (rule.isEmpty() || rule == "auto"_L1))
-        look.lineHeight = line / kPerLine;
+      if (const double line = value(xml, "line"_L1).toDouble(); line > 0 && (rule.isEmpty() || rule == "auto"_L1)) look.lineHeight = line / kPerLine;
     }
     if (name == "ind"_L1) {
       look.left = points("left"_L1);
@@ -195,15 +177,13 @@ void WordStyles::readNumbering(const QByteArray& data) {
     if (name == "numFmt"_L1) level->format = value(xml);
     if (name == "lvlText"_L1) level->text = value(xml);
     if (name == "start"_L1) level->start = value(xml).toInt();
-    if (name == "ind"_L1)
-      level->left = std::max(value(xml, "left"_L1).toDouble(), value(xml, "start"_L1).toDouble()) / kPerPoint;
+    if (name == "ind"_L1) level->left = std::max(value(xml, "left"_L1).toDouble(), value(xml, "start"_L1).toDouble()) / kPerPoint;
   }
 }
 
 ParagraphLook WordStyles::resolve(const QString& id) const {
   std::vector<const Style*> chain;
-  for (auto style = styles_.constFind(id); style != styles_.cend() && chain.size() < kDeepest;
-       style = styles_.constFind(style->base))
+  for (auto style = styles_.constFind(id); style != styles_.cend() && chain.size() < kDeepest; style = styles_.constFind(style->base))
     chain.push_back(&*style);
   ParagraphLook look;
   while (!chain.empty()) {
@@ -244,8 +224,7 @@ QString WordStyles::nextLabel(int list, int level) {
   for (const auto& [each, look] : *kind) {
     if (each > level) break;
     const auto known = counts.find(each);
-    label.replace(u'%' + QString::number(each + 1),
-                  inFormat(known == counts.end() ? look.start : known->second, look.format));
+    label.replace(u'%' + QString::number(each + 1), inFormat(known == counts.end() ? look.start : known->second, look.format));
   }
   return label;
 }

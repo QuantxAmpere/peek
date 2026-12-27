@@ -15,9 +15,7 @@ constexpr qint64 kLinesPerLook = 1024;  // between two looks at whether anybody 
 // Signs of Chinese, Japanese and Korean, and pictures, are as wide as two letters.
 int columnsOf(char32_t sign) {
   if (sign < 0x1100) return QChar::isMark(sign) ? 0 : 1;
-  const bool isWide = sign <= 0x115F || (sign >= 0x2E80 && sign <= 0xA4CF) ||
-                      (sign >= 0xAC00 && sign <= 0xD7A3) || (sign >= 0xF900 && sign <= 0xFAFF) ||
-                      (sign >= 0xFE30 && sign <= 0xFE6F) || (sign >= 0xFF00 && sign <= 0xFF60) ||
+  const bool isWide = sign <= 0x115F || (sign >= 0x2E80 && sign <= 0xA4CF) || (sign >= 0xAC00 && sign <= 0xD7A3) || (sign >= 0xF900 && sign <= 0xFAFF) || (sign >= 0xFE30 && sign <= 0xFE6F) || (sign >= 0xFF00 && sign <= 0xFF60) ||
                       (sign >= 0x1F300 && sign <= 0x1FAFF) || (sign >= 0x20000 && sign <= 0x3FFFD);
   return isWide ? 2 : 1;
 }

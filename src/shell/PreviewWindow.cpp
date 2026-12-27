@@ -40,8 +40,7 @@ bool isForShell(Action action) {
 
 }  // namespace
 
-PreviewWindow::PreviewWindow(PreviewState& state, const Compositor& compositor, JsonFile& memory)
-    : state_(state), compositor_(compositor), memory_(memory) {
+PreviewWindow::PreviewWindow(PreviewState& state, const Compositor& compositor, JsonFile& memory) : state_(state), compositor_(compositor), memory_(memory) {
   setFlags(Qt::Window | Qt::FramelessWindowHint);
   setPersistentGraphics(true);
   setPersistentSceneGraph(true);
@@ -50,8 +49,7 @@ PreviewWindow::PreviewWindow(PreviewState& state, const Compositor& compositor, 
   resize(openingSize());
 
   connect(&state_, &PreviewState::moveRequested, this, [this] { startSystemMove(); });
-  connect(&state_, &PreviewState::resizeRequested, this,
-          [this](int edges) { startSystemResize(Qt::Edges::fromInt(edges)); });
+  connect(&state_, &PreviewState::resizeRequested, this, [this](int edges) { startSystemResize(Qt::Edges::fromInt(edges)); });
   connect(&state_, &PreviewState::closeRequested, this, &PreviewWindow::closeRequested);
   if (trace::enabled()) connect(this, &QQuickWindow::frameSwapped, this, &PreviewWindow::traceFrame);
 }
@@ -117,10 +115,7 @@ void PreviewWindow::warmUp(const ViewerType& type, Document* document) {
 
 QJsonObject PreviewWindow::viewState() const {
   if (current_ == nullptr) return {{"zoom"_L1, 1}, {"scroll"_L1, QJsonArray{0, 0}}};
-  return {{"zoom"_L1, current_->property("zoom").toDouble()},
-          {"scroll"_L1,
-           QJsonArray{current_->property("scrollX").toDouble(), current_->property("scrollY").toDouble()}},
-          {"rotation"_L1, current_->property("turned").toDouble()}};
+  return {{"zoom"_L1, current_->property("zoom").toDouble()}, {"scroll"_L1, QJsonArray{current_->property("scrollX").toDouble(), current_->property("scrollY").toDouble()}}, {"rotation"_L1, current_->property("turned").toDouble()}};
 }
 
 bool PreviewWindow::event(QEvent* event) {
@@ -144,8 +139,7 @@ void PreviewWindow::keyPressEvent(QKeyEvent* event) {
     return;
   }
   // Somebody writes into a field of the viewer.
-  if (QQuickItem* item = activeFocusItem();
-      item != nullptr && item->flags().testFlag(QQuickItem::ItemAcceptsInputMethod)) {
+  if (QQuickItem* item = activeFocusItem(); item != nullptr && item->flags().testFlag(QQuickItem::ItemAcceptsInputMethod)) {
     if (event->key() == Qt::Key_Escape)
       item->setFocus(false);
     else
@@ -153,8 +147,7 @@ void PreviewWindow::keyPressEvent(QKeyEvent* event) {
     return;
   }
   // A control of the viewer takes what it understands, and everything else means the same as always.
-  if (const QQuickItem* item = activeFocusItem();
-      item != nullptr && item != contentItem() && item->isVisible() && item->activeFocusOnTab()) {
+  if (const QQuickItem* item = activeFocusItem(); item != nullptr && item != contentItem() && item->isVisible() && item->activeFocusOnTab()) {
     QQuickView::keyPressEvent(event);
     if (event->isAccepted()) return;
   }
@@ -173,8 +166,7 @@ void PreviewWindow::keyPressEvent(QKeyEvent* event) {
 }
 
 void PreviewWindow::keyReleaseEvent(QKeyEvent* event) {
-  if (!event->isAutoRepeat() && pressed_.contains(event->key()))
-    act(pressed_.take(event->key()), false, false);
+  if (!event->isAutoRepeat() && pressed_.contains(event->key())) act(pressed_.take(event->key()), false, false);
   QQuickView::keyReleaseEvent(event);
 }
 
@@ -193,8 +185,7 @@ QQuickItem* PreviewWindow::viewerFor(const ViewerType& type) {
   if (QQuickItem* known = viewers_.value(type.name)) return known;
   auto* host = rootObject()->property("viewerHost").value<QQuickItem*>();
   QQmlComponent component(engine(), type.qml);
-  auto* viewer = qobject_cast<QQuickItem*>(component.createWithInitialProperties(
-      {{u"visible"_s, false}, {u"parent"_s, QVariant::fromValue(host)}}, engine()->rootContext()));
+  auto* viewer = qobject_cast<QQuickItem*>(component.createWithInitialProperties({{u"visible"_s, false}, {u"parent"_s, QVariant::fromValue(host)}}, engine()->rootContext()));
   if (viewer == nullptr) qFatal("%s", qPrintable(component.errorString()));
   viewer->setParent(host);
   viewers_.insert(type.name, viewer);
@@ -203,8 +194,7 @@ QQuickItem* PreviewWindow::viewerFor(const ViewerType& type) {
 
 bool PreviewWindow::act(Action action, bool pressed, bool held) {
   if (current_ == nullptr) return false;
-  return QMetaObject::invokeMethod(current_, "act", Q_ARG(QString, actionName(action)), Q_ARG(bool, pressed),
-                                   Q_ARG(bool, held));
+  return QMetaObject::invokeMethod(current_, "act", Q_ARG(QString, actionName(action)), Q_ARG(bool, pressed), Q_ARG(bool, held));
 }
 
 void PreviewWindow::releaseKeys() {
@@ -221,8 +211,7 @@ QSize PreviewWindow::openingSize() const {
     monitor = screen->size();
   }
   const QSize last(memory_.value("windowWidth"_L1).toInt(), memory_.value("windowHeight"_L1).toInt());
-  const QSize wanted =
-      last.isEmpty() ? (monitor * kPartOfMonitor).boundedTo(kLargest) : last.boundedTo(monitor);
+  const QSize wanted = last.isEmpty() ? (monitor * kPartOfMonitor).boundedTo(kLargest) : last.boundedTo(monitor);
   return wanted.expandedTo(kSmallest);
 }
 

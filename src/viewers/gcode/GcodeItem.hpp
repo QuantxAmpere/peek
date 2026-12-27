@@ -16,12 +16,11 @@ class GcodeItem : public SceneItem {
   QML_ELEMENT
   Q_PROPERTY(peek::GcodePlayer* player READ player WRITE setPlayer NOTIFY playerChanged)
   Q_PROPERTY(int hiddenTypes MEMBER hiddenTypes_ WRITE setHiddenTypes NOTIFY lookChanged)  // a bit for each
-  Q_PROPERTY(double travels READ travels WRITE setTravels NOTIFY lookChanged)  // how visible they are
-  Q_PROPERTY(
-      double dimming READ dimming WRITE setDimming NOTIFY lookChanged)  // of the layers below the upper one
+  Q_PROPERTY(double travels READ travels WRITE setTravels NOTIFY lookChanged)              // how visible they are
+  Q_PROPERTY(double dimming READ dimming WRITE setDimming NOTIFY lookChanged)              // of the layers below the upper one
   Q_PROPERTY(double bedDrawn READ bedDrawn WRITE setBedDrawn NOTIFY lookChanged)
   Q_PROPERTY(double nozzle READ nozzle WRITE setNozzle NOTIFY lookChanged)  // how visible it is
-  Q_PROPERTY(int colorDuration MEMBER colorDuration_ NOTIFY lookChanged)  // of a change of all colors, in ms
+  Q_PROPERTY(int colorDuration MEMBER colorDuration_ NOTIFY lookChanged)    // of a change of all colors, in ms
   Q_PROPERTY(QColor hot READ hot WRITE setHot NOTIFY lookChanged)
 
  public:

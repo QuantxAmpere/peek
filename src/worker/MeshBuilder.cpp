@@ -6,10 +6,7 @@
 namespace peek {
 
 void MeshBuilder::add(const std::array<Corner, 3>& corners) {
-  const auto isFinite = [](const Corner& corner) {
-    return std::isfinite(corner.position.x()) && std::isfinite(corner.position.y()) &&
-           std::isfinite(corner.position.z());
-  };
+  const auto isFinite = [](const Corner& corner) { return std::isfinite(corner.position.x()) && std::isfinite(corner.position.y()) && std::isfinite(corner.position.z()); };
   if (!std::ranges::all_of(corners, isFinite)) return;
   const QVector3D& a = corners[0].position;
   const QVector3D& b = corners[1].position;
@@ -24,20 +21,14 @@ void MeshBuilder::add(const std::array<Corner, 3>& corners) {
   const QVector3D flat = QVector3D::crossProduct(b - a, c - a);
   for (const Corner& corner : corners) {
     const QVector3D& at = corner.position;
-    memory_.vertices.push_back({.x = at.x(),
-                                .y = at.y(),
-                                .z = at.z(),
-                                .normal = packNormal(corner.normal.isNull() ? flat : corner.normal)});
+    memory_.vertices.push_back({.x = at.x(), .y = at.y(), .z = at.z(), .normal = packNormal(corner.normal.isNull() ? flat : corner.normal)});
     memory_.colors.push_back(corner.color);
     hasColors_ = hasColors_ || qAlpha(corner.color) != 0;
   }
 }
 
 void MeshBuilder::beginFace(float diameter) {
-  memory_.faces.push_back({.firstVertex = static_cast<std::uint32_t>(memory_.vertices.size()),
-                           .vertices = 0,
-                           .diameter = diameter,
-                           .bounds = {}});
+  memory_.faces.push_back({.firstVertex = static_cast<std::uint32_t>(memory_.vertices.size()), .vertices = 0, .diameter = diameter, .bounds = {}});
 }
 
 void MeshBuilder::addEdge(std::span<const QVector3D> corners) {

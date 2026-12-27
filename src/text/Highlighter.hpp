@@ -30,8 +30,7 @@ class SyntaxTree {
   static constexpr qint64 kMost = qint64{5} * 1024 * 1024;  // bytes of a text
 
   // Null if the language is not known, the text is too long, or nobody wants it any more.
-  static std::shared_ptr<const SyntaxTree> parse(std::shared_ptr<const TextFile> file,
-                                                 const QByteArray& language, const std::stop_token& stop);
+  static std::shared_ptr<const SyntaxTree> parse(std::shared_ptr<const TextFile> file, const QByteArray& language, const std::stop_token& stop);
   ~SyntaxTree();
   Q_DISABLE_COPY_MOVE(SyntaxTree)
 

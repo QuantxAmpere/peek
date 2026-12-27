@@ -16,8 +16,7 @@ void thunar_extension_initialize(ThunarxProviderPlugin* plugin) {
     GApplication* application = g_application_get_default();
     if (application == nullptr || !GTK_IS_APPLICATION(application)) return G_SOURCE_REMOVE;
     // Never deleted: GTK may be gone already when static objects are.
-    [[maybe_unused]] static const auto* const kExtension =
-        new peek_thunar::Extension(GTK_APPLICATION(application));
+    [[maybe_unused]] static const auto* const kExtension = new peek_thunar::Extension(GTK_APPLICATION(application));
     return G_SOURCE_REMOVE;
   };
   g_idle_add(start, nullptr);

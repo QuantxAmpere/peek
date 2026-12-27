@@ -53,19 +53,13 @@ QString RunLook::html(const QString& text) const {
 
 QString BlockSpace::css() const {
   const auto pixels = [](double points) { return QString::number(qRound(points * 96 / 72)); };
-  QString css = u"margin-top:"_s + pixels(before) + u"px;margin-bottom:"_s + pixels(after) +
-                u"px;margin-left:"_s + pixels(left) + u"px;margin-right:"_s + pixels(right) + u"px;"_s;
+  QString css = u"margin-top:"_s + pixels(before) + u"px;margin-bottom:"_s + pixels(after) + u"px;margin-left:"_s + pixels(left) + u"px;margin-right:"_s + pixels(right) + u"px;"_s;
   if (indent != 0) css += u"text-indent:"_s + pixels(indent) + u"px;"_s;
   return css;
 }
 
 double pointsOf(QStringView length) {
-  constexpr std::array<std::pair<QLatin1StringView, double>, 6> kUnits = {{{"cm"_L1, 72 / 2.54},
-                                                                           {"mm"_L1, 72 / 25.4},
-                                                                           {"in"_L1, 72},
-                                                                           {"pt"_L1, 1},
-                                                                           {"pc"_L1, 12},
-                                                                           {"px"_L1, 0.75}}};
+  constexpr std::array<std::pair<QLatin1StringView, double>, 6> kUnits = {{{"cm"_L1, 72 / 2.54}, {"mm"_L1, 72 / 25.4}, {"in"_L1, 72}, {"pt"_L1, 1}, {"pc"_L1, 12}, {"px"_L1, 0.75}}};
   for (const auto& [name, points] : kUnits) {
     if (length.endsWith(name)) return length.chopped(name.size()).toDouble() * points;
   }

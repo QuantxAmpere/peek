@@ -47,8 +47,7 @@ QSGTexture* TileNode::color(Picture& picture, const QColor& color) {
   return picture.texture.get();
 }
 
-void TileNode::add(QSGTexture* texture, const QRectF& area, const QRectF& source,
-                   QSGTexture::Filtering filtering) {
+void TileNode::add(QSGTexture* texture, const QRectF& area, const QRectF& source, QSGTexture::Filtering filtering) {
   if (!colors_.isIdentity()) {
     if (used_ == changed_.size()) {
       changed_.push_back(std::make_unique<TilePicture>());
@@ -120,8 +119,7 @@ void TileNode::setChecker(const QRectF& area, const QTransform& toScreen, QColor
   auto* vertex = checkerGeometry_.vertexDataAsTexturedPoint2D();
   for (const QPointF corner : {area.topLeft(), area.bottomLeft(), area.topRight(), area.bottomRight()}) {
     const QPointF onScreen = toScreen.map(corner) / (2 * kCheckerCell);
-    vertex->set(static_cast<float>(corner.x()), static_cast<float>(corner.y()),
-                static_cast<float>(onScreen.x()), static_cast<float>(onScreen.y()));
+    vertex->set(static_cast<float>(corner.x()), static_cast<float>(corner.y()), static_cast<float>(onScreen.x()), static_cast<float>(onScreen.y()));
     ++vertex;
   }
   checker_.markDirty(QSGNode::DirtyGeometry);

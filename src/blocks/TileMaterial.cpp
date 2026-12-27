@@ -33,8 +33,7 @@ class Shader : public QSGMaterialShader {
     return true;
   }
 
-  void updateSampledImage(RenderState& state, int /*binding*/, QSGTexture** texture, QSGMaterial* newMaterial,
-                          QSGMaterial* /*old*/) override {
+  void updateSampledImage(RenderState& state, int /*binding*/, QSGTexture** texture, QSGMaterial* newMaterial, QSGMaterial* /*old*/) override {
     const auto* material = static_cast<const TileMaterial*>(newMaterial);
     material->texture->setFiltering(material->filtering);
     material->texture->commitTextureOperations(state.rhi(), state.resourceUpdateBatch());

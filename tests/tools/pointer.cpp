@@ -25,31 +25,26 @@ struct Globals {
   zwlr_virtual_pointer_manager_v1* manager = nullptr;
 };
 
-void onGlobal(void* data, wl_registry* registry, std::uint32_t name, const char* interface,
-              std::uint32_t /*version*/) {
+void onGlobal(void* data, wl_registry* registry, std::uint32_t name, const char* interface, std::uint32_t /*version*/) {
   if (std::strcmp(interface, zwlr_virtual_pointer_manager_v1_interface.name) != 0) return;
-  static_cast<Globals*>(data)->manager = static_cast<zwlr_virtual_pointer_manager_v1*>(
-      wl_registry_bind(registry, name, &zwlr_virtual_pointer_manager_v1_interface, 1));
+  static_cast<Globals*>(data)->manager = static_cast<zwlr_virtual_pointer_manager_v1*>(wl_registry_bind(registry, name, &zwlr_virtual_pointer_manager_v1_interface, 1));
 }
 
 void onGlobalRemove(void* /*data*/, wl_registry* /*registry*/, std::uint32_t /*name*/) {}
 
 std::uint32_t now() {
   using std::chrono::steady_clock;
-  return static_cast<std::uint32_t>(
-      std::chrono::duration_cast<std::chrono::milliseconds>(steady_clock::now().time_since_epoch()).count());
+  return static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
 class Pointer {
  public:
-  Pointer(wl_display* display, zwlr_virtual_pointer_v1* pointer, unsigned width, unsigned height)
-      : display_(display), pointer_(pointer), width_(width), height_(height) {}
+  Pointer(wl_display* display, zwlr_virtual_pointer_v1* pointer, unsigned width, unsigned height) : display_(display), pointer_(pointer), width_(width), height_(height) {}
 
   void move(double x, double y) {
     x_ = x;
     y_ = y;
-    zwlr_virtual_pointer_v1_motion_absolute(pointer_, now(), static_cast<std::uint32_t>(x),
-                                            static_cast<std::uint32_t>(y), width_, height_);
+    zwlr_virtual_pointer_v1_motion_absolute(pointer_, now(), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), width_, height_);
     send();
   }
 
@@ -65,17 +60,14 @@ class Pointer {
   }
 
   void press(bool isDown) {
-    zwlr_virtual_pointer_v1_button(
-        pointer_, now(), BTN_LEFT,
-        isDown ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
+    zwlr_virtual_pointer_v1_button(pointer_, now(), BTN_LEFT, isDown ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
     send();
   }
 
   void wheel(int steps) {
     constexpr double kStep = 15;
     zwlr_virtual_pointer_v1_axis_source(pointer_, WL_POINTER_AXIS_SOURCE_WHEEL);
-    zwlr_virtual_pointer_v1_axis_discrete(pointer_, now(), WL_POINTER_AXIS_VERTICAL_SCROLL,
-                                          wl_fixed_from_double(kStep * steps), steps);
+    zwlr_virtual_pointer_v1_axis_discrete(pointer_, now(), WL_POINTER_AXIS_VERTICAL_SCROLL, wl_fixed_from_double(kStep * steps), steps);
     send();
   }
 
@@ -120,8 +112,7 @@ int main(int argc, char** argv) {
     std::cerr << "pointer: the compositor has no virtual pointers\n";
     return 1;
   }
-  zwlr_virtual_pointer_v1* device =
-      zwlr_virtual_pointer_manager_v1_create_virtual_pointer(globals.manager, nullptr);
+  zwlr_virtual_pointer_v1* device = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(globals.manager, nullptr);
   Pointer pointer(display, device, width, height);
   pointer.move(1, 1);
   std::string line;

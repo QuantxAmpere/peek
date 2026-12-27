@@ -8,8 +8,7 @@ using namespace peek;
 namespace {
 
 // The style at every place where one of the words begins.
-std::map<QByteArray, TextStyle> styles(const char* language, const QByteArray& text,
-                                       const std::vector<QByteArray>& words) {
+std::map<QByteArray, TextStyle> styles(const char* language, const QByteArray& text, const std::vector<QByteArray>& words) {
   const auto file = std::make_shared<const TextFile>(text);
   const auto tree = SyntaxTree::parse(file, language, {});
   REQUIRE(tree);
@@ -70,9 +69,7 @@ TEST_CASE("Languages of other families") {
 }
 
 TEST_CASE("Languages inside of HTML") {
-  auto found = styles(
-      "html", "<p>text</p>\n<script>\nreturn 7; // js\n</script>\n<style>\nb { margin: 3px }\n</style>\n",
-      {"return", "7", "// js", "3px"});
+  auto found = styles("html", "<p>text</p>\n<script>\nreturn 7; // js\n</script>\n<style>\nb { margin: 3px }\n</style>\n", {"return", "7", "// js", "3px"});
   CHECK(found["return"] == kKeyword);
   CHECK(found["7"] == kNumber);
   CHECK(found["// js"] == kComment);
@@ -102,9 +99,7 @@ TEST_CASE("No tree for what cannot be read") {
 }
 
 TEST_CASE("Every packaged query of our languages compiles") {
-  for (const char* name : {"bash",  "c",          "cmake", "cpp", "css",        "go",  "html",
-                           "java",  "javascript", "json",  "lua", "markdown",   "nix", "python",
-                           "qmljs", "rust",       "toml",  "tsx", "typescript", "xml", "yaml"}) {
+  for (const char* name : {"bash", "c", "cmake", "cpp", "css", "go", "html", "java", "javascript", "json", "lua", "markdown", "nix", "python", "qmljs", "rust", "toml", "tsx", "typescript", "xml", "yaml"}) {
     INFO(name);
     CHECK(Grammar::find(name) != nullptr);
   }

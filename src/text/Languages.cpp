@@ -60,8 +60,7 @@ QString programOf(QByteArrayView firstLine) {
 
 // "code.py" of "code.py.bak" and "code.py~".
 QString original(QString name) {
-  static const QSet<QString> kCopies = {u"backup"_s, u"bak"_s,  u"disabled"_s, u"dist"_s, u"example"_s,
-                                        u"old"_s,    u"orig"_s, u"sample"_s,   u"save"_s};
+  static const QSet<QString> kCopies = {u"backup"_s, u"bak"_s, u"disabled"_s, u"dist"_s, u"example"_s, u"old"_s, u"orig"_s, u"sample"_s, u"save"_s};
   while (true) {
     const qsizetype dot = name.lastIndexOf(u'.');
     if (name.size() > 1 && name.endsWith(u'~'))
@@ -83,8 +82,7 @@ QByteArray languageOf(const QString& name, QByteArrayView firstLine) {
   if (const auto found = all.extensions.constFind(extension); found != all.extensions.cend()) return *found;
   // Dockerfile.dev, for example
   const QString stem = fileName.section(u'.', 0, 0);
-  if (const auto found = all.names.constFind(stem); !stem.isEmpty() && found != all.names.cend())
-    return *found;
+  if (const auto found = all.names.constFind(stem); !stem.isEmpty() && found != all.names.cend()) return *found;
   QString program = programOf(firstLine);
   if (const auto found = all.programs.constFind(program); found != all.programs.cend()) return *found;
   // python3.13, for example
@@ -94,13 +92,8 @@ QByteArray languageOf(const QString& name, QByteArrayView firstLine) {
 }
 
 QByteArray languageCalled(const QString& name) {
-  static const QHash<QString, QByteArray> kOthers = {
-      {u"c++"_s, "cpp"},        {u"c#"_s, "c_sharp"},
-      {u"csharp"_s, "c_sharp"}, {u"shell"_s, "bash"},
-      {u"console"_s, "bash"},   {u"docker"_s, "dockerfile"},
-      {u"golang"_s, "go"},      {u"objc"_s, "c"},
-      {u"openscad"_s, "c"},     {u"verilog"_s, "systemverilog"},
-      {u"terraform"_s, "hcl"},  {u"qmljs"_s, "qmljs"}};
+  static const QHash<QString, QByteArray> kOthers = {{u"c++"_s, "cpp"}, {u"c#"_s, "c_sharp"}, {u"csharp"_s, "c_sharp"},        {u"shell"_s, "bash"},    {u"console"_s, "bash"}, {u"docker"_s, "dockerfile"}, {u"golang"_s, "go"},
+                                                     {u"objc"_s, "c"},  {u"openscad"_s, "c"}, {u"verilog"_s, "systemverilog"}, {u"terraform"_s, "hcl"}, {u"qmljs"_s, "qmljs"}};
   const QString low = name.toLower();
   const Table& all = table();
   if (const auto found = all.languages.constFind(low); found != all.languages.cend()) return *found;

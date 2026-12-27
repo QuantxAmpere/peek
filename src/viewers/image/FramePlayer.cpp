@@ -36,8 +36,7 @@ class FramePlayer::Decoder {
       }
       hasRead_ = true;
       const int delay = reader_->nextImageDelay();
-      frames.push_back(
-          {.image = preparedImage(std::move(image)), .milliseconds = delay < kShortest ? kUsual : delay});
+      frames.push_back({.image = preparedImage(std::move(image)), .milliseconds = delay < kShortest ? kUsual : delay});
     }
     return frames;
   }
@@ -48,8 +47,7 @@ class FramePlayer::Decoder {
   bool hasRead_ = false;
 };
 
-FramePlayer::FramePlayer(JobPool& jobs, QByteArray path, QObject* parent)
-    : QObject(parent), jobs_(jobs), path_(std::move(path)) {
+FramePlayer::FramePlayer(JobPool& jobs, QByteArray path, QObject* parent) : QObject(parent), jobs_(jobs), path_(std::move(path)) {
   timer_.setSingleShot(true);
   timer_.setTimerType(Qt::PreciseTimer);
   connect(&timer_, &QTimer::timeout, this, &FramePlayer::showNext);
@@ -76,8 +74,7 @@ void FramePlayer::decode() {
   if (isDecoding_ || !decoder_ || frames_.size() >= kAhead) return;
   isDecoding_ = true;
   job_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [decoder = decoder_](const std::stop_token& stop) { return decoder->next(stop); },
+      JobPriority::kInteractive, this, [decoder = decoder_](const std::stop_token& stop) { return decoder->next(stop); },
       [this](std::vector<Frame> frames) {
         isDecoding_ = false;
         if (frames.empty()) return;

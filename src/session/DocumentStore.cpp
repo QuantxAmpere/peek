@@ -46,19 +46,15 @@ void DocumentStore::show(const Document* document) {
 void DocumentStore::clear() {
   preloaded_ = nullptr;
   opening_ = nullptr;
-  std::erase_if(entries_, [this](const auto& entry) {
-    return entry->document.get() != shown_ && !entry->document->isBusy();
-  });
+  std::erase_if(entries_, [this](const auto& entry) { return entry->document.get() != shown_ && !entry->document->isBusy(); });
 }
 
 DocumentStore::Entry* DocumentStore::find(const FileKey& key, const ViewerType& type) {
-  const auto entry = std::ranges::find_if(
-      entries_, [&](const auto& each) { return each->type == &type && each->document->info().key() == key; });
+  const auto entry = std::ranges::find_if(entries_, [&](const auto& each) { return each->type == &type && each->document->info().key() == key; });
   return entry == entries_.end() ? nullptr : entry->get();
 }
 
-DocumentStore::Entry& DocumentStore::create(const FileInfo& info, const ViewerType& type,
-                                            JobPriority priority) {
+DocumentStore::Entry& DocumentStore::create(const FileInfo& info, const ViewerType& type, JobPriority priority) {
   auto entry = std::make_unique<Entry>(Entry{.type = &type, .document = type.create(info, context_)});
   entry->document->load(priority);
   return *entries_.emplace_back(std::move(entry));

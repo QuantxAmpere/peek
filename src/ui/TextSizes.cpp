@@ -10,8 +10,7 @@ TextSizes*& instanceSlot() {
 
 }  // namespace
 
-TextSizes::TextSizes(Settings& settings, JsonFile& memory)
-    : text_(TextSize::Kind::kText, settings, memory), binary_(TextSize::Kind::kBinary, settings, memory) {
+TextSizes::TextSizes(Settings& settings, JsonFile& memory) : text_(TextSize::Kind::kText, settings, memory), binary_(TextSize::Kind::kBinary, settings, memory) {
   // They are members and have no parent, so QML must not think that they are its own.
   QJSEngine::setObjectOwnership(&text_, QJSEngine::CppOwnership);
   QJSEngine::setObjectOwnership(&binary_, QJSEngine::CppOwnership);

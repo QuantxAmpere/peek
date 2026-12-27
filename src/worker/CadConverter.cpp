@@ -55,13 +55,9 @@ QVector3D vector(const gp_Pnt& point) {
 
 std::vector<Part> partsOf(const Handle(TDocStd_Document) & document) {
   std::vector<Part> parts;
-  for (XCAFPrs_DocumentExplorer nodes(document, XCAFPrs_DocumentExplorerFlags_OnlyLeafNodes); nodes.More();
-       nodes.Next()) {
+  for (XCAFPrs_DocumentExplorer nodes(document, XCAFPrs_DocumentExplorerFlags_OnlyLeafNodes); nodes.More(); nodes.Next()) {
     const XCAFPrs_DocumentNode& node = nodes.Current();
-    Part part{.label = node.RefLabel,
-              .place = node.Location,
-              .style = node.Style,
-              .shape = XCAFDoc_ShapeTool::GetShape(node.RefLabel)};
+    Part part{.label = node.RefLabel, .place = node.Location, .style = node.Style, .shape = XCAFDoc_ShapeTool::GetShape(node.RefLabel)};
     if (!part.shape.IsNull()) parts.push_back(std::move(part));
   }
   return parts;
@@ -86,9 +82,7 @@ std::vector<std::vector<gp_Pnt>> edgesOf(const TopoDS_Shape& shape) {
     const TopTools_ListOfShape& faces = edges.FindFromIndex(i);
     if (faces.Extent() == 1 && BRep_Tool::IsClosed(edge, TopoDS::Face(faces.First()))) continue;
     const BRepAdaptor_Curve curve(edge);
-    if (std::abs(curve.FirstParameter()) > kNoMatterHowFar ||
-        std::abs(curve.LastParameter()) > kNoMatterHowFar)
-      continue;
+    if (std::abs(curve.FirstParameter()) > kNoMatterHowFar || std::abs(curve.LastParameter()) > kNoMatterHowFar) continue;
     const GCPnts_TangentialDeflection points(curve, kAngleOfEdges, kNoMatterHowFar);
     std::vector<gp_Pnt>& line = lines.emplace_back();
     for (int point = 1; point <= points.NbPoints(); ++point)
@@ -108,14 +102,12 @@ QRgb colorOf(const RWMesh_FaceIterator& face) {
   double green = 0;
   double blue = 0;
   face.FaceColor().GetRGB().Values(red, green, blue, Quantity_TOC_sRGB);
-  return qRgba(static_cast<int>(std::lround(red * 255)), static_cast<int>(std::lround(green * 255)),
-               static_cast<int>(std::lround(blue * 255)), 255);
+  return qRgba(static_cast<int>(std::lround(red * 255)), static_cast<int>(std::lround(green * 255)), static_cast<int>(std::lround(blue * 255)), 255);
 }
 
 class Conversion {
  public:
-  Conversion(std::vector<Part> parts, const QString& output)
-      : parts_(std::move(parts)), output_(output), stream_(output + u".stream"_s) {}
+  Conversion(std::vector<Part> parts, const QString& output) : parts_(std::move(parts)), output_(output), stream_(output + u".stream"_s) {}
 
   Result<void> run() {
     if (!stream_.open(QIODevice::WriteOnly)) return std::unexpected(notWritten());
@@ -131,16 +123,13 @@ class Conversion {
     }
     if (!sendFaces()) return std::unexpected(notWritten());
     const std::optional<Mesh> mesh = all_.finish(count_);
-    if (!mesh || mesh->vertices.empty())
-      return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There is no surface in it."_s});
+    if (!mesh || mesh->vertices.empty()) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There is no surface in it."_s});
     if (!MeshFile::write(output_, *mesh)) return std::unexpected(notWritten());
     return {};
   }
 
  private:
-  static Error notWritten() {
-    return {.kind = Error::Kind::kInternal, .detail = u"The result could not be written."_s};
-  }
+  static Error notWritten() { return {.kind = Error::Kind::kInternal, .detail = u"The result could not be written."_s}; }
 
   bool send(QLatin1StringView what, MeshBuilder& builder) {
     const std::optional<Mesh> mesh = builder.finish(1);
@@ -153,9 +142,7 @@ class Conversion {
   }
 
   bool sendEdges() {
-    std::unordered_map<TopoDS_Shape, std::vector<std::vector<gp_Pnt>>, TopTools_ShapeMapHasher,
-                       TopTools_ShapeMapHasher>
-        known;
+    std::unordered_map<TopoDS_Shape, std::vector<std::vector<gp_Pnt>>, TopTools_ShapeMapHasher, TopTools_ShapeMapHasher> known;
     MeshBuilder edges;
     std::vector<QVector3D> line;
     for (const Part& part : parts_) {
@@ -230,8 +217,7 @@ Result<void> CadConverter::convert(const QByteArray& path, const QString& output
     if (!document) return std::unexpected(document.error());
     return Conversion(partsOf(*document), output).run();
   } catch (const Standard_Failure& problem) {
-    return std::unexpected(
-        Error{.kind = Error::Kind::kBroken, .detail = QString::fromUtf8(problem.GetMessageString())});
+    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = QString::fromUtf8(problem.GetMessageString())});
   }
 }
 

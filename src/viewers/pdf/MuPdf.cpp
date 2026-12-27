@@ -30,10 +30,7 @@ std::array<std::mutex, FZ_LOCK_MAX>& mutexes() {
 }
 
 fz_context* makeContext() {
-  static const fz_locks_context kLocks = {
-      .user = nullptr,
-      .lock = [](void*, int which) { mutexes()[static_cast<std::size_t>(which)].lock(); },
-      .unlock = [](void*, int which) { mutexes()[static_cast<std::size_t>(which)].unlock(); }};
+  static const fz_locks_context kLocks = {.user = nullptr, .lock = [](void*, int which) { mutexes()[static_cast<std::size_t>(which)].lock(); }, .unlock = [](void*, int which) { mutexes()[static_cast<std::size_t>(which)].unlock(); }};
   fz_context* context = fz_new_context(nullptr, &kLocks, kStore);
   if (context == nullptr) qFatal("Not enough memory for MuPDF");
   const auto quiet = [](void*, const char*) {};
@@ -88,9 +85,7 @@ int countPages(fz_context* context, fz_document* document) {
   int count = -1;
   fz_try(context) {
     // Many files are encrypted with an empty password, which works by itself.
-    count = fz_needs_password(context, document) != 0 && fz_authenticate_password(context, document, "") == 0
-                ? -2
-                : fz_count_pages(context, document);
+    count = fz_needs_password(context, document) != 0 && fz_authenticate_password(context, document, "") == 0 ? -2 : fz_count_pages(context, document);
   }
   fz_catch(context) {
     return -1;
@@ -172,8 +167,7 @@ int resolve(fz_context* context, fz_document* document, const char* uri, float* 
   return page;
 }
 
-bool drawPiece(fz_context* context, fz_display_list* list, fz_matrix matrix, fz_irect area,
-               unsigned char* samples, fz_cookie* cookie) {
+bool drawPiece(fz_context* context, fz_display_list* list, fz_matrix matrix, fz_irect area, unsigned char* samples, fz_cookie* cookie) {
   fz_pixmap* pixmap = nullptr;
   fz_device* device = nullptr;
   bool isGood = true;
@@ -208,8 +202,7 @@ double largestPicture(fz_context* ctx, fz_display_list* list) {
   fz_var(finder);
   fz_try(ctx) {
     finder = fz_new_derived_device(ctx, PictureFinder);
-    finder->device.fill_image = [](fz_context*, fz_device* device, fz_image* image, fz_matrix, float,
-                                   fz_color_params) {
+    finder->device.fill_image = [](fz_context*, fz_device* device, fz_image* image, fz_matrix, float, fz_color_params) {
       const double pixels = static_cast<double>(image->w) * image->h;
       auto* self = reinterpret_cast<PictureFinder*>(device);
       self->largest = std::max(self->largest, pixels);
@@ -276,8 +269,7 @@ Result<std::shared_ptr<MuPdf>> MuPdf::open(const QByteArray& path) {
   file->pageCount_ = countPages(context, document);
   if (file->pageCount_ == -2) return std::unexpected(Error{.kind = Error::Kind::kEncrypted, .detail = {}});
   if (file->pageCount_ < 0) return std::unexpected(caught(context));
-  if (file->pageCount_ == 0)
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = QStringLiteral("It has no pages.")});
+  if (file->pageCount_ == 0) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = QStringLiteral("It has no pages.")});
   return file;
 }
 
@@ -323,18 +315,14 @@ MuPdf::Page MuPdf::page(int number) {
   fz_context* context = threadContext();
   LoadedPage loaded{};
   if (!loadPage(context, document_, number, &loaded)) return {};
-  Page page{.list = std::shared_ptr<fz_display_list>(
-                loaded.list, [](fz_display_list* list) { fz_drop_display_list(threadContext(), list); }),
+  Page page{.list = std::shared_ptr<fz_display_list>(loaded.list, [](fz_display_list* list) { fz_drop_display_list(threadContext(), list); }),
             .corner = fromFz(loaded.bounds).topLeft(),
             .hasPhotos = largestPicture(context, loaded.list) >= kPhoto};
   auto links = std::make_shared<std::vector<PageLink>>();
   for (const fz_link* link = loaded.links; link != nullptr; link = link->next) {
     float top = 0;
     const int target = resolve(context, document_, link->uri, &top);
-    links->push_back({.area = fromFz(link->rect).translated(-page.corner),
-                      .page = target,
-                      .top = static_cast<double>(top),
-                      .uri = target < 0 ? QString::fromUtf8(link->uri) : QString()});
+    links->push_back({.area = fromFz(link->rect).translated(-page.corner), .page = target, .top = static_cast<double>(top), .uri = target < 0 ? QString::fromUtf8(link->uri) : QString()});
   }
   fz_drop_link(context, loaded.links);
 
@@ -349,11 +337,8 @@ QImage MuPdf::draw(const Page& page, double scale, QRect pixels, const std::stop
   QImage image(pixels.size(), QImage::Format_RGB32);
   if (image.isNull()) return {};
   const auto factor = static_cast<float>(scale);
-  const fz_matrix matrix =
-      fz_concat(fz_translate(static_cast<float>(-page.corner.x()), static_cast<float>(-page.corner.y())),
-                fz_scale(factor, factor));
-  const fz_irect area{
-      .x0 = pixels.left(), .y0 = pixels.top(), .x1 = pixels.right() + 1, .y1 = pixels.bottom() + 1};
+  const fz_matrix matrix = fz_concat(fz_translate(static_cast<float>(-page.corner.x()), static_cast<float>(-page.corner.y())), fz_scale(factor, factor));
+  const fz_irect area{.x0 = pixels.left(), .y0 = pixels.top(), .x1 = pixels.right() + 1, .y1 = pixels.bottom() + 1};
   fz_cookie cookie{};
   const std::stop_callback abort(stop, [&cookie] { cookie.abort = 1; });
   drawPiece(threadContext(), page.list.get(), matrix, area, image.bits(), &cookie);
@@ -369,8 +354,7 @@ QImage MuPdf::render(int number, double scale, QRect pixels, const std::stop_tok
   return draw(page, scale, pixels, stop);
 }
 
-QImage MuPdf::cutFromBlock(int number, const Page& page, double scale, QRect pixels,
-                           const std::stop_token& stop) {
+QImage MuPdf::cutFromBlock(int number, const Page& page, double scale, QRect pixels, const std::stop_token& stop) {
   const auto from = [](int pixel) { return pixel / kBlockSize * kBlockSize; };
   // Tiles have a border of one pixel, which must not lead to another block.
   const QPoint middle = pixels.center();
@@ -392,9 +376,7 @@ QImage MuPdf::cutFromBlock(int number, const Page& page, double scale, QRect pix
 
 std::shared_ptr<MuPdf::Block> MuPdf::block(int page, double scale, QRect pixels) {
   const std::scoped_lock lock(cacheMutex_);
-  const auto found = std::ranges::find_if(blocks_, [&](const auto& each) {
-    return each->page == page && each->scale == scale && each->pixels == pixels;
-  });
+  const auto found = std::ranges::find_if(blocks_, [&](const auto& each) { return each->page == page && each->scale == scale && each->pixels == pixels; });
   if (found != blocks_.end()) {
     blocks_.splice(blocks_.begin(), blocks_, found);
     return blocks_.front();

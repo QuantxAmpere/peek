@@ -18,13 +18,9 @@ struct Vertex {
 };
 
 const QSGGeometry::AttributeSet& attributes() {
-  static const std::array<QSGGeometry::Attribute, 4> kList = {
-      QSGGeometry::Attribute::create(0, 2, QSGGeometry::FloatType, true),
-      QSGGeometry::Attribute::create(1, 2, QSGGeometry::FloatType),
-      QSGGeometry::Attribute::create(2, 2, QSGGeometry::FloatType),
-      QSGGeometry::Attribute::create(3, 1, QSGGeometry::FloatType)};
-  static const QSGGeometry::AttributeSet kSet = {
-      .count = kList.size(), .stride = sizeof(Vertex), .attributes = kList.data()};
+  static const std::array<QSGGeometry::Attribute, 4> kList = {QSGGeometry::Attribute::create(0, 2, QSGGeometry::FloatType, true), QSGGeometry::Attribute::create(1, 2, QSGGeometry::FloatType),
+                                                              QSGGeometry::Attribute::create(2, 2, QSGGeometry::FloatType), QSGGeometry::Attribute::create(3, 1, QSGGeometry::FloatType)};
+  static const QSGGeometry::AttributeSet kSet = {.count = kList.size(), .stride = sizeof(Vertex), .attributes = kList.data()};
   return kSet;
 }
 
@@ -43,8 +39,7 @@ class Node : public QSGGeometryNode {
     for (qsizetype i = 0; i < boxes.size(); ++i) {
       const QRectF& box = boxes[i];
       const auto order = static_cast<float>(i) / static_cast<float>(std::max<qsizetype>(1, boxes.size() - 1));
-      for (const auto& [right, down] :
-           std::array<std::pair<int, int>, kCorners>{{{0, 0}, {1, 0}, {0, 1}, {0, 1}, {1, 0}, {1, 1}}}) {
+      for (const auto& [right, down] : std::array<std::pair<int, int>, kCorners>{{{0, 0}, {1, 0}, {0, 1}, {0, 1}, {1, 0}, {1, 1}}}) {
         const double x = right * box.width();
         const double y = down * box.height();
         *vertex++ = {.x = static_cast<float>(box.x() + x),

@@ -39,8 +39,7 @@ struct Fixture {
 
 TEST_CASE("The socket belongs to the user alone") {
   const Fixture fixture;
-  constexpr auto kOthers =
-      QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::ExeOther;
+  constexpr auto kOthers = QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::ExeOther;
   CHECK_FALSE(QFileInfo(QFileInfo(fixture.path).path()).permissions().testAnyFlags(kOthers));
 }
 

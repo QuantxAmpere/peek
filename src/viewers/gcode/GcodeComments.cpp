@@ -58,8 +58,7 @@ std::array<float, 4> bed(QByteArrayView text) {
   for (const QByteArray& corner : text.toByteArray().split(',')) {
     const qsizetype cross = corner.indexOf('x');
     if (cross < 0) continue;
-    bounds.add({static_cast<float>(firstNumber(QByteArrayView(corner).first(cross))),
-                static_cast<float>(firstNumber(QByteArrayView(corner).sliced(cross + 1))), 0});
+    bounds.add({static_cast<float>(firstNumber(QByteArrayView(corner).first(cross))), static_cast<float>(firstNumber(QByteArrayView(corner).sliced(cross + 1))), 0});
   }
   if (bounds.isEmpty()) return {};
   return {bounds.low.x(), bounds.low.y(), bounds.high.x(), bounds.high.y()};
@@ -114,8 +113,7 @@ class Reader {
       into_.seconds = duration(value);
     } else if (name == "TIME") {
       into_.seconds = firstNumber(value);
-    } else if (name == "filament used [g]" || name == "total filament used [g]" ||
-               name == "total filament weight [g]") {
+    } else if (name == "filament used [g]" || name == "total filament used [g]" || name == "total filament weight [g]") {
       into_.grams = std::max(into_.grams, sum(value));
     } else if (name == "filament used [mm]" || name == "total filament length [mm]") {
       into_.millimeters = std::max(into_.millimeters, sum(value));
@@ -137,8 +135,7 @@ class Reader {
     std::vector<QRgb> colors;
     for (const QByteArray& part : value.toByteArray().split(',')) {
       for (const QByteArray& each : part.split(';')) {
-        const QColor color = QColor::fromString(
-            QLatin1StringView(each.trimmed().first(std::min<qsizetype>(7, each.trimmed().size()))));
+        const QColor color = QColor::fromString(QLatin1StringView(each.trimmed().first(std::min<qsizetype>(7, each.trimmed().size()))));
         colors.push_back(color.isValid() ? color.rgb() : 0);
       }
     }

@@ -33,8 +33,7 @@ struct FakeHyprland {
         socket->disconnectFromServer();
       });
     });
-    QObject::connect(&eventServer, &QLocalServer::newConnection,
-                     [this] { events = eventServer.nextPendingConnection(); });
+    QObject::connect(&eventServer, &QLocalServer::newConnection, [this] { events = eventServer.nextPendingConnection(); });
   }
 
   QByteArray answer(const QByteArray& request) const {
@@ -137,11 +136,8 @@ TEST_CASE("After opening a file the focus goes where the setting says") {
 TEST_CASE("Windows of other programs") {
   Fixture fixture;
   QByteArrayList told;
-  QObject::connect(
-      &fixture.compositor, &Compositor::windowOpened,
-      [&told](const QByteArray& window, const QByteArray& program) { told << window + ' ' + program; });
-  QObject::connect(&fixture.compositor, &Compositor::windowClosed,
-                   [&told](const QByteArray& window) { told << "-" + window; });
+  QObject::connect(&fixture.compositor, &Compositor::windowOpened, [&told](const QByteArray& window, const QByteArray& program) { told << window + ' ' + program; });
+  QObject::connect(&fixture.compositor, &Compositor::windowClosed, [&told](const QByteArray& window) { told << "-" + window; });
   fixture.hyprland.tell("openwindow>>ddd,1,peek,peek");
   fixture.hyprland.tell("openwindow>>eee,1,editor,title");
   fixture.hyprland.tell("closewindow>>eee");

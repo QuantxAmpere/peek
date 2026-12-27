@@ -41,8 +41,7 @@ void GlyphRows::lay() {
   if (columns_ > 0) {
     for (std::size_t block = 0; block < blocks_.size(); ++block) {
       rows_.push_back({.block = block, .isHeading = true});
-      for (std::size_t first = 0; first < blocks_[block].glyphs.size();
-           first += static_cast<std::size_t>(columns_))
+      for (std::size_t first = 0; first < blocks_[block].glyphs.size(); first += static_cast<std::size_t>(columns_))
         rows_.push_back({.block = block, .first = first});
     }
   }
@@ -63,20 +62,14 @@ void GlyphRows::pieces(qint64 index, const RowMetrics& metrics, std::vector<RowP
     const GlyphBlock& block = blocks_[row.block];
     const auto length = static_cast<int>(block.name.size());
     const QString amount = u"   "_s + formatCount(block.glyphs.size());
-    into.push_back({.text = block.name + amount,
-                    .style = {},
-                    .spans = {{.start = length,
-                               .length = static_cast<int>(amount.size()),
-                               .style = {.ink = Ink::kTextDim}}},
-                    .font = RowFont::kUi});
+    into.push_back({.text = block.name + amount, .style = {}, .spans = {{.start = length, .length = static_cast<int>(amount.size()), .style = {.ink = Ink::kTextDim}}}, .font = RowFont::kUi});
     return;
   }
   const int cell = static_cast<int>(std::lround(kCell * metrics.fontSize / kUsualSize * metrics.pixels));
   const auto known = pictures_.find(index);
   if (known == pictures_.end() || known->second.isStale || known->second.cell != cell) draw(index, cell);
   const Picture& picture = pictures_[index];
-  if (!picture.image.isNull() && picture.cell == cell)
-    into.push_back({.text = {}, .style = {}, .spans = {}, .picture = picture.image});
+  if (!picture.image.isNull() && picture.cell == cell) into.push_back({.text = {}, .style = {}, .spans = {}, .picture = picture.image});
 }
 
 void GlyphRows::draw(qint64 index, int cell) {
@@ -87,15 +80,11 @@ void GlyphRows::draw(qint64 index, int cell) {
   const Row& row = rows_[static_cast<std::size_t>(index)];
   const std::vector<FontGlyph>& all = blocks_[row.block].glyphs;
   std::vector<std::uint32_t> glyphs;
-  for (std::size_t i = row.first; i < std::min(all.size(), row.first + static_cast<std::size_t>(columns_));
-       ++i)
+  for (std::size_t i = row.first; i < std::min(all.size(), row.first + static_cast<std::size_t>(columns_)); ++i)
     glyphs.push_back(all[i].glyph);
   const Theme* theme = Theme::instance();
   picture.drawing = font_.draw<QImage>(
-      this, {.text = {}, .pixels = cell * kGlyph, .color = theme != nullptr ? theme->text() : QColor()},
-      [glyphs = std::move(glyphs), cell](FontFace& font, const FontWish& wish) {
-        return font.drawCells(glyphs, cell, wish);
-      },
+      this, {.text = {}, .pixels = cell * kGlyph, .color = theme != nullptr ? theme->text() : QColor()}, [glyphs = std::move(glyphs), cell](FontFace& font, const FontWish& wish) { return font.drawCells(glyphs, cell, wish); },
       [this, index](const QImage& image) {
         QImage& old = pictures_[index].image;
         pictureBytes_ += image.sizeInBytes() - old.sizeInBytes();
@@ -122,8 +111,7 @@ QVariantMap GlyphRows::at(double index, int column) const {
   const FontGlyph& glyph = all[place];
   const bool hasCode = glyph.code != FontGlyph::kNone;
   return {{u"glyph"_s, glyph.glyph},
-          {u"code"_s, hasCode ? u"U+%1"_s.arg(static_cast<std::uint32_t>(glyph.code), 4, 16, u'0').toUpper()
-                              : u"Glyph %1"_s.arg(glyph.glyph)},
+          {u"code"_s, hasCode ? u"U+%1"_s.arg(static_cast<std::uint32_t>(glyph.code), 4, 16, u'0').toUpper() : u"Glyph %1"_s.arg(glyph.glyph)},
           {u"name"_s, hasCode ? characterName(glyph.code) : font_.glyphName(glyph.glyph)}};
 }
 

@@ -20,14 +20,13 @@ class GcodePlayer : public QObject {
   Q_PROPERTY(peek::GcodeDocument* gcode READ gcode WRITE setGcode NOTIFY gcodeChanged)
   Q_PROPERTY(bool animated MEMBER isAnimated_ NOTIFY itemChanged)
   Q_PROPERTY(double time READ time NOTIFY changed)
-  Q_PROPERTY(int layer READ layer WRITE setLayer NOTIFY changed)  // the upper one that is shown, from 0
+  Q_PROPERTY(int layer READ layer WRITE setLayer NOTIFY changed)           // the upper one that is shown, from 0
   Q_PROPERTY(int lowest READ lowest WRITE setLowest NOTIFY lowestChanged)  // the lower one
-  Q_PROPERTY(double part READ part WRITE setPart NOTIFY changed)  // how much of the upper one is done, 0 to 1
+  Q_PROPERTY(double part READ part WRITE setPart NOTIFY changed)           // how much of the upper one is done, 0 to 1
   Q_PROPERTY(bool atEnd READ isAtEnd NOTIFY changed)
   Q_PROPERTY(bool playing READ isPlaying NOTIFY playingChanged)
   Q_PROPERTY(bool building READ isBuilding NOTIFY playingChanged)
-  Q_PROPERTY(double rate READ rate WRITE setRate NOTIFY
-                 rateChanged)  // times real time; 0: all of it in half a minute
+  Q_PROPERTY(double rate READ rate WRITE setRate NOTIFY rateChanged)  // times real time; 0: all of it in half a minute
 
  public:
   static constexpr double kBuilding = 1.2;  // seconds that it takes to build itself

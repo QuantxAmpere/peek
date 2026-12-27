@@ -33,8 +33,7 @@ QVector3D vector(double x, double y, double z) {
 
 // From the target to the eye.
 QVector3D outward(double yaw, double pitch) {
-  return vector(std::cos(radians(pitch)) * std::cos(radians(yaw)),
-                std::cos(radians(pitch)) * std::sin(radians(yaw)), std::sin(radians(pitch)));
+  return vector(std::cos(radians(pitch)) * std::cos(radians(yaw)), std::cos(radians(pitch)) * std::sin(radians(yaw)), std::sin(radians(pitch)));
 }
 
 QVector3D rightAt(double yaw) {
@@ -101,8 +100,7 @@ QVector3D OrbitCamera::eye() const {
 QVector3D OrbitCamera::rayAt(QPointF at) const {
   const double units = unitsPerPixel(1);
   const QPointF fromMiddle = at - QPointF(view_.width() / 2, view_.height() / 2);
-  return right() * static_cast<float>(fromMiddle.x() * units) -
-         up() * static_cast<float>(fromMiddle.y() * units) - outward(yaw_, pitch_);
+  return right() * static_cast<float>(fromMiddle.x() * units) - up() * static_cast<float>(fromMiddle.y() * units) - outward(yaw_, pitch_);
 }
 
 QVector3D OrbitCamera::right() const {
@@ -115,13 +113,10 @@ QVector3D OrbitCamera::up() const {
 
 QMatrix4x4 OrbitCamera::matrix() const {
   const double radius = std::max(1e-6, static_cast<double>(bounds_.radius()));
-  const double reach =
-      std::max(radius * 7, surroundings_) + static_cast<double>((target_ - bounds_.center()).length());
+  const double reach = std::max(radius * 7, surroundings_) + static_cast<double>((target_ - bounds_.center()).length());
   QMatrix4x4 matrix;
   const double aspect = view_.isEmpty() ? 1 : view_.width() / view_.height();
-  matrix.perspective(static_cast<float>(kFieldOfView), static_cast<float>(aspect),
-                     static_cast<float>(std::max(distance_ - reach, distance_ * 0.02)),
-                     static_cast<float>(distance_ + reach));
+  matrix.perspective(static_cast<float>(kFieldOfView), static_cast<float>(aspect), static_cast<float>(std::max(distance_ - reach, distance_ * 0.02)), static_cast<float>(distance_ + reach));
   matrix.lookAt(eye(), target_, up());
   return matrix;
 }
@@ -141,13 +136,9 @@ double OrbitCamera::fitDistance(double yaw, double pitch) const {
   const QVector3D half = bounds_.size() / 2;
   double distance = 1e-6;
   for (unsigned int index = 0; index < 8; ++index) {
-    const QVector3D corner((index & 1U) != 0 ? half.x() : -half.x(), (index & 2U) != 0 ? half.y() : -half.y(),
-                           (index & 4U) != 0 ? half.z() : -half.z());
-    const auto along = [&](const QVector3D& axis) {
-      return static_cast<double>(QVector3D::dotProduct(corner, axis));
-    };
-    distance = std::max({distance, along(toEye) + (std::abs(along(side)) * kMargin / horizontal),
-                         along(toEye) + (std::abs(along(upward)) * kMargin / vertical)});
+    const QVector3D corner((index & 1U) != 0 ? half.x() : -half.x(), (index & 2U) != 0 ? half.y() : -half.y(), (index & 4U) != 0 ? half.z() : -half.z());
+    const auto along = [&](const QVector3D& axis) { return static_cast<double>(QVector3D::dotProduct(corner, axis)); };
+    distance = std::max({distance, along(toEye) + (std::abs(along(side)) * kMargin / horizontal), along(toEye) + (std::abs(along(upward)) * kMargin / vertical)});
   }
   return distance;
 }
@@ -174,8 +165,7 @@ void OrbitCamera::panBy(QPointF distance) {
   isReturning_ = false;
   fits_ = false;
   const double units = unitsPerPixel(distance_);
-  target_ +=
-      up() * static_cast<float>(distance.y() * units) - right() * static_cast<float>(distance.x() * units);
+  target_ += up() * static_cast<float>(distance.y() * units) - right() * static_cast<float>(distance.x() * units);
   limit();
   Q_EMIT changed();
 }
@@ -185,8 +175,7 @@ void OrbitCamera::zoomBy(double factor, QPointF at) {
   fits_ = false;
   anchor_ = at - QPointF(view_.width() / 2, view_.height() / 2);
   const double closest = std::max(1e-6, static_cast<double>(bounds_.radius()) * kClosest);
-  distanceTarget_ =
-      std::clamp(distanceTarget_ / factor, closest, std::max(closest, fitDistance() * kFarthest));
+  distanceTarget_ = std::clamp(distanceTarget_ / factor, closest, std::max(closest, fitDistance() * kFarthest));
   wake();
 }
 
@@ -246,8 +235,7 @@ void OrbitCamera::limit() {
 // What is under the anchor, at the depth of the target, stays there.
 void OrbitCamera::applyDistance(double distance) {
   const double shift = unitsPerPixel(distance_) - unitsPerPixel(distance);
-  target_ +=
-      right() * static_cast<float>(anchor_.x() * shift) - up() * static_cast<float>(anchor_.y() * shift);
+  target_ += right() * static_cast<float>(anchor_.x() * shift) - up() * static_cast<float>(anchor_.y() * shift);
   distance_ = distance;
 }
 

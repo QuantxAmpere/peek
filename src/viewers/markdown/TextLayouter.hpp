@@ -22,8 +22,7 @@ struct TextLook {
 // it: the boxes of code and keys, and the links.
 class TextLayouter {
  public:
-  TextLayouter(const QFont& ui, const QFont& mono, const Palette& palette)
-      : ui_(ui), mono_(mono), palette_(palette) {}
+  TextLayouter(const QFont& ui, const QFont& mono, const Palette& palette) : ui_(ui), mono_(mono), palette_(palette) {}
 
   struct Laid {
     std::shared_ptr<QTextLayout> layout;

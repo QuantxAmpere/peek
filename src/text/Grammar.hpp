@@ -24,8 +24,7 @@ class SyntaxQuery {
   struct Word;
 
   // Null if it does not fit to the language.
-  static std::unique_ptr<const SyntaxQuery> compile(const TSLanguage* language, const QByteArray& source,
-                                                    const QString& name);
+  static std::unique_ptr<const SyntaxQuery> compile(const TSLanguage* language, const QByteArray& source, const QString& name);
   ~SyntaxQuery();
   Q_DISABLE_COPY_MOVE(SyntaxQuery)
 

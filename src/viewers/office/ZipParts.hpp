@@ -16,8 +16,7 @@ class ZipParts {
   using Wanted = std::function<bool(const QByteArray& name)>;
 
   // Of each file, only about as many bytes as `mostOfEach` from the beginning.
-  static Result<ZipParts> read(const QByteArray& path, const Wanted& wanted, const std::stop_token& stop,
-                               qint64 mostOfEach = std::numeric_limits<qint64>::max());
+  static Result<ZipParts> read(const QByteArray& path, const Wanted& wanted, const std::stop_token& stop, qint64 mostOfEach = std::numeric_limits<qint64>::max());
 
   // Empty if it is not there.
   QByteArray find(const QByteArray& name) const { return parts_.value(name); }

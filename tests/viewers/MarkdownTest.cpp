@@ -20,23 +20,18 @@ QString formatted(const MarkdownText& text, bool MarkdownFormat::* what) {
 }
 
 FlowLayout lay(const QByteArray& text, MarkdownView view = {}) {
-  MarkdownLayouter layouter(
-      TextLayouter(QFont(), QFont(), Palette()), std::move(view),
-      [](const QString& source) { return source == u"there.png"_s ? QSizeF(400, 200) : QSizeF(); });
+  MarkdownLayouter layouter(TextLayouter(QFont(), QFont(), Palette()), std::move(view), [](const QString& source) { return source == u"there.png"_s ? QSizeF(400, 200) : QSizeF(); });
   return layouter.lay(parseMarkdown(text), {});
 }
 
 int countTexts(const FlowLayout& layout) {
-  return static_cast<int>(std::ranges::count_if(layout.fragments, [](const FlowFragment& each) {
-    return std::holds_alternative<FlowText>(each.what);
-  }));
+  return static_cast<int>(std::ranges::count_if(layout.fragments, [](const FlowFragment& each) { return std::holds_alternative<FlowText>(each.what); }));
 }
 
 }  // namespace
 
 TEST_CASE("Blocks of Markdown") {
-  const auto document =
-      parseMarkdown("# Title\n\ntext\nmore\n\n- a\n- b\n\n  c\n\n1. x\n\n```cpp\nint a;\n```\n\n---\n");
+  const auto document = parseMarkdown("# Title\n\ntext\nmore\n\n- a\n- b\n\n  c\n\n1. x\n\n```cpp\nint a;\n```\n\n---\n");
   REQUIRE(document.children.size() == 6);
   CHECK(document.children[0].kind == Kind::kHeading);
   CHECK(document.children[0].level == 1);
@@ -66,8 +61,7 @@ TEST_CASE("Styles in a paragraph") {
 }
 
 TEST_CASE("Notes, tasks and tables") {
-  const auto document =
-      parseMarkdown("> [!WARNING]\n> Careful.\n\n- [x] a\n- [ ] b\n\n| a | b |\n|:-:|--:|\n| 1 | 2 |\n");
+  const auto document = parseMarkdown("> [!WARNING]\n> Careful.\n\n- [x] a\n- [ ] b\n\n| a | b |\n|:-:|--:|\n| 1 | 2 |\n");
   CHECK(document.children[0].label == u"warning"_s);
   CHECK(document.children[0].children[0].text.text == u"Careful."_s);
   CHECK(document.children[1].children[0].level == 1);
@@ -119,8 +113,7 @@ TEST_CASE("Settings in front of the text") {
 }
 
 TEST_CASE("A document gets its places") {
-  const FlowLayout layout =
-      lay("# A\n\ntext [b](#c)\n\n# A\n\n![x](there.png)\n\n![x](https://example.org/x.png)\n");
+  const FlowLayout layout = lay("# A\n\ntext [b](#c)\n\n# A\n\n![x](there.png)\n\n![x](https://example.org/x.png)\n");
   CHECK(layout.anchors.contains(u"a"_s));
   CHECK(layout.anchors.value(u"a-1"_s) > layout.anchors.value(u"a"_s));
   REQUIRE(layout.links.size() == 1);
@@ -151,8 +144,7 @@ TEST_CASE("Tables stay in the column") {
   QByteArray words = "word";
   for (int i = 0; i < 60; ++i)
     words += " word";
-  const FlowLayout layout =
-      lay("| a | b |\n|---|---|\n| 1 | " + words + " |\n", {.width = 400, .scale = 1, .toggled = {}});
+  const FlowLayout layout = lay("| a | b |\n|---|---|\n| 1 | " + words + " |\n", {.width = 400, .scale = 1, .toggled = {}});
   for (const FlowFragment& each : layout.fragments)
     CHECK(each.area.right() <= 401);
 }

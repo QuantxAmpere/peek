@@ -18,8 +18,7 @@ int lengthOf(unsigned char first) {
 
 LineText showLine(QByteArrayView line, const std::vector<ByteSpan>& spans) {
   LineText shown;
-  const bool isPlain = std::ranges::all_of(line.first(std::min<qsizetype>(line.size(), LineText::kMost)),
-                                           [](char each) { return each >= ' ' && each < 0x7f; });
+  const bool isPlain = std::ranges::all_of(line.first(std::min<qsizetype>(line.size(), LineText::kMost)), [](char each) { return each >= ' ' && each < 0x7f; });
   if (isPlain) {
     shown.text = QString::fromLatin1(line.first(std::min<qsizetype>(line.size(), LineText::kMost)));
     shown.spans.reserve(spans.size());
@@ -66,8 +65,7 @@ LineText showBytes(QByteArrayView line) {
     const int start = static_cast<int>(shown.text.size());
     const int length = static_cast<int>(name.size());
     shown.text += name;
-    if (!shown.spans.empty() && shown.spans.back().style == style &&
-        shown.spans.back().start + shown.spans.back().length == start) {
+    if (!shown.spans.empty() && shown.spans.back().style == style && shown.spans.back().start + shown.spans.back().length == start) {
       shown.spans.back().length += length;
     } else {
       shown.spans.push_back({.start = start, .length = length, .style = style});

@@ -15,8 +15,7 @@ constexpr double kMostPixels = 12e6;  // for one page
 
 }  // namespace
 
-std::map<int, PdfSource::Overview> drawFirstPages(MuPdf& file, const std::vector<QSizeF>& sizes,
-                                                  const PdfRequest& request, const std::stop_token& stop) {
+std::map<int, PdfSource::Overview> drawFirstPages(MuPdf& file, const std::vector<QSizeF>& sizes, const PdfRequest& request, const std::stop_token& stop) {
   std::map<int, PdfSource::Overview> overviews;
   const PageLayout layout(sizes);
   const int first = std::clamp(request.place.page, 0, layout.count() - 1);
@@ -29,10 +28,8 @@ std::map<int, PdfSource::Overview> drawFirstPages(MuPdf& file, const std::vector
     const QSizeF size = layout.size(page);
     bottom += (size.height() + PageLayout::kGap) * shown;
     const bool isLarge = size.width() * size.height() * shown * shown > kMostPixels;
-    const double scale =
-        request.isPreload && !isLarge ? shown : PdfSource(nullptr, layout, {}).previewScale(page);
-    const QRect whole(0, 0, static_cast<int>(std::ceil(size.width() * scale)),
-                      static_cast<int>(std::ceil(size.height() * scale)));
+    const double scale = request.isPreload && !isLarge ? shown : PdfSource(nullptr, layout, {}).previewScale(page);
+    const QRect whole(0, 0, static_cast<int>(std::ceil(size.width() * scale)), static_cast<int>(std::ceil(size.height() * scale)));
     QImage image = file.render(page, scale, whole, stop);
     if (!image.isNull()) overviews[page] = {.image = std::move(image), .scale = scale};
     if (!request.isPreload) break;
@@ -40,8 +37,7 @@ std::map<int, PdfSource::Overview> drawFirstPages(MuPdf& file, const std::vector
   return overviews;
 }
 
-Result<PdfStep> loadPdf(const PdfRequest& request, const std::stop_token& stop,
-                        const std::function<void(PdfStep)>& publish) {
+Result<PdfStep> loadPdf(const PdfRequest& request, const std::stop_token& stop, const std::function<void(PdfStep)>& publish) {
   auto file = MuPdf::open(request.path);
   if (!file) return std::unexpected(file.error());
   PdfStep step{.file = *file, .sizes = {}, .overviews = {}};
@@ -58,8 +54,7 @@ Result<PdfStep> loadPdf(const PdfRequest& request, const std::stop_token& stop,
   return step;
 }
 
-std::vector<QSizeF> measurePages(MuPdf& file, std::vector<QSizeF> sizes, const std::stop_token& stop,
-                                 const std::function<void(const std::vector<QSizeF>&)>& publish) {
+std::vector<QSizeF> measurePages(MuPdf& file, std::vector<QSizeF> sizes, const std::stop_token& stop, const std::function<void(const std::vector<QSizeF>&)>& publish) {
   auto last = std::chrono::steady_clock::now();
   for (std::size_t page = 0; page < sizes.size() && !stop.stop_requested(); ++page) {
     sizes[page] = file.pageSize(static_cast<int>(page));

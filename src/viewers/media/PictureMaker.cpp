@@ -35,21 +35,12 @@ void PictureMaker::create() {
     return;
   }
   gl_ = context_->extraFunctions();
-  mpv_opengl_init_params functions{
-      .get_proc_address =
-          [](void* /*context*/, const char* name) {
-            return reinterpret_cast<void*>(QOpenGLContext::currentContext()->getProcAddress(name));
-          },
-      .get_proc_address_ctx = nullptr};
+  mpv_opengl_init_params functions{.get_proc_address = [](void* /*context*/, const char* name) { return reinterpret_cast<void*>(QOpenGLContext::currentContext()->getProcAddress(name)); }, .get_proc_address_ctx = nullptr};
   std::string api = MPV_RENDER_API_TYPE_OPENGL;
   int isAdvanced = 1;
-  std::vector<mpv_render_param> parameters = {
-      {.type = MPV_RENDER_PARAM_API_TYPE, .data = api.data()},
-      {.type = MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, .data = &functions},
-      {.type = MPV_RENDER_PARAM_ADVANCED_CONTROL, .data = &isAdvanced}};
+  std::vector<mpv_render_param> parameters = {{.type = MPV_RENDER_PARAM_API_TYPE, .data = api.data()}, {.type = MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, .data = &functions}, {.type = MPV_RENDER_PARAM_ADVANCED_CONTROL, .data = &isAdvanced}};
   // Decoding on AMD and Intel needs it.
-  if (const auto* wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>())
-    parameters.push_back({.type = MPV_RENDER_PARAM_WL_DISPLAY, .data = wayland->display()});
+  if (const auto* wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>()) parameters.push_back({.type = MPV_RENDER_PARAM_WL_DISPLAY, .data = wayland->display()});
   parameters.push_back({.type = MPV_RENDER_PARAM_INVALID, .data = nullptr});
   // mpv would try every way of decoding on a graphics card, and some take long and keep a lot of memory for
   // nothing.
@@ -157,14 +148,8 @@ void PictureMaker::draw(bool isForced) {
   // mpv goes on only when somebody has taken its picture.
   int isSkipped = isHidden ? 1 : 0;
   if (!isHidden) prepare(slots_[next_], size);
-  mpv_opengl_fbo target{.fbo = static_cast<int>(slots_[next_].framebuffer),
-                        .w = size.width(),
-                        .h = size.height(),
-                        .internal_format = GL_RGBA8};
-  std::array<mpv_render_param, 3> parameters = {
-      {{.type = MPV_RENDER_PARAM_OPENGL_FBO, .data = &target},
-       {.type = MPV_RENDER_PARAM_SKIP_RENDERING, .data = &isSkipped},
-       {.type = MPV_RENDER_PARAM_INVALID, .data = nullptr}}};
+  mpv_opengl_fbo target{.fbo = static_cast<int>(slots_[next_].framebuffer), .w = size.width(), .h = size.height(), .internal_format = GL_RGBA8};
+  std::array<mpv_render_param, 3> parameters = {{{.type = MPV_RENDER_PARAM_OPENGL_FBO, .data = &target}, {.type = MPV_RENDER_PARAM_SKIP_RENDERING, .data = &isSkipped}, {.type = MPV_RENDER_PARAM_INVALID, .data = nullptr}}};
   mpv_render_context_render(render_, parameters.data());
   if (!isHidden) publish(false);
 }
@@ -174,8 +159,7 @@ void PictureMaker::upload(const QImage& still) {
   const Slot& slot = slots_[next_];
   prepare(slots_[next_], still.size());
   gl_->glBindTexture(GL_TEXTURE_2D, slot.texture);
-  gl_->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, still.width(), still.height(), GL_RGBA, GL_UNSIGNED_BYTE,
-                       still.constBits());
+  gl_->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, still.width(), still.height(), GL_RGBA, GL_UNSIGNED_BYTE, still.constBits());
   gl_->glBindTexture(GL_TEXTURE_2D, 0);
   publish(true);
 }
@@ -198,9 +182,7 @@ std::optional<PictureMaker::Picture> PictureMaker::take() {
   if (!newest_) return std::nullopt;
   const Slot& slot = slots_[*newest_];
   // Only the GPU waits for it.
-  if (slot.fence != nullptr)
-    QOpenGLContext::currentContext()->extraFunctions()->glWaitSync(static_cast<GLsync>(slot.fence), 0,
-                                                                   GL_TIMEOUT_IGNORED);
+  if (slot.fence != nullptr) QOpenGLContext::currentContext()->extraFunctions()->glWaitSync(static_cast<GLsync>(slot.fence), 0, GL_TIMEOUT_IGNORED);
   return Picture{.texture = slot.texture, .size = slot.size, .isStill = slot.isStill};
 }
 

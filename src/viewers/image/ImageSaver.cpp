@@ -40,8 +40,7 @@ Result<QImage> readWhole(const QByteArray& path, const std::stop_token& stop) {
   if (stop.stop_requested()) return failed(Error::Kind::kCancelled, {});
   if (image.isNull()) return failed(Error::Kind::kBroken, reader.errorString());
   const bool isDeep = image.pixelFormat().redSize() > 8;
-  const auto wanted = image.hasAlphaChannel() ? (isDeep ? QImage::Format_RGBA64 : QImage::Format_ARGB32)
-                                              : (isDeep ? QImage::Format_RGBX64 : QImage::Format_RGB32);
+  const auto wanted = image.hasAlphaChannel() ? (isDeep ? QImage::Format_RGBA64 : QImage::Format_ARGB32) : (isDeep ? QImage::Format_RGBX64 : QImage::Format_RGB32);
   const QColorSpace screen(QColorSpace::SRgb);
   if (image.colorSpace().isValid() && image.colorSpace() != screen) image.convertToColorSpace(screen, wanted);
   if (image.format() != wanted) image.convertTo(wanted);
@@ -74,15 +73,13 @@ Result<QByteArray> encoded(QImage image, const QByteArray& format) {
 
 // Says how the pixels of the original lie in its file, which has nothing to do with the new one.
 bool isAboutPixels(const Exiv2::Exifdatum& entry) {
-  static constexpr std::array<std::string_view, 24> kNames = {
-      "ImageWidth",     "ImageLength",  "BitsPerSample",    "Compression",      "PhotometricInterpretation",
-      "StripOffsets",   "RowsPerStrip", "StripByteCounts",  "SamplesPerPixel",  "PlanarConfiguration",
-      "TileWidth",      "TileLength",   "TileOffsets",      "TileByteCounts",   "Predictor",
-      "ExtraSamples",   "SampleFormat", "ColorMap",         "SubIFDs",          "JPEGTables",
-      "NewSubfileType", "FillOrder",    "TransferFunction", "InterColorProfile"};
+  static constexpr std::array<std::string_view, 24> kNames = {"ImageWidth",     "ImageLength",  "BitsPerSample",    "Compression",      "PhotometricInterpretation",
+                                                              "StripOffsets",   "RowsPerStrip", "StripByteCounts",  "SamplesPerPixel",  "PlanarConfiguration",
+                                                              "TileWidth",      "TileLength",   "TileOffsets",      "TileByteCounts",   "Predictor",
+                                                              "ExtraSamples",   "SampleFormat", "ColorMap",         "SubIFDs",          "JPEGTables",
+                                                              "NewSubfileType", "FillOrder",    "TransferFunction", "InterColorProfile"};
   const std::string group = entry.groupName();
-  return group.starts_with("SubImage") || group.starts_with("Image2") || group.starts_with("Image3") ||
-         (group == "Image" && std::ranges::contains(kNames, std::string_view(entry.tagName())));
+  return group.starts_with("SubImage") || group.starts_with("Image2") || group.starts_with("Image3") || (group == "Image" && std::ranges::contains(kNames, std::string_view(entry.tagName())));
 }
 
 // Takes over what the camera and other programs have written about the image. False if there is something,
@@ -100,20 +97,16 @@ bool copyFacts(const QByteArray& from, QSize size, QByteArray& into) {
     Exiv2::ExifThumb(exif).erase();
     for (auto entry = exif.begin(); entry != exif.end();)
       entry = isAboutPixels(*entry) ? exif.erase(entry) : std::next(entry);
-    if (exif.findKey(Exiv2::ExifKey("Exif.Image.Orientation")) != exif.end())
-      exif["Exif.Image.Orientation"] = std::uint16_t{1};
+    if (exif.findKey(Exiv2::ExifKey("Exif.Image.Orientation")) != exif.end()) exif["Exif.Image.Orientation"] = std::uint16_t{1};
     if (exif.findKey(Exiv2::ExifKey("Exif.Photo.PixelXDimension")) != exif.end()) {
       exif["Exif.Photo.PixelXDimension"] = static_cast<std::uint32_t>(size.width());
       exif["Exif.Photo.PixelYDimension"] = static_cast<std::uint32_t>(size.height());
     }
-    if (exif.findKey(Exiv2::ExifKey("Exif.Photo.ColorSpace")) != exif.end())
-      exif["Exif.Photo.ColorSpace"] = std::uint16_t{1};  // sRGB
+    if (exif.findKey(Exiv2::ExifKey("Exif.Photo.ColorSpace")) != exif.end()) exif["Exif.Photo.ColorSpace"] = std::uint16_t{1};  // sRGB
     Exiv2::XmpData xmp = original->xmpData();
-    if (const auto turned = xmp.findKey(Exiv2::XmpKey("Xmp.tiff.Orientation")); turned != xmp.end())
-      turned->setValue("1");
+    if (const auto turned = xmp.findKey(Exiv2::XmpKey("Xmp.tiff.Orientation")); turned != xmp.end()) turned->setValue("1");
 
-    const auto image = Exiv2::ImageFactory::open(reinterpret_cast<const Exiv2::byte*>(into.constData()),
-                                                 static_cast<std::size_t>(into.size()));
+    const auto image = Exiv2::ImageFactory::open(reinterpret_cast<const Exiv2::byte*>(into.constData()), static_cast<std::size_t>(into.size()));
     image->readMetadata();
     image->setExifData(exif);
     image->setXmpData(xmp);
@@ -152,18 +145,13 @@ QString editedName(const QString& name, bool hasAlpha) {
 Result<SaveResult> saveImage(const SaveRequest& request, const std::stop_token& stop) {
   const FileInfo target = probeFile(uriFromPath(request.to));
   if (request.known && target.key() != *request.known) return SaveResult::kHasChanged;
-  if (request.isNew && target.exists)
-    return failed(Error::Kind::kNoPermission, u"There is a file with this name already."_s);
+  if (request.isNew && target.exists) return failed(Error::Kind::kNoPermission, u"There is a file with this name already."_s);
   // A new name says what it should be. The old one may be wrong, and what is inside counts.
   const bool isSame = request.to == request.from;
-  const QByteArray format =
-      isSame ? QImageReader::imageFormat(QFile::decodeName(request.from)) : suffixOf(request.to);
+  const QByteArray format = isSame ? QImageReader::imageFormat(QFile::decodeName(request.from)) : suffixOf(request.to);
   if (!canWriteImage(format)) {
     if (isSame) return SaveResult::kIsReadOnly;
-    return failed(Error::Kind::kUnsupported,
-                  format.isEmpty()
-                      ? u"The name needs an ending like .jpg or .png."_s
-                      : u"There is no way to write .%1 files."_s.arg(QString::fromLatin1(format)));
+    return failed(Error::Kind::kUnsupported, format.isEmpty() ? u"The name needs an ending like .jpg or .png."_s : u"There is no way to write .%1 files."_s.arg(QString::fromLatin1(format)));
   }
   auto read = readWhole(request.from, stop);
   if (!read) return std::unexpected(read.error());
@@ -179,8 +167,7 @@ Result<SaveResult> saveImage(const SaveRequest& request, const std::stop_token& 
 
   // Next to the old one until it is complete. Keeps the permissions, and follows links.
   QSaveFile file(QFile::decodeName(request.to));
-  if (!file.open(QIODevice::WriteOnly) || file.write(*bytes) != bytes->size() || !file.commit())
-    return failed(Error::Kind::kNoPermission, file.errorString());
+  if (!file.open(QIODevice::WriteOnly) || file.write(*bytes) != bytes->size() || !file.commit()) return failed(Error::Kind::kNoPermission, file.errorString());
   return hasAll ? SaveResult::kSaved : SaveResult::kSavedWithoutFacts;
 }
 

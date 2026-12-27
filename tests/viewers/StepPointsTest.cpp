@@ -17,8 +17,7 @@ std::vector<CloudPoint> scan(const QByteArray& content) {
   file.write(content);
   file.close();
   std::vector<CloudPoint> all;
-  StepPoints::scan(QFile::encodeName(file.fileName()), {},
-                   [&all](Cloud cloud) { all.insert(all.end(), cloud.points.begin(), cloud.points.end()); });
+  StepPoints::scan(QFile::encodeName(file.fileName()), {}, [&all](Cloud cloud) { all.insert(all.end(), cloud.points.begin(), cloud.points.end()); });
   return all;
 }
 
@@ -57,8 +56,7 @@ TEST_CASE("The points of a whole file") {
     QByteArray content = head;
     int count = 0;
     while (content.size() < 9'000'000) {
-      content += "#2=CARTESIAN_POINT('" + QByteArray(count % 97, 'x') + "',(" + QByteArray::number(count) +
-                 ".,0.,0.));\n";
+      content += "#2=CARTESIAN_POINT('" + QByteArray(count % 97, 'x') + "',(" + QByteArray::number(count) + ".,0.,0.));\n";
       ++count;
     }
     const auto points = scan(content);
@@ -98,8 +96,7 @@ TEST_CASE("The nearest edge is found") {
   CHECK(isNear(nearest.to({70, 40, -5}), {70, 50, 0}));
   CHECK(NearestEdge({}).to({1, 2, 3}) == QVector3D(1, 2, 3));
 
-  const auto cloud =
-      std::make_shared<const Cloud>(Cloud{.points = {{.from = {30, 10, 5}, .to = {}}}, .bounds = {}});
+  const auto cloud = std::make_shared<const Cloud>(Cloud{.points = {{.from = {30, 10, 5}, .to = {}}}, .bounds = {}});
   const Cloud settled = NearestEdge::settle({cloud, cloud}, edges, {});
   REQUIRE(settled.points.size() == 2);
   CHECK(settled.points[1].from == QVector3D(30, 10, 5));

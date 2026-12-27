@@ -23,8 +23,7 @@ TEST_CASE("Quoted text can be read back") {
 }
 
 TEST_CASE("Broken messages are refused") {
-  for (const char* text :
-       {"", "{", "[]", R"({"a"})", R"({"a":})", R"({"a":"b)", R"({"a":1)", R"({"a":{}})"}) {
+  for (const char* text : {"", "{", "[]", R"({"a"})", R"({"a":})", R"({"a":"b)", R"({"a":1)", R"({"a":{}})"}) {
     CAPTURE(text);
     CHECK_FALSE(json::parse(text));
   }

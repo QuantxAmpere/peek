@@ -8,8 +8,7 @@ namespace peek {
 // an animation.
 class PictureSource : public TileSource {
  public:
-  PictureSource(QImage picture, QSizeF size, bool isUnfinished = false)
-      : picture_(std::move(picture)), size_(size), isUnfinished_(isUnfinished) {}
+  PictureSource(QImage picture, QSizeF size, bool isUnfinished = false) : picture_(std::move(picture)), size_(size), isUnfinished_(isUnfinished) {}
 
   QSizeF partSize(int /*part*/) const override { return size_; }
 
@@ -25,10 +24,7 @@ class PictureSource : public TileSource {
 
   double overviewScale(int /*part*/) const override { return picture_.width() / size_.width(); }
 
-  QImage render(int /*part*/, double /*scale*/, QRect /*pixels*/,
-                const std::stop_token& /*stop*/) const override {
-    return {};
-  }
+  QImage render(int /*part*/, double /*scale*/, QRect /*pixels*/, const std::stop_token& /*stop*/) const override { return {}; }
 
  private:
   QImage picture_;

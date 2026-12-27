@@ -30,8 +30,7 @@ bool isUpright(double angle) {
 }
 
 QRect wholePart(QSizeF partSize, double scale) {
-  return {0, 0, static_cast<int>(std::ceil(partSize.width() * scale)),
-          static_cast<int>(std::ceil(partSize.height() * scale))};
+  return {0, 0, static_cast<int>(std::ceil(partSize.width() * scale)), static_cast<int>(std::ceil(partSize.height() * scale))};
 }
 
 // The rectangle in pixels that a job draws for a tile: one more on every side, so that no seams show when it
@@ -50,8 +49,7 @@ QPointF rounded(QPointF point) {
 
 }  // namespace
 
-TileSurface::TileSurface(QQuickItem* parent)
-    : QQuickItem(parent), cache_(kCacheLimit), previews_(kPreviewLimit) {
+TileSurface::TileSurface(QQuickItem* parent) : QQuickItem(parent), cache_(kCacheLimit), previews_(kPreviewLimit) {
   setFlag(ItemHasContents);
   settleTimer_.setSingleShot(true);
   settleTimer_.setInterval(kSettles);
@@ -209,8 +207,7 @@ void TileSurface::plan() {
     // Sharp tiles would be out of sight before they are there, so the small pictures come first.
     const double seconds = sincePlan_.isValid() ? static_cast<double>(sincePlan_.nsecsElapsed()) / 1e9 : 1;
     const TileView now = view();
-    const double screens =
-        std::max(std::abs(moved.x()) / now.area().width(), std::abs(moved.y()) / now.area().height());
+    const double screens = std::max(std::abs(moved.x()) / now.area().width(), std::abs(moved.y()) / now.area().height());
     isRushing_ = screens > kRushing * std::max(seconds, 0.004);
     if (isRushing_) restTimer_.start();
     sincePlan_.start();
@@ -246,23 +243,18 @@ void TileSurface::planPreviews() {
 
 void TileSurface::runJobs() {
   if (source_->isUnfinished()) return;
-  const auto isPlanned = [](const std::vector<TileKey>& plan) {
-    return [&plan](const auto& job) { return std::ranges::find(plan, job.first) != plan.end(); };
-  };
+  const auto isPlanned = [](const std::vector<TileKey>& plan) { return [&plan](const auto& job) { return std::ranges::find(plan, job.first) != plan.end(); }; };
   std::erase_if(running_, std::not_fn(isPlanned(plan_.tiles)));
   std::erase_if(runningPreviews_, std::not_fn(isPlanned(previewPlan_)));
 
   // Few at a time, because the order may be another one in the next frame.
   const auto most = static_cast<std::size_t>(std::max(1, provider_->jobs().interactiveThreads() - 1));
   const auto hasRoom = [&] { return running_.size() + runningPreviews_.size() < most; };
-  const auto partSize = [this](const TileKey& key) {
-    return parts_[static_cast<std::size_t>(key.part)].size;
-  };
+  const auto partSize = [this](const TileKey& key) { return parts_[static_cast<std::size_t>(key.part)].size; };
   const auto startPreviews = [&](std::span<const TileKey> keys) {
     for (const TileKey& key : keys) {
       if (!hasRoom()) return;
-      if (!previews_.contains(key) && !runningPreviews_.contains(key))
-        render(key, wholePart(partSize(key), key.scale), previews_, runningPreviews_);
+      if (!previews_.contains(key) && !runningPreviews_.contains(key)) render(key, wholePart(partSize(key), key.scale), previews_, runningPreviews_);
     }
   };
   const auto startTiles = [&](std::span<const TileKey> keys) {
@@ -271,8 +263,7 @@ void TileSurface::runJobs() {
       if (!hasRoom()) return;
       // A heavy page needs all threads for its sharp tiles. The small picture is there much sooner alone.
       if (hasNoPicture(key.part)) continue;
-      if (!cache_.contains(key) && !running_.contains(key))
-        render(key, withBorder(tilePixels(partSize(key), key), partSize(key), key.scale), cache_, running_);
+      if (!cache_.contains(key) && !running_.contains(key)) render(key, withBorder(tilePixels(partSize(key), key), partSize(key), key.scale), cache_, running_);
     }
   };
   const std::span previews(previewPlan_);
@@ -285,17 +276,12 @@ void TileSurface::runJobs() {
 
 bool TileSurface::hasNoPicture(int part) const {
   const double scale = source_->previewScale(part);
-  return scale > 0 && source_->overview(part).isNull() &&
-         !previews_.contains({.generation = generation_, .part = part, .scale = scale, .x = 0, .y = 0});
+  return scale > 0 && source_->overview(part).isNull() && !previews_.contains({.generation = generation_, .part = part, .scale = scale, .x = 0, .y = 0});
 }
 
-void TileSurface::render(const TileKey& key, QRect pixels, TileCache& cache,
-                         std::map<TileKey, Job>& running) {
+void TileSurface::render(const TileKey& key, QRect pixels, TileCache& cache, std::map<TileKey, Job>& running) {
   running.emplace(key, provider_->jobs().run(
-                           JobPriority::kInteractive, this,
-                           [source = source_, key, pixels](const std::stop_token& stop) {
-                             return source->render(key.part, key.scale, pixels, stop);
-                           },
+                           JobPriority::kInteractive, this, [source = source_, key, pixels](const std::stop_token& stop) { return source->render(key.part, key.scale, pixels, stop); },
                            [this, key, pixels, &cache, &running](QImage image) {
                              running.erase(key);
                              cache.insert(key, std::move(image), pixels);
@@ -324,12 +310,9 @@ void TileSurface::collectDrawn() {
     // Everything that covers a piece of the view, the sharpest on top.
     for (const auto& [key, tile] : cache_.tiles()) {
       if (static_cast<std::size_t>(key.part) >= parts_.size()) continue;
-      if (tileArea(parts_[static_cast<std::size_t>(key.part)], key).intersects(visible))
-        drawn_.push_back(key);
+      if (tileArea(parts_[static_cast<std::size_t>(key.part)], key).intersects(visible)) drawn_.push_back(key);
     }
-    std::ranges::sort(drawn_, {}, [this](const TileKey& key) {
-      return std::tuple(key.generation, key.scale == sharpScale_, key.scale);
-    });
+    std::ranges::sort(drawn_, {}, [this](const TileKey& key) { return std::tuple(key.generation, key.scale == sharpScale_, key.scale); });
     for (const TileKey& key : drawn_)
       cache_.see(key);
   }
@@ -355,10 +338,7 @@ void TileSurface::setBlank(bool blank) {
 // One frame. Runs on the render thread while the GUI thread waits.
 class TileSurface::Painter {
  public:
-  Painter(TileSurface& surface, TileNode& node)
-      : surface_(surface),
-        node_(node),
-        isOnPixels_(isUpright(surface.angle_) && !surface.settleTimer_.isActive()) {
+  Painter(TileSurface& surface, TileNode& node) : surface_(surface), node_(node), isOnPixels_(isUpright(surface.angle_) && !surface.settleTimer_.isActive()) {
     const TileSource& source = *surface.source_;
     filtering_ = source.isPixels() && surface.zoom_ > kHardPixels ? QSGTexture::Nearest : QSGTexture::Linear;
     toScreen_ = surface.view().transform();
@@ -377,11 +357,8 @@ class TileSurface::Painter {
     const TileSource& source = *surface_.source_;
     node_.setMatrix(QMatrix4x4(toScreen_ * QTransform::fromScale(1 / ratio, 1 / ratio)));
     std::erase_if(node_.tiles, [this](const auto& each) { return !surface_.cache_.contains(each.first); });
-    std::erase_if(node_.previews,
-                  [this](const auto& each) { return !surface_.previews_.contains(each.first); });
-    std::erase_if(node_.overviews, [&](const auto& each) {
-      return each.first >= source.partCount() || source.overview(each.first).isNull();
-    });
+    std::erase_if(node_.previews, [this](const auto& each) { return !surface_.previews_.contains(each.first); });
+    std::erase_if(node_.overviews, [&](const auto& each) { return each.first >= source.partCount() || source.overview(each.first).isNull(); });
 
     node_.setColors(surface_.colors_);
     node_.startLayer();
@@ -390,8 +367,7 @@ class TileSurface::Painter {
     std::vector<std::pair<TileKey, QSGTexture*>> tiles;
     tiles.reserve(surface_.plan_.tiles.size());
     for (const TileKey& key : surface_.drawn_) {
-      if (QSGTexture* texture = textureFor(key, surface_.cache_, node_.tiles))
-        tiles.emplace_back(key, texture);
+      if (QSGTexture* texture = textureFor(key, surface_.cache_, node_.tiles)) tiles.emplace_back(key, texture);
     }
     const bool isCovered = surface_.isSharp_ && tiles.size() == surface_.drawn_.size();
     addWholeParts(isCovered);
@@ -405,8 +381,7 @@ class TileSurface::Painter {
     if (surface_.parts_.size() == 1) {
       addVeil();
       const bool hasChecker = source.hasAlpha() && !source.isUnfinished();
-      node_.setChecker(hasChecker ? partArea(0) : QRectF(), toScreen_, surface_.checkerLight_,
-                       surface_.checkerDark_);
+      node_.setChecker(hasChecker ? partArea(0) : QRectF(), toScreen_, surface_.checkerLight_, surface_.checkerDark_);
     }
     if (isLeftOver_) QMetaObject::invokeMethod(&surface_, &QQuickItem::update, Qt::QueuedConnection);
   }
@@ -419,13 +394,10 @@ class TileSurface::Painter {
     return position - base_;
   }
 
-  QRectF partArea(int part) const {
-    return {partOrigin(part), surface_.parts_[static_cast<std::size_t>(part)].size};
-  }
+  QRectF partArea(int part) const { return {partOrigin(part), surface_.parts_[static_cast<std::size_t>(part)].size}; }
 
   // Null if there is none yet, or if this frame has uploaded enough already.
-  QSGTexture* textureFor(const TileKey& key, TileCache& cache,
-                         std::map<TileKey, std::unique_ptr<QSGTexture>>& textures) {
+  QSGTexture* textureFor(const TileKey& key, TileCache& cache, std::map<TileKey, std::unique_ptr<QSGTexture>>& textures) {
     if (const auto known = textures.find(key); known != textures.end()) return known->second.get();
     Tile* tile = cache.find(key);
     if (tile == nullptr || tile->image.isNull()) return nullptr;
@@ -440,8 +412,7 @@ class TileSurface::Painter {
   }
 
   void addTile(const TileKey& key, QSGTexture* texture, TileCache& cache) {
-    const TilePart part{.position = partOrigin(key.part),
-                        .size = surface_.parts_[static_cast<std::size_t>(key.part)].size};
+    const TilePart part{.position = partOrigin(key.part), .size = surface_.parts_[static_cast<std::size_t>(key.part)].size};
     const QRectF area = tileArea(part, key);
     const QPointF corner = cache.find(key)->pixels.topLeft();
     const QRectF source((area.topLeft() - part.position) * key.scale - corner, area.size() * key.scale);
@@ -466,17 +437,12 @@ class TileSurface::Painter {
       const QImage overview = surface_.source_->overview(part);
       if (overview.isNull() || (isCovered && !surface_.isOverviewSharp(part))) continue;
       const double scale = surface_.source_->overviewScale(part);
-      const QSizeF pixels =
-          (surface_.parts_[static_cast<std::size_t>(part)].size * scale).boundedTo(QSizeF(overview.size()));
-      node_.add(node_.update(node_.overviews[part], overview), partArea(part), QRectF(QPointF(), pixels),
-                filtering_);
+      const QSizeF pixels = (surface_.parts_[static_cast<std::size_t>(part)].size * scale).boundedTo(QSizeF(overview.size()));
+      node_.add(node_.update(node_.overviews[part], overview), partArea(part), QRectF(QPointF(), pixels), filtering_);
     }
     if (isCovered) return;
     for (const TileKey& key : std::span(surface_.previewPlan_).first(surface_.visiblePreviews_)) {
-      if (QSGTexture* texture = textureFor(key, surface_.previews_, node_.previews))
-        node_.add(texture, partArea(key.part),
-                  QRectF(QPointF(), surface_.parts_[static_cast<std::size_t>(key.part)].size * key.scale),
-                  filtering_);
+      if (QSGTexture* texture = textureFor(key, surface_.previews_, node_.previews)) node_.add(texture, partArea(key.part), QRectF(QPointF(), surface_.parts_[static_cast<std::size_t>(key.part)].size * key.scale), filtering_);
     }
   }
 
@@ -485,13 +451,11 @@ class TileSurface::Painter {
   void addAhead() {
     for (const TileKey& key : std::span(surface_.previewPlan_)) {
       if (node_.previews.contains(key)) continue;
-      if (QSGTexture* texture = textureFor(key, surface_.previews_, node_.previews))
-        node_.add(texture, outside(), QRectF(0, 0, 1, 1), filtering_);
+      if (QSGTexture* texture = textureFor(key, surface_.previews_, node_.previews)) node_.add(texture, outside(), QRectF(0, 0, 1, 1), filtering_);
     }
     for (const TileKey& key : std::span(surface_.plan_.tiles).subspan(surface_.plan_.visible)) {
       if (node_.tiles.contains(key)) continue;
-      if (QSGTexture* texture = textureFor(key, surface_.cache_, node_.tiles))
-        node_.add(texture, outside(), QRectF(0, 0, 1, 1), filtering_);
+      if (QSGTexture* texture = textureFor(key, surface_.cache_, node_.tiles)) node_.add(texture, outside(), QRectF(0, 0, 1, 1), filtering_);
     }
   }
 
@@ -511,9 +475,7 @@ class TileSurface::Painter {
     node_.setVeil(hasVeil ? node_.blurredOverview.texture.get() : nullptr, partArea(0), 1 - surface_.reveal_);
   }
 
-  std::span<const int> visibleParts() const {
-    return std::span(surface_.partPlan_.parts).first(surface_.partPlan_.visible);
-  }
+  std::span<const int> visibleParts() const { return std::span(surface_.partPlan_.parts).first(surface_.partPlan_.visible); }
 
   TileSurface& surface_;
   TileNode& node_;

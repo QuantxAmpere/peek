@@ -31,8 +31,7 @@ QImage sample(QSize size) {
 
 bool isLike(QColor color, QColor wanted) {
   constexpr int kMost = 40;
-  return std::abs(color.red() - wanted.red()) < kMost && std::abs(color.green() - wanted.green()) < kMost &&
-         std::abs(color.blue() - wanted.blue()) < kMost;
+  return std::abs(color.red() - wanted.red()) < kMost && std::abs(color.green() - wanted.green()) < kMost && std::abs(color.blue() - wanted.blue()) < kMost;
 }
 
 struct Fixture {
@@ -45,8 +44,7 @@ struct Fixture {
     return probeFile(uriFromPath(QFile::encodeName(path)));
   }
 
-  FileInfo save(const QString& name, const QImage& image,
-                QImageIOHandler::Transformations transformation = QImageIOHandler::TransformationNone) const {
+  FileInfo save(const QString& name, const QImage& image, QImageIOHandler::Transformations transformation = QImageIOHandler::TransformationNone) const {
     const QString path = folder.filePath(name);
     QImageWriter writer(path);
     writer.setQuality(95);
@@ -57,9 +55,7 @@ struct Fixture {
 
   Result<ImageStep> load(const FileInfo& info, qint64 mostPixels = 0) {
     steps.clear();
-    return loadImage(
-        {.info = info, .mostPixels = mostPixels}, stop.get_token(),
-        [this](ImageStep step) { steps.push_back(std::move(step)); }, [] { return true; });
+    return loadImage({.info = info, .mostPixels = mostPixels}, stop.get_token(), [this](ImageStep step) { steps.push_back(std::move(step)); }, [] { return true; });
   }
 
   QTemporaryDir folder;
@@ -173,9 +169,7 @@ TEST_CASE("Animations are told apart") {
 
 TEST_CASE("A drawing is drawn in the resolution that is asked for") {
   Fixture f;
-  const auto step = f.load(f.write(
-      u"drawing.svg"_s,
-      R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path fill="#f00" d="M0 0h5v10h-5z"/></svg>)"));
+  const auto step = f.load(f.write(u"drawing.svg"_s, R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path fill="#f00" d="M0 0h5v10h-5z"/></svg>)"));
   REQUIRE(step);
   CHECK(step->isScalable);
   CHECK(step->size == QSizeF(10, 10));

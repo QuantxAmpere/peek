@@ -28,15 +28,11 @@ Sheet& lastSheet() {
 
 PagePlace placeFrom(const QJsonObject& saved, const PagePlace& otherwise) {
   if (saved.isEmpty()) return otherwise;
-  return {.page = saved.value("page"_L1).toInt(),
-          .offset = saved.value("offset"_L1).toDouble(),
-          .zoom = saved.value("zoom"_L1).toDouble()};
+  return {.page = saved.value("page"_L1).toInt(), .offset = saved.value("offset"_L1).toDouble(), .zoom = saved.value("zoom"_L1).toDouble()};
 }
 
 bool isPaged(const QMimeType& type) {
-  return type.inherits(u"application/pdf"_s) || type.inherits(u"application/oxps"_s) ||
-         type.inherits(u"application/vnd.ms-xpsdocument"_s) ||
-         type.inherits(u"application/vnd.comicbook+zip"_s) || type.inherits(u"application/x-cbz"_s);
+  return type.inherits(u"application/pdf"_s) || type.inherits(u"application/oxps"_s) || type.inherits(u"application/vnd.ms-xpsdocument"_s) || type.inherits(u"application/vnd.comicbook+zip"_s) || type.inherits(u"application/x-cbz"_s);
 }
 
 }  // namespace
@@ -44,29 +40,17 @@ bool isPaged(const QMimeType& type) {
 const ViewerType PdfDocument::kType = {
     .name = "pdf",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Pdf/PdfView.qml"_s),
-    .match =
-        [](const FileInfo& info) {
-          return info.isLocal() && info.isRegular() && isPaged(info.mime) ? 10 : 0;
-        },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<PdfDocument>(info, context);
-    },
+    .match = [](const FileInfo& info) { return info.isLocal() && info.isRegular() && isPaged(info.mime) ? 10 : 0; },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<PdfDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
     .warmUp = ":/qt/qml/Peek/Viewers/Pdf/warmup.pdf",
 };
 
-PdfDocument::PdfDocument(const FileInfo& info, const Context& context)
-    : PdfDocument(info, context, {.name = info.path, .firstPlace = {}, .isDraft = false}) {}
+PdfDocument::PdfDocument(const FileInfo& info, const Context& context) : PdfDocument(info, context, {.name = info.path, .firstPlace = {}, .isDraft = false}) {}
 
 PdfDocument::PdfDocument(const FileInfo& info, const Context& context, Origin origin)
-    : Document(info),
-      origin_(std::move(origin)),
-      jobs_(context.jobs),
-      positions_(context.positions),
-      tiles_(context.jobs),
-      place_(placeFrom(positions_.find(origin_.name), origin_.firstPlace)),
-      currentPage_(place_.page) {
+    : Document(info), origin_(std::move(origin)), jobs_(context.jobs), positions_(context.positions), tiles_(context.jobs), place_(placeFrom(positions_.find(origin_.name), origin_.firstPlace)), currentPage_(place_.page) {
   saveTimer_.setSingleShot(true);
   saveTimer_.setInterval(kSaveAfter);
   connect(&saveTimer_, &QTimer::timeout, this, &PdfDocument::savePlace);
@@ -83,19 +67,13 @@ void PdfDocument::rememberSheet(double width, double viewHeight, double unit) {
 
 PdfRequest PdfDocument::request(bool isPreload) const {
   const Sheet& sheet = lastSheet();
-  return {.path = info().path,
-          .place = place_,
-          .isPreload = isPreload,
-          .sheetWidth = sheet.width,
-          .viewHeight = sheet.viewHeight,
-          .unit = sheet.unit};
+  return {.path = info().path, .place = place_, .isPreload = isPreload, .sheetWidth = sheet.width, .viewHeight = sheet.viewHeight, .unit = sheet.unit};
 }
 
 void PdfDocument::load(JobPriority priority) {
   loading_ = jobs_.run(
       priority, this,
-      [request = request(priority == JobPriority::kPreload)](
-          const std::stop_token& stop, Emitter<Result<PdfStep>>& emit) -> Result<PdfStep> {
+      [request = request(priority == JobPriority::kPreload)](const std::stop_token& stop, Emitter<Result<PdfStep>>& emit) -> Result<PdfStep> {
         return loadPdf(request, stop, [&emit](PdfStep step) { emit(Result<PdfStep>(std::move(step))); });
       },
       [this, priority](Result<PdfStep> step) {
@@ -156,11 +134,7 @@ void PdfDocument::take(PdfStep step) {
 void PdfDocument::measure(JobPriority priority) {
   if (isMeasured_) return;
   measuring_ = jobs_.run(
-      priority, this,
-      [file = file_, sizes = layout_.sizes()](const std::stop_token& stop,
-                                              Emitter<std::vector<QSizeF>>& emit) {
-        return measurePages(*file, sizes, stop, [&emit](const std::vector<QSizeF>& known) { emit(known); });
-      },
+      priority, this, [file = file_, sizes = layout_.sizes()](const std::stop_token& stop, Emitter<std::vector<QSizeF>>& emit) { return measurePages(*file, sizes, stop, [&emit](const std::vector<QSizeF>& known) { emit(known); }); },
       [this](std::vector<QSizeF> sizes) { setSizes(std::move(sizes)); });
 }
 
@@ -197,8 +171,7 @@ void PdfDocument::moveTo(const PagePlace& place, int currentPage) {
 void PdfDocument::savePlace() {
   saveTimer_.stop();
   if (origin_.isDraft) return;
-  positions_.remember(origin_.name,
-                      {{"page"_L1, place_.page}, {"offset"_L1, place_.offset}, {"zoom"_L1, place_.zoom}});
+  positions_.remember(origin_.name, {{"page"_L1, place_.page}, {"offset"_L1, place_.offset}, {"zoom"_L1, place_.zoom}});
 }
 
 PdfLinkTarget PdfDocument::linkAt(QPointF place) const {
@@ -207,8 +180,7 @@ PdfLinkTarget PdfDocument::linkAt(QPointF place) const {
   const auto links = file_->links(page);
   if (!links) return {};
   const QPointF onPage = place - layout_.position(page);
-  const auto link =
-      std::ranges::find_if(*links, [&](const PageLink& each) { return each.area.contains(onPage); });
+  const auto link = std::ranges::find_if(*links, [&](const PageLink& each) { return each.area.contains(onPage); });
   if (link == links->end()) return {};
   return {.page = link->page, .top = link->top, .url = QUrl(link->uri)};
 }

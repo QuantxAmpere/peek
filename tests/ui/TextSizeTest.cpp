@@ -13,8 +13,7 @@ namespace {
 
 // Everything that is there while peek runs. Starting again reads the files.
 struct Run {
-  explicit Run(const QTemporaryDir& folder)
-      : settings(jobs, folder.filePath(u"settings.json"_s)), memory(jobs, folder.filePath(u"state.json"_s)) {}
+  explicit Run(const QTemporaryDir& folder) : settings(jobs, folder.filePath(u"settings.json"_s)), memory(jobs, folder.filePath(u"state.json"_s)) {}
 
   JobPool jobs;
   Settings settings;

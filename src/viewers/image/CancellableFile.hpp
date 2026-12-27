@@ -11,9 +11,7 @@ class CancellableFile : public QFile {
   CancellableFile(const QString& path, std::stop_token stop) : QFile(path), stop_(std::move(stop)) {}
 
  protected:
-  qint64 readData(char* data, qint64 size) override {
-    return stop_.stop_requested() ? -1 : QFile::readData(data, size);
-  }
+  qint64 readData(char* data, qint64 size) override { return stop_.stop_requested() ? -1 : QFile::readData(data, size); }
 
  private:
   std::stop_token stop_;

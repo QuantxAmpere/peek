@@ -19,15 +19,12 @@ constexpr auto kPoints = R"(<vertices><vertex x="0" y="0" z="0"/><vertex x="10" 
 constexpr auto kTriangles = R"(<triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/>)"
                             R"(<triangle v1="1" v2="2" v3="3"/><triangle v1="0" v2="3" v3="2"/></triangles>)";
 
-QByteArray model(const QByteArray& resources, const QByteArray& items,
-                 const QByteArray& unit = "millimeter") {
-  return R"(<?xml version="1.0"?><!-- a > here --><model unit=")" + unit + R"("><resources>)" + resources +
-         "</resources><build>" + items + "</build></model>";
+QByteArray model(const QByteArray& resources, const QByteArray& items, const QByteArray& unit = "millimeter") {
+  return R"(<?xml version="1.0"?><!-- a > here --><model unit=")" + unit + R"("><resources>)" + resources + "</resources><build>" + items + "</build></model>";
 }
 
 QByteArray object(int id, const QByteArray& attributes = {}) {
-  return R"(<object id=")" + QByteArray::number(id) + R"(" )" + attributes + "><mesh>" + kPoints +
-         kTriangles + "</mesh></object>";
+  return R"(<object id=")" + QByteArray::number(id) + R"(" )" + attributes + "><mesh>" + kPoints + kTriangles + "</mesh></object>";
 }
 
 Result<Mesh> read3mf(const std::vector<ZipEntry>& entries) {
@@ -49,9 +46,7 @@ Result<Mesh> readOther(const QString& name, const QByteArray& content) {
 }  // namespace
 
 TEST_CASE("3MF: units and places on the bed") {
-  const auto mesh = read3mf(
-      {{"3D/3dmodel.model",
-        model(object(1), R"(<item objectid="1" transform="1 0 0 0 1 0 0 0 1 5 0 0"/>)", "centimeter")}});
+  const auto mesh = read3mf({{"3D/3dmodel.model", model(object(1), R"(<item objectid="1" transform="1 0 0 0 1 0 0 0 1 5 0 0"/>)", "centimeter")}});
   REQUIRE(mesh);
   CHECK(mesh->triangles() == 4);
   CHECK(mesh->bounds.low == QVector3D(50, 0, 0));
@@ -65,11 +60,10 @@ TEST_CASE("3MF: parts in files of their own, with the colors of the filaments") 
   const auto mesh = read3mf({
       {"_rels/.rels", R"(<Relationships><Relationship Target="/3D/main.model" )"
                       R"(Type="http://x/2013/01/3dmodel"/></Relationships>)"},
-      {"3D/main.model",
-       model(R"(<object id="9"><components><component p:path="/3D/Objects/a.model" objectid="1"/>)"
-             R"(<component p:path="/3D/Objects/a.model" objectid="2" transform="1 0 0 0 1 0 0 0 1 0 0 50"/>)"
-             R"(<component p:path="/3D/Objects/a.model" objectid="3"/></components></object>)",
-             R"(<item objectid="9"/>)")},
+      {"3D/main.model", model(R"(<object id="9"><components><component p:path="/3D/Objects/a.model" objectid="1"/>)"
+                              R"(<component p:path="/3D/Objects/a.model" objectid="2" transform="1 0 0 0 1 0 0 0 1 0 0 50"/>)"
+                              R"(<component p:path="/3D/Objects/a.model" objectid="3"/></components></object>)",
+                              R"(<item objectid="9"/>)")},
       {"3D/Objects/a.model", model(object(1) + object(2) + object(3), {})},
       {"Metadata/project_settings.config", R"({"filament_colour": ["#FF0000", "#00FF00"]})"},
       {"Metadata/model_settings.config",
@@ -87,11 +81,10 @@ TEST_CASE("3MF: parts in files of their own, with the colors of the filaments") 
 TEST_CASE("3MF: colors of materials and triangles") {
   QByteArray colored = object(1, R"(pid="5" pindex="1")");
   colored.replace(R"(v3="1"/>)", R"(v3="1" pid="5" p1="0"/>)");
-  const auto mesh =
-      read3mf({{"3D/3dmodel.model", model(R"(<basematerials id="5"><base name="a" displaycolor="#102030FF"/>)"
-                                          R"(<base name="b" displaycolor="#405060"/></basematerials>)" +
-                                              colored,
-                                          R"(<item objectid="1"/>)")}});
+  const auto mesh = read3mf({{"3D/3dmodel.model", model(R"(<basematerials id="5"><base name="a" displaycolor="#102030FF"/>)"
+                                                        R"(<base name="b" displaycolor="#405060"/></basematerials>)" +
+                                                            colored,
+                                                        R"(<item objectid="1"/>)")}});
   REQUIRE(mesh);
   CHECK(mesh->colors.front() == qRgb(0x10, 0x20, 0x30));
   CHECK(mesh->colors.back() == qRgb(0x40, 0x50, 0x60));
@@ -102,9 +95,7 @@ TEST_CASE("3MF: nonsense does no harm") {
   CHECK_FALSE(read3mf({{"3D/3dmodel.model", "<model"}}));
   CHECK_FALSE(read3mf({{"3D/3dmodel.model", model(object(1), R"(<item objectid="7"/>)")}}));
   // An object that contains itself.
-  CHECK_FALSE(read3mf({{"3D/3dmodel.model",
-                        model(R"(<object id="1"><components><component objectid="1"/></components></object>)",
-                              R"(<item objectid="1"/>)")}}));
+  CHECK_FALSE(read3mf({{"3D/3dmodel.model", model(R"(<object id="1"><components><component objectid="1"/></components></object>)", R"(<item objectid="1"/>)")}}));
   QByteArray wrong = model(object(1), R"(<item objectid="1"/>)");
   wrong.replace(R"(v3="3")", R"(v3="99")");
   const auto mesh = read3mf({{"3D/3dmodel.model", wrong}});
@@ -124,11 +115,10 @@ TEST_CASE("Other formats: OBJ as it is, glTF from meters with Y up") {
   QByteArray numbers;
   for (const float value : {0.F, 0.F, 0.F, 1.F, 0.F, 0.F, 0.F, 2.F, 0.F})
     numbers.append(reinterpret_cast<const char*>(&value), sizeof(value));
-  const auto gltf = readOther(
-      u"test.gltf"_s, R"({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],
+  const auto gltf = readOther(u"test.gltf"_s, R"({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],
     "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,2,0]}],
     "bufferViews":[{"buffer":0,"byteLength":36}],"buffers":[{"byteLength":36,"uri":"data:application/octet-stream;base64,)" +
-                          numbers.toBase64() + R"("}]})");
+                                                  numbers.toBase64() + R"("}]})");
   REQUIRE(gltf);
   CHECK(gltf->bounds.size().x() == Approx(1000));
   CHECK(gltf->bounds.size().z() == Approx(2000));

@@ -40,9 +40,7 @@ GcodeChunk simplify(const GcodeChunk& chunk, float tolerance) {
     for (; next < chunk.lines.size() && next - first < kMostJoined; ++next) {
       const GcodeLine& candidate = chunk.lines[next];
       const GcodeLineFacts& other = chunk.facts[next];
-      if (candidate.from != joined.to || other.type != facts.type || other.tool != facts.tool ||
-          other.layer != facts.layer)
-        break;
+      if (candidate.from != joined.to || other.type != facts.type || other.tool != facts.tool || other.layer != facts.layer) break;
       bool isClose = true;
       for (std::size_t i = first; i < next && isClose; ++i)
         isClose = distance(vector(chunk.lines[i].to), vector(joined.from), vector(candidate.to)) <= tolerance;
@@ -65,8 +63,7 @@ void addSketch(GcodeModel& model, const std::stop_token& stop) {
     GcodeChunks next(sketch.size());
     inParallel(static_cast<int>(sketch.size()), threads, [&](int index) {
       const auto at = static_cast<std::size_t>(index);
-      if (!stop.stop_requested())
-        next[at] = std::make_shared<const GcodeChunk>(simplify(*sketch[at], tolerance));
+      if (!stop.stop_requested()) next[at] = std::make_shared<const GcodeChunk>(simplify(*sketch[at], tolerance));
     });
     if (stop.stop_requested()) return;
     sketch = std::move(next);

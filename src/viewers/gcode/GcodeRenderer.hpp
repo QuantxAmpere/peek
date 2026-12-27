@@ -46,9 +46,7 @@ class GcodeRenderer : public QQuickRhiItemRenderer {
   void drawLines(QRhiCommandBuffer* commands);
   void drawTravels(QRhiCommandBuffer* commands);
   void updateUniforms(QRhiResourceUpdateBatch* updates);
-  std::unique_ptr<QRhiGraphicsPipeline> makePipeline(const Shaders& shaders,
-                                                     const QRhiVertexInputLayout& layout,
-                                                     QRhiGraphicsPipeline::Topology topology, Blend blend);
+  std::unique_ptr<QRhiGraphicsPipeline> makePipeline(const Shaders& shaders, const QRhiVertexInputLayout& layout, QRhiGraphicsPipeline::Topology topology, Blend blend);
   Buffer makeBuffer(QRhiResourceUpdateBatch* updates, const void* data, std::size_t size);
 
   GcodeItem::State state_;

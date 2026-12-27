@@ -104,21 +104,17 @@ void FolderCounter::readFolder(const Task& task, const std::stop_token& stop) {
       const auto* entry = reinterpret_cast<const dirent64*>(buffer.data() + at);
       at += entry->d_reclen;
       const char* name = entry->d_name;
-      if (std::strcmp(name, ".") != 0 && std::strcmp(name, "..") != 0)
-        readEntry(folder, name, task.top, found);
+      if (std::strcmp(name, ".") != 0 && std::strcmp(name, "..") != 0) readEntry(folder, name, task.top, found);
     }
     hand(found, task.top);
   }
   hand(found, task.top);
 }
 
-void FolderCounter::readEntry(const std::shared_ptr<const Folder>& folder, const char* name, int top,
-                              Found& found) {
+void FolderCounter::readEntry(const std::shared_ptr<const Folder>& folder, const char* name, int top, Found& found) {
   constexpr unsigned kWanted = STATX_TYPE | STATX_SIZE | STATX_BLOCKS | STATX_NLINK | STATX_INO;
   struct statx info{};
-  if (statx(folder->descriptor, name, AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT | AT_STATX_DONT_SYNC, kWanted,
-            &info) != 0)
-    return;
+  if (statx(folder->descriptor, name, AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT | AT_STATX_DONT_SYNC, kWanted, &info) != 0) return;
   if (S_ISDIR(info.stx_mode)) {
     if ((info.stx_attributes & STATX_ATTR_MOUNT_ROOT) != 0) {
       ++found.count.otherSystems;
@@ -154,8 +150,7 @@ void FolderCounter::hand(Found& found, int top) {
   if (top >= 0) {
     FolderShare& share = tops_[static_cast<std::size_t>(top)];
     share.bytes += more.bytes;
-    if (const auto asked = asked_.constFind(share.name); asked != asked_.cend())
-      count_.sizes[static_cast<std::size_t>(*asked)] = share.bytes;
+    if (const auto asked = asked_.constFind(share.name); asked != asked_.cend()) count_.sizes[static_cast<std::size_t>(*asked)] = share.bytes;
   }
   if (!found.files.empty()) {
     files_.insert(files_.end(), found.files.begin(), found.files.end());

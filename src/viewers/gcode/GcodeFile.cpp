@@ -30,8 +30,7 @@ Error tooLarge() {
 // Not mapped, because a slicer that writes the file again would crash this program.
 Result<QByteArray> readPlain(const QByteArray& path, const std::stop_token& stop) {
   QFile file(QFile::decodeName(path));
-  if (!file.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
-    return std::unexpected(Error{.kind = Error::Kind::kNoPermission, .detail = file.errorString()});
+  if (!file.open(QIODevice::ReadOnly | QIODevice::Unbuffered)) return std::unexpected(Error{.kind = Error::Kind::kNoPermission, .detail = file.errorString()});
   if (file.size() > kMostBytes) return std::unexpected(tooLarge());
   QByteArray text(file.size(), Qt::Uninitialized);
   qint64 done = 0;
@@ -73,8 +72,7 @@ Result<GcodeFile> GcodeFile::read(const QByteArray& path, const QString& plate, 
   GcodeFile file;
   {
     QFile probe(QFile::decodeName(path));
-    if (!probe.open(QIODevice::ReadOnly))
-      return std::unexpected(Error{.kind = Error::Kind::kNoPermission, .detail = probe.errorString()});
+    if (!probe.open(QIODevice::ReadOnly)) return std::unexpected(Error{.kind = Error::Kind::kNoPermission, .detail = probe.errorString()});
     if (probe.peek(4) != "PK\x03\x04") {
       Result<QByteArray> text = readPlain(path, stop);
       if (!text) return std::unexpected(text.error());
@@ -91,10 +89,8 @@ Result<GcodeFile> GcodeFile::read(const QByteArray& path, const QString& plate, 
     const QString name = QString::fromUtf8(archive_entry_pathname(entry));
     if (name.endsWith(u".gcode"_s)) file.plates.append(name);
   }
-  std::ranges::sort(file.plates,
-                    [](const QString& a, const QString& b) { return comesBefore(a.toUtf8(), b.toUtf8()); });
-  if (file.plates.isEmpty())
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There is no G-code in it."_s});
+  std::ranges::sort(file.plates, [](const QString& a, const QString& b) { return comesBefore(a.toUtf8(), b.toUtf8()); });
+  if (file.plates.isEmpty()) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There is no G-code in it."_s});
   file.plate = file.plates.contains(plate) ? plate : file.plates.first();
 
   const Reader reader = openZip(path);

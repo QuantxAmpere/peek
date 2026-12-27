@@ -26,14 +26,12 @@ QString configFolder(const QString& name) {
 }
 
 QStringList kittyFiles() {
-  return {configFolder(u"system-theme/current/kitty-theme.conf"_s),
-          configFolder(u"kitty/current-theme.conf"_s)};
+  return {configFolder(u"system-theme/current/kitty-theme.conf"_s), configFolder(u"kitty/current-theme.conf"_s)};
 }
 
 // themez writes it for the programs of KDE.
 QString schemeFile() {
-  return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) +
-         u"/color-schemes/themez.colors"_s;
+  return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/color-schemes/themez.colors"_s;
 }
 
 std::optional<SchemeColors> readScheme() {
@@ -98,8 +96,7 @@ QColor Theme::code(int index) const {
 }
 
 bool Theme::eventFilter(QObject* watched, QEvent* event) {
-  const bool isTheme =
-      event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::ApplicationFontChange;
+  const bool isTheme = event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::ApplicationFontChange;
   if (isTheme && watched == qGuiApp) settleTimer_.start();
   return QObject::eventFilter(watched, event);
 }
@@ -107,8 +104,7 @@ bool Theme::eventFilter(QObject* watched, QEvent* event) {
 void Theme::update(bool fade) {
   const Palette::Desktop desktop = desktopColors();
   const bool isDark = desktop.window.lightnessF() < 0.5F;
-  const Palette next =
-      Palette::make(desktop, files_.kitty.value_or(KittyColors::gruvbox(isDark)), files_.scheme);
+  const Palette next = Palette::make(desktop, files_.kitty.value_or(KittyColors::gruvbox(isDark)), files_.scheme);
   if (next != to_) {
     fade_.stop();
     from_ = shown_;
@@ -140,8 +136,7 @@ Theme::Files Theme::readThemeFiles() {
 void Theme::watchFiles() {
   // Kitty's file gets replaced, so the folders are watched, and the ones above, because `current` may be a
   // link that moves. The scheme is written in place, which only shows on the file itself.
-  for (const QString& path : {configFolder(u"system-theme"_s), configFolder(u"system-theme/current"_s),
-                              configFolder(u"kitty"_s), schemeFile()}) {
+  for (const QString& path : {configFolder(u"system-theme"_s), configFolder(u"system-theme/current"_s), configFolder(u"kitty"_s), schemeFile()}) {
     if (QFile::exists(path)) watcher_.addPath(path);
   }
 }

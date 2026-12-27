@@ -26,8 +26,7 @@ QByteArray writeSound(const QTemporaryDir& folder) {
   stream.writeRawData("RIFF", 4);
   stream << quint32{36 + kBytes};
   stream.writeRawData("WAVEfmt ", 8);
-  stream << quint32{16} << quint16{1} << quint16{2} << quint32{kRate} << quint32{kRate * 4} << quint16{4}
-         << quint16{16};
+  stream << quint32{16} << quint16{1} << quint16{2} << quint32{kRate} << quint32{kRate * 4} << quint16{4} << quint16{16};
   stream.writeRawData("data", 4);
   stream << kBytes;
   for (int i = 0; i < 2 * kRate; ++i) {

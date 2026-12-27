@@ -36,9 +36,7 @@ TEST_CASE("Missing and broken settings are the defaults") {
     write(path, "{broken");
   }
   SECTION("wrong types") {
-    write(
-        path,
-        R"({"focusAfterOpen": 3, "animations": "no", "terminal": "", "textSize": "large", "binaryTextSize": null, "rememberZoom": 1})");
+    write(path, R"({"focusAfterOpen": 3, "animations": "no", "terminal": "", "textSize": "large", "binaryTextSize": null, "rememberZoom": 1})");
   }
   const Settings settings(jobs, path);
   CHECK(settings.focusAfterOpen() == u"program"_s);

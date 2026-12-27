@@ -23,8 +23,7 @@ struct Place {
 };
 
 Place placeAt(const GcodeModel& model, float time) {
-  auto chunk = std::ranges::upper_bound(model.chunks, time, {},
-                                        [](const auto& each) { return each->lines.front().start; });
+  auto chunk = std::ranges::upper_bound(model.chunks, time, {}, [](const auto& each) { return each->lines.front().start; });
   if (chunk == model.chunks.begin()) return {};
   --chunk;
   const auto& lines = (*chunk)->lines;
@@ -109,8 +108,7 @@ int GcodePlayer::layer() const {
   const GcodeModel* print = model();
   if (print == nullptr || print->layers.empty()) return 0;
   // The first moment of a layer still belongs to the one before.
-  const auto next =
-      std::ranges::lower_bound(print->layers, static_cast<float>(time_), {}, &GcodeLayer::start);
+  const auto next = std::ranges::lower_bound(print->layers, static_cast<float>(time_), {}, &GcodeLayer::start);
   return std::max(0, static_cast<int>(next - print->layers.begin()) - 1);
 }
 
@@ -228,8 +226,7 @@ void GcodePlayer::stepMove(int count) {
   auto index = chunk - print->chunks.begin();
   while (at < 0 && index > 0)
     at += std::ssize(print->chunks[static_cast<std::size_t>(--index)]->lines);
-  while (at >= std::ssize(print->chunks[static_cast<std::size_t>(index)]->lines) &&
-         index + 1 < std::ssize(print->chunks))
+  while (at >= std::ssize(print->chunks[static_cast<std::size_t>(index)]->lines) && index + 1 < std::ssize(print->chunks))
     at -= std::ssize(print->chunks[static_cast<std::size_t>(index++)]->lines);
   const auto& lines = print->chunks[static_cast<std::size_t>(index)]->lines;
   at = std::clamp<qint64>(at, 0, std::ssize(lines) - 1);

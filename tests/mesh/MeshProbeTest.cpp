@@ -9,10 +9,7 @@ namespace {
 
 // A triangle at that height, as a face with that diameter.
 void add(std::vector<MeshVertex>& vertices, std::vector<MeshFace>& faces, float z, float diameter) {
-  MeshFace face{.firstVertex = static_cast<std::uint32_t>(vertices.size()),
-                .vertices = 3,
-                .diameter = diameter,
-                .bounds = {}};
+  MeshFace face{.firstVertex = static_cast<std::uint32_t>(vertices.size()), .vertices = 3, .diameter = diameter, .bounds = {}};
   for (const QVector3D corner : {QVector3D(0, 0, z), QVector3D(10, 0, z), QVector3D(0, 10, z)}) {
     MeshVertex vertex{};
     vertex.x = corner.x();

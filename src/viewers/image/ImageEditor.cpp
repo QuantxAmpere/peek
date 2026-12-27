@@ -28,8 +28,7 @@ QString shortened(const QByteArray& folder) {
 
 }  // namespace
 
-ImageEditor::ImageEditor(JobPool& jobs, FileInfo info)
-    : jobs_(jobs), info_(std::move(info)), edit_(ImageEdits::all().of(info_.uri)) {}
+ImageEditor::ImageEditor(JobPool& jobs, FileInfo info) : jobs_(jobs), info_(std::move(info)), edit_(ImageEdits::all().of(info_.uri)) {}
 
 ImageEditor::~ImageEditor() = default;
 
@@ -97,10 +96,7 @@ void ImageEditor::reset() {
 
 void ImageEditor::save(bool overwrites) {
   if (!isUnsaved() || isBusy_) return;
-  write({.from = info_.path,
-         .to = info_.path,
-         .edit = edit_,
-         .known = overwrites ? std::nullopt : std::optional(info_.key())});
+  write({.from = info_.path, .to = info_.path, .edit = edit_, .known = overwrites ? std::nullopt : std::optional(info_.key())});
 }
 
 void ImageEditor::saveAs() {
@@ -108,12 +104,10 @@ void ImageEditor::saveAs() {
   if (!chooser_) chooser_ = std::make_unique<FileChooser>();
   const QByteArray folder = folderOf(info_.path);
   const QString name = editedName(info_.name(), hasAlpha_);
-  chooser_->save(u"Save image as"_s, folder, name,
-                 [this, folder, name](FileChooser::Outcome outcome, const QByteArray& path) {
-                   if (outcome == FileChooser::Outcome::kChosen)
-                     write({.from = info_.path, .to = path, .edit = edit_, .known = {}});
-                   if (outcome == FileChooser::Outcome::kMissing) ask(false, shortened(folder) + u'/' + name);
-                 });
+  chooser_->save(u"Save image as"_s, folder, name, [this, folder, name](FileChooser::Outcome outcome, const QByteArray& path) {
+    if (outcome == FileChooser::Outcome::kChosen) write({.from = info_.path, .to = path, .edit = edit_, .known = {}});
+    if (outcome == FileChooser::Outcome::kMissing) ask(false, shortened(folder) + u'/' + name);
+  });
 }
 
 void ImageEditor::saveTo(const QString& path) {
@@ -139,8 +133,7 @@ void ImageEditor::write(const SaveRequest& request) {
   isBusy_ = true;
   Q_EMIT busyChanged();
   saving_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [request](const std::stop_token& stop) { return saveImage(request, stop); },
+      JobPriority::kInteractive, this, [request](const std::stop_token& stop) { return saveImage(request, stop); },
       [this, request](const Result<SaveResult>& result) {
         isBusy_ = false;
         Q_EMIT busyChanged();
@@ -168,8 +161,7 @@ void ImageEditor::take(const SaveRequest& request, const Result<SaveResult>& res
     const QString name = QFile::decodeName(request.to.sliced(request.to.lastIndexOf('/') + 1));
     text += u" as %1 in %2"_s.arg(name, shortened(folderOf(request.to)));
   }
-  if (*result == SaveResult::kSavedWithoutFacts)
-    text += u", but without what the camera has written into it: this format has no place for that"_s;
+  if (*result == SaveResult::kSavedWithoutFacts) text += u", but without what the camera has written into it: this format has no place for that"_s;
   // This document stays as it is until the one of the new file takes its place.
   ImageEdits::all().keep(info_.uri, {});
   Q_EMIT saved(uriFromPath(request.to), text);

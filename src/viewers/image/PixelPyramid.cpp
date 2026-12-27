@@ -13,13 +13,11 @@ std::uint32_t average(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::ui
   constexpr std::uint32_t kEven = 0x00ff00ff;
   constexpr std::uint32_t kHalf = 0x00020002;
   const std::uint32_t even = (a & kEven) + (b & kEven) + (c & kEven) + (d & kEven) + kHalf;
-  const std::uint32_t odd =
-      ((a >> 8) & kEven) + ((b >> 8) & kEven) + ((c >> 8) & kEven) + ((d >> 8) & kEven) + kHalf;
+  const std::uint32_t odd = ((a >> 8) & kEven) + ((b >> 8) & kEven) + ((c >> 8) & kEven) + ((d >> 8) & kEven) + kHalf;
   return ((even >> 2) & kEven) | (((odd >> 2) & kEven) << 8);
 }
 
-void halve(std::span<const std::uint32_t> upper, std::span<const std::uint32_t> lower,
-           std::span<std::uint32_t> to) {
+void halve(std::span<const std::uint32_t> upper, std::span<const std::uint32_t> lower, std::span<std::uint32_t> to) {
   const std::size_t pairs = upper.size() / 2;
   for (std::size_t x = 0; x < pairs; ++x)
     to[x] = average(upper[2 * x], upper[(2 * x) + 1], lower[2 * x], lower[(2 * x) + 1]);
@@ -29,8 +27,7 @@ void halve(std::span<const std::uint32_t> upper, std::span<const std::uint32_t> 
 }  // namespace
 
 PixelPyramid::PixelPyramid(QSize size, bool hasAlpha) {
-  if (add(QImage(size, hasAlpha ? QImage::Format_ARGB32_Premultiplied : QImage::Format_RGB32)))
-    addSmallerLevels();
+  if (add(QImage(size, hasAlpha ? QImage::Format_ARGB32_Premultiplied : QImage::Format_RGB32))) addSmallerLevels();
 }
 
 PixelPyramid::PixelPyramid(QImage image) {

@@ -37,8 +37,7 @@ Error broken(const QString& detail) {
 
 Result<QByteArray> readAt(int file, qint64 place, qint64 size, const std::stop_token& stop) {
   constexpr qint64 kAtOnce = 1 << 20;
-  if (place < 0 || size < 0 || size > kMostDirectory)
-    return std::unexpected(broken(u"The list of files is damaged."_s));
+  if (place < 0 || size < 0 || size > kMostDirectory) return std::unexpected(broken(u"The list of files is damaged."_s));
   QByteArray data(size, Qt::Uninitialized);
   for (qint64 done = 0; done < size;) {
     if (stop.stop_requested()) return std::unexpected(Error{.kind = Error::Kind::kCancelled, .detail = {}});
@@ -76,8 +75,7 @@ Result<Directory> findDirectory(int file, const std::stop_token& stop) {
   if (locator >= 0 && at<quint32>(*tail, locator) == kLocator64Mark) {
     auto end64 = readAt(file, at<qint64>(*tail, locator + 8), kEnd64Size, stop);
     if (!end64) return std::unexpected(end64.error());
-    if (at<quint32>(*end64, 0) != kEnd64Mark)
-      return std::unexpected(broken(u"The list of files is damaged."_s));
+    if (at<quint32>(*end64, 0) != kEnd64Mark) return std::unexpected(broken(u"The list of files is damaged."_s));
     directory = {.place = at<qint64>(*end64, 48), .size = at<qint64>(*end64, 40)};
     behind = at<qint64>(*tail, locator + 8);
   }
@@ -138,9 +136,7 @@ void readExtras(QByteArrayView extras, ArchiveEntry& entry, QByteArray& name) {
 
 }  // namespace
 
-Result<void> readZipDirectory(
-    int file, const std::stop_token& stop,
-    const std::function<bool(const QByteArray& name, const ArchiveEntry& entry)>& add) {
+Result<void> readZipDirectory(int file, const std::stop_token& stop, const std::function<bool(const QByteArray& name, const ArchiveEntry& entry)>& add) {
   const auto directory = findDirectory(file, stop);
   if (!directory) return std::unexpected(directory.error());
   const auto data = readAt(file, directory->place, directory->size, stop);
@@ -149,16 +145,13 @@ Result<void> readZipDirectory(
   int done = 0;
   Times times;
   for (qsizetype place = 0; place + kEntrySize <= data->size();) {
-    if (++done % kBetweenChecks == 0 && stop.stop_requested())
-      return std::unexpected(Error{.kind = Error::Kind::kCancelled, .detail = {}});
+    if (++done % kBetweenChecks == 0 && stop.stop_requested()) return std::unexpected(Error{.kind = Error::Kind::kCancelled, .detail = {}});
     const QByteArrayView fields = QByteArrayView(*data).sliced(place, kEntrySize);
-    if (at<quint32>(fields, 0) != kEntryMark)
-      return std::unexpected(broken(u"The list of files is damaged."_s));
+    if (at<quint32>(fields, 0) != kEntryMark) return std::unexpected(broken(u"The list of files is damaged."_s));
     const qsizetype nameSize = at<quint16>(fields, 28);
     const qsizetype extraSize = at<quint16>(fields, 30);
     const qsizetype commentSize = at<quint16>(fields, 32);
-    if (place + kEntrySize + nameSize + extraSize > data->size())
-      return std::unexpected(broken(u"The list of files ends too early."_s));
+    if (place + kEntrySize + nameSize + extraSize > data->size()) return std::unexpected(broken(u"The list of files ends too early."_s));
     const unsigned mode = at<quint32>(fields, 38) >> 16U;
     QByteArray name = data->sliced(place + kEntrySize, nameSize);
     ArchiveEntry entry{.size = at<quint32>(fields, 24),

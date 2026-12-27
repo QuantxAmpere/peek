@@ -44,8 +44,7 @@ QImage lock(int pixels) {
   const Theme* theme = Theme::instance();
   const QColor color = theme != nullptr ? theme->textDim() : QColor();
   if (picture.width() != pixels || drawn != color) {
-    picture = LucideIconProvider().requestImage(u"lock/"_s + color.name(QColor::HexArgb).sliced(1), nullptr,
-                                                QSize(pixels, pixels));
+    picture = LucideIconProvider().requestImage(u"lock/"_s + color.name(QColor::HexArgb).sliced(1), nullptr, QSize(pixels, pixels));
     drawn = color;
   }
   return picture;
@@ -54,8 +53,7 @@ QImage lock(int pixels) {
 }  // namespace
 
 EntryRows::EntryRows(QObject* parent) : RowProvider(parent), header_(*this) {
-  if (const FileIcons* icons = FileIcons::instance())
-    connect(icons, &FileIcons::ready, this, [this] { Q_EMIT rowsChanged(0, count()); });
+  if (const FileIcons* icons = FileIcons::instance()) connect(icons, &FileIcons::ready, this, [this] { Q_EMIT rowsChanged(0, count()); });
 }
 
 void EntryRows::setWidth(double width) {
@@ -77,24 +75,13 @@ void EntryRows::pieces(qint64 row, const RowMetrics& metrics, std::vector<RowPie
     const double width = all[i].width * scale;
     end -= width;
     if (static_cast<qsizetype>(i) >= shown.cells.size()) continue;
-    into.push_back({.x = end,
-                    .width = width,
-                    .text = std::move(shown.cells[static_cast<qsizetype>(i)]),
-                    .style = {.ink = Ink::kTextDim},
-                    .spans = {},
-                    .font = RowFont::kUi,
-                    .isRight = true});
+    into.push_back({.x = end, .width = width, .text = std::move(shown.cells[static_cast<qsizetype>(i)]), .style = {.ink = Ink::kTextDim}, .spans = {}, .font = RowFont::kUi, .isRight = true});
   }
 
   double x = 0;
   if (shown.depth >= 0) {
     x = shown.depth * kIndent * scale;
-    if (shown.hasContent)
-      into.push_back({.x = x,
-                      .text = shown.isOpen ? u"▾"_s : u"▸"_s,
-                      .style = {.ink = Ink::kTextDim},
-                      .spans = {},
-                      .font = RowFont::kUi});
+    if (shown.hasContent) into.push_back({.x = x, .text = shown.isOpen ? u"▾"_s : u"▸"_s, .style = {.ink = Ink::kTextDim}, .spans = {}, .font = RowFont::kUi});
     if (shown.isLocked) {
       const int pixels = static_cast<int>(std::lround(kLock * scale * metrics.pixels));
       into.push_back({.x = x, .text = {}, .style = {}, .spans = {}, .picture = lock(pixels)});
@@ -103,26 +90,15 @@ void EntryRows::pieces(qint64 row, const RowMetrics& metrics, std::vector<RowPie
   }
   if (FileIcons* icons = FileIcons::instance()) {
     const int pixels = static_cast<int>(std::lround(kIcon * scale * metrics.pixels));
-    into.push_back({.x = x,
-                    .text = {},
-                    .style = {},
-                    .spans = {},
-                    .picture = icons->find(mimeOf(shown.name, shown.isFolder), pixels)});
+    into.push_back({.x = x, .text = {}, .style = {}, .spans = {}, .picture = icons->find(mimeOf(shown.name, shown.isFolder), pixels)});
   }
   x += (kIcon + kGap) * scale;
 
   const auto length = static_cast<int>(shown.name.size());
-  RowPiece name{.x = x,
-                .width = std::max(kLeastName * scale, end - x - (kGap * scale)),
-                .text = std::move(shown.name),
-                .style = {.ink = shown.isDim ? Ink::kTextDim : Ink::kText},
-                .spans = {},
-                .font = RowFont::kUi};
+  RowPiece name{.x = x, .width = std::max(kLeastName * scale, end - x - (kGap * scale)), .text = std::move(shown.name), .style = {.ink = shown.isDim ? Ink::kTextDim : Ink::kText}, .spans = {}, .font = RowFont::kUi};
   if (!shown.note.isEmpty()) {
     name.text += u"   "_s + shown.note;
-    name.spans.push_back({.start = length,
-                          .length = static_cast<int>(name.text.size()) - length,
-                          .style = {.ink = Ink::kTextDim}});
+    name.spans.push_back({.start = length, .length = static_cast<int>(name.text.size()) - length, .style = {.ink = Ink::kTextDim}});
   }
   into.push_back(std::move(name));
 }

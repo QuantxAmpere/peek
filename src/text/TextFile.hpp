@@ -22,8 +22,7 @@ class TextFile {
 
   enum class Content : std::uint8_t { kText, kBytes };
 
-  explicit TextFile(QByteArray utf8, QString encoding = {}, bool isCut = false,
-                    Content content = Content::kText);
+  explicit TextFile(QByteArray utf8, QString encoding = {}, bool isCut = false, Content content = Content::kText);
 
   const QByteArray& data() const { return data_; }
 
@@ -68,11 +67,8 @@ struct RawText {
 };
 
 // Reads a file. Publishes its beginning as soon as that is there, if it is a long one.
-Result<RawText> readText(const TextRequest& request, const std::stop_token& stop,
-                         const std::function<void(RawText)>& publish);
-Result<std::shared_ptr<const TextFile>> loadText(
-    const TextRequest& request, const std::stop_token& stop,
-    const std::function<void(std::shared_ptr<const TextFile>)>& publish);
+Result<RawText> readText(const TextRequest& request, const std::stop_token& stop, const std::function<void(RawText)>& publish);
+Result<std::shared_ptr<const TextFile>> loadText(const TextRequest& request, const std::stop_token& stop, const std::function<void(std::shared_ptr<const TextFile>)>& publish);
 
 // Turns the bytes of a file into UTF-8: that is what they are if they are valid, UTF-16 with a byte order
 // mark, else Windows-1252. Sets `encoding` to the name of what it was, if it was something else.

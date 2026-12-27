@@ -23,8 +23,7 @@ class CsvFile {
   };
 
   // Nothing if it was stopped.
-  static std::shared_ptr<const CsvFile> index(RawText text, const Format& format,
-                                              const std::stop_token& stop);
+  static std::shared_ptr<const CsvFile> index(RawText text, const Format& format, const std::stop_token& stop);
 
   static Format guess(QByteArrayView text);
   // Digits, with signs, separators, percent or an exponent.

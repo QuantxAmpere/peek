@@ -198,8 +198,7 @@ void ZoomPan::advance(double seconds) {
   if (!velocity_.isNull()) panBy(velocity_ * seconds);
   keepInside();
 
-  const bool isDone =
-      zoom_ == zoomTarget_ && angle_ == angleTarget_ && velocity_.isNull() && holding_.isNull();
+  const bool isDone = zoom_ == zoomTarget_ && angle_ == angleTarget_ && velocity_.isNull() && holding_.isNull();
   if (isDone) {
     // Full turns add up otherwise.
     angle_ = std::fmod(angle_, 360);

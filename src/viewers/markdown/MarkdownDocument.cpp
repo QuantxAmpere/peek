@@ -26,37 +26,31 @@ const ViewerType MarkdownDocument::kType = {
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Markdown/MarkdownView.qml"_s),
     .match =
         [](const FileInfo& info) {
-          if (!info.isLocal() || !info.isRegular() || info.stat.stx_size == 0 || info.stat.stx_size > kMost)
-            return 0;
+          if (!info.isLocal() || !info.isRegular() || info.stat.stx_size == 0 || info.stat.stx_size > kMost) return 0;
           return info.mime.inherits(u"text/markdown"_s) ? 10 : 0;
         },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<MarkdownDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<MarkdownDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
     .side = Side::kText,
     .warmUp = ":/qt/qml/Peek/Viewers/Markdown/warmup.md",
 };
 
-MarkdownDocument::MarkdownDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), flow_(context.jobs, folderOf(info.path)), source_(context.jobs) {
+MarkdownDocument::MarkdownDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), flow_(context.jobs, folderOf(info.path)), source_(context.jobs) {
   setFacts(info.mime.comment() + u" · "_s + formatSize(info.stat.stx_size));
 }
 
 void MarkdownDocument::load(JobPriority priority) {
   loading_ = jobs_.run(
       priority, this,
-      [request = TextRequest{.path = info().path}, lay = flow_.layouter()](
-          const std::stop_token& stop, Emitter<Result<Loaded>>& emit) -> Result<Loaded> {
+      [request = TextRequest{.path = info().path}, lay = flow_.layouter()](const std::stop_token& stop, Emitter<Result<Loaded>>& emit) -> Result<Loaded> {
         auto file = loadText(request, stop, [](const std::shared_ptr<const TextFile>&) {});
         if (!file) return std::unexpected(file.error());
         const QByteArrayView text = (*file)->data();
         const auto make = [&](QByteArrayView part, bool isAll) {
           auto document = std::make_shared<const MarkdownBlock>(parseMarkdown(part));
           auto layout = std::make_shared<const FlowLayout>(lay(*document, stop));
-          return Loaded{
-              .file = *file, .document = std::move(document), .layout = std::move(layout), .isAll = isAll};
+          return Loaded{.file = *file, .document = std::move(document), .layout = std::move(layout), .isAll = isAll};
         };
         if (text.size() > 2 * kFirst) {
           const qsizetype end = text.first(kFirst).lastIndexOf("\n\n");

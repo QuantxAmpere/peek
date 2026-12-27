@@ -9,8 +9,7 @@
 namespace peek_thunar {
 namespace {
 
-constexpr guint kSelectionSettles =
-    8;  // milliseconds; the signal often comes twice, first with an empty list
+constexpr guint kSelectionSettles = 8;  // milliseconds; the signal often comes twice, first with an empty list
 constexpr std::size_t kMaxUris = 1000;
 constexpr auto kKnown = "peek-known";  // marks widgets that are being listened to already
 
@@ -30,10 +29,7 @@ bool isNew(gpointer widget) {
 
 }  // namespace
 
-Extension::Extension(GtkApplication* application)
-    : connection_({.connected = [this] { sendSelection(); },
-                   .line = [this](const std::string& line) { receive(line); },
-                   .broken = [this] { showAll(); }}) {
+Extension::Extension(GtkApplication* application) : connection_({.connected = [this] { sendSelection(); }, .line = [this](const std::string& line) { receive(line); }, .broken = [this] { showAll(); }}) {
   for (GList* window = gtk_application_get_windows(application); window != nullptr; window = window->next) {
     addWindow(GTK_WINDOW(window->data));
   }
@@ -49,9 +45,7 @@ void Extension::addWindow(GtkWindow* window) {
     return self->spacePressed(GTK_WINDOW(widget)) ? TRUE : FALSE;
   };
   g_signal_connect(window, "key-press-event", G_CALLBACK(key), this);
-  const auto focus = +[](GtkWindow* self, GtkWidget* widget, Extension* extension) {
-    extension->focusChanged(self, widget);
-  };
+  const auto focus = +[](GtkWindow* self, GtkWidget* widget, Extension* extension) { extension->focusChanged(self, widget); };
   g_signal_connect(window, "set-focus", G_CALLBACK(focus), this);
   const auto activated = +[](GtkWindow* self, GParamSpec*, Extension* extension) {
     if (gtk_window_is_active(self) != FALSE) extension->focusChanged(self, gtk_window_get_focus(self));
@@ -86,12 +80,9 @@ std::uint64_t Extension::addView(GtkWidget* view) {
   if (!isAdded) return entry->second;
   ++nextNumber_;
   if (active_ == nullptr) active_ = view;
-  const auto changed =
-      +[](GtkWidget* widget, GParamSpec*, Extension* self) { self->selectionChanged(widget); };
+  const auto changed = +[](GtkWidget* widget, GParamSpec*, Extension* self) { self->selectionChanged(widget); };
   g_signal_connect(view, "notify::selected-files", G_CALLBACK(changed), this);
-  const auto destroyed = [](gpointer self, GObject* object) {
-    static_cast<Extension*>(self)->removeView(object);
-  };
+  const auto destroyed = [](gpointer self, GObject* object) { static_cast<Extension*>(self)->removeView(object); };
   g_object_weak_ref(G_OBJECT(view), destroyed, this);
   return entry->second;
 }
@@ -121,8 +112,7 @@ bool Extension::spacePressed(GtkWindow* window) {
   const std::vector<std::string> uris = view_widget::selectedUris(view, kMaxUris);
   if (uris.empty()) return false;
   active_ = view;
-  connection_.sendPreview(R"({"type":"preview","view":)" + std::to_string(addView(view)) + R"(,"uris":)" +
-                          uriList(uris) + R"(,"time":)" + std::to_string(now * 1000) + "}\n");
+  connection_.sendPreview(R"({"type":"preview","view":)" + std::to_string(addView(view)) + R"(,"uris":)" + uriList(uris) + R"(,"time":)" + std::to_string(now * 1000) + "}\n");
   return true;
 }
 
@@ -139,8 +129,7 @@ void Extension::selectionChanged(GtkWidget* view) {
 
 void Extension::sendSelection() {
   if (active_ == nullptr) return;
-  connection_.send(R"({"type":"selection","view":)" + std::to_string(addView(active_)) + R"(,"uris":)" +
-                   uriList(view_widget::selectedUris(active_, kMaxUris)) + "}\n");
+  connection_.send(R"({"type":"selection","view":)" + std::to_string(addView(active_)) + R"(,"uris":)" + uriList(view_widget::selectedUris(active_, kMaxUris)) + "}\n");
 }
 
 void Extension::receive(const std::string& line) {
@@ -149,9 +138,7 @@ void Extension::receive(const std::string& line) {
   GtkWidget* view = findView(static_cast<std::uint64_t>(json::numberAt(*message, "view")));
   if (view == nullptr) return;
   const std::string type = json::stringAt(*message, "type");
-  const auto direction = [&message](const char* key) {
-    return static_cast<int>(std::clamp(json::numberAt(*message, key), -1LL, 1LL));
-  };
+  const auto direction = [&message](const char* key) { return static_cast<int>(std::clamp(json::numberAt(*message, key), -1LL, 1LL)); };
   if (type == "move") view_widget::move(view, direction("dx"), direction("dy"));
   if (type == "enter") view_widget::enter(view, json::stringAt(*message, "uri"));
 
@@ -180,8 +167,7 @@ void Extension::showAll() {
 }
 
 GtkWidget* Extension::findView(std::uint64_t number) const {
-  const auto entry =
-      std::ranges::find_if(views_, [number](const auto& each) { return each.second == number; });
+  const auto entry = std::ranges::find_if(views_, [number](const auto& each) { return each.second == number; });
   return entry == views_.end() ? nullptr : GTK_WIDGET(entry->first);
 }
 

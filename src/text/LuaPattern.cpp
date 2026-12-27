@@ -86,8 +86,7 @@ QRegularExpression fromLuaPattern(QByteArrayView pattern) {
       } else if (character == '-') {
         result += u'-';
       } else {
-        result +=
-            character == '[' || character == '\\' ? escaped(character) : QString(QLatin1Char(character));
+        result += character == '[' || character == '\\' ? escaped(character) : QString(QLatin1Char(character));
       }
     } else if (character == '[') {
       isInSet = true;
@@ -107,8 +106,7 @@ QRegularExpression fromLuaPattern(QByteArrayView pattern) {
     } else if ((character == '*' || character == '+' || character == '?') && isAfterItem) {
       result += QLatin1Char(character);
       isAfterItem = false;
-    } else if ((character == '^' && i == 0) || (character == '$' && i + 1 == pattern.size()) ||
-               character == '(' || character == ')') {
+    } else if ((character == '^' && i == 0) || (character == '$' && i + 1 == pattern.size()) || character == '(' || character == ')') {
       result += QLatin1Char(character);
       isAfterItem = character == ')';
     } else if (character == '.') {

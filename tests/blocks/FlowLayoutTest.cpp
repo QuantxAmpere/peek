@@ -18,8 +18,7 @@ FlowLayout layoutOf(const std::vector<QRectF>& areas) {
 
 TEST_CASE("What can be seen between two heights") {
   // The second one is long, and lies behind the two after it.
-  const FlowLayout layout =
-      layoutOf({{0, 0, 10, 10}, {0, 20, 10, 100}, {0, 20, 10, 10}, {0, 60, 10, 10}, {0, 130, 10, 10}});
+  const FlowLayout layout = layoutOf({{0, 0, 10, 10}, {0, 20, 10, 100}, {0, 20, 10, 10}, {0, 60, 10, 10}, {0, 130, 10, 10}});
   using Range = std::pair<std::size_t, std::size_t>;
   CHECK(layout.between(0, 15) == Range{0, 1});
   CHECK(layout.between(80, 90) == Range{1, 4});

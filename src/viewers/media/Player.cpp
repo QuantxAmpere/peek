@@ -61,12 +61,7 @@ bool Player::startMpv() {
   mpv_observe_property(handle_.get(), 0, "duration", MPV_FORMAT_DOUBLE);
   mpv_observe_property(handle_.get(), 0, "eof-reached", MPV_FORMAT_FLAG);
   mpv_observe_property(handle_.get(), 0, "core-idle", MPV_FORMAT_FLAG);
-  mpv_set_wakeup_callback(
-      handle_.get(),
-      [](void* self) {
-        QMetaObject::invokeMethod(static_cast<Player*>(self), &Player::drain, Qt::QueuedConnection);
-      },
-      this);
+  mpv_set_wakeup_callback(handle_.get(), [](void* self) { QMetaObject::invokeMethod(static_cast<Player*>(self), &Player::drain, Qt::QueuedConnection); }, this);
   set("volume", static_cast<double>(volume_));
   set("mute", isMuted_);
   setBackground(background_);
@@ -324,8 +319,7 @@ void Player::take(const mpv_event& event) {
       if (event.error < 0 || reply == nullptr || reply->result.format != MPV_FORMAT_NODE_MAP) return;
       const mpv_node_list& list = *reply->result.u.list;
       for (int i = 0; i < list.num; ++i)
-        if (qstrcmp(list.keys[i], "playlist_entry_id") == 0 && owner_ != nullptr)
-          expectedEntry_ = list.values[i].u.int64;
+        if (qstrcmp(list.keys[i], "playlist_entry_id") == 0 && owner_ != nullptr) expectedEntry_ = list.values[i].u.int64;
       return;
     }
     case MPV_EVENT_START_FILE:
@@ -342,9 +336,7 @@ void Player::take(const mpv_event& event) {
       return;
     case MPV_EVENT_END_FILE: {
       const auto* end = static_cast<const mpv_event_end_file*>(event.data);
-      if (owner_ != nullptr && end->playlist_entry_id == expectedEntry_ &&
-          end->reason == MPV_END_FILE_REASON_ERROR)
-        Q_EMIT failed(QString::fromUtf8(mpv_error_string(end->error)));
+      if (owner_ != nullptr && end->playlist_entry_id == expectedEntry_ && end->reason == MPV_END_FILE_REASON_ERROR) Q_EMIT failed(QString::fromUtf8(mpv_error_string(end->error)));
       return;
     }
     case MPV_EVENT_PROPERTY_CHANGE:

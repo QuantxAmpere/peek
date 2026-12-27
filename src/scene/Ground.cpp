@@ -13,8 +13,7 @@ constexpr std::array<float, 8> kCorners = {-1, -1, 1, -1, -1, 1, 1, 1};
 
 }  // namespace
 
-bool Ground::create(QRhi* rhi, QRhiRenderTarget* target, int samples, QRhiShaderResourceBindings* uniforms,
-                    QRhiResourceUpdateBatch* updates) {
+bool Ground::create(QRhi* rhi, QRhiRenderTarget* target, int samples, QRhiShaderResourceBindings* uniforms, QRhiResourceUpdateBatch* updates) {
   corners_.reset(rhi->newBuffer(QRhiBuffer::Immutable, QRhiBuffer::VertexBuffer, sizeof(kCorners)));
   if (!corners_->create()) return false;
   updates->uploadStaticBuffer(corners_.get(), kCorners.data());
@@ -31,9 +30,7 @@ bool Ground::create(QRhi* rhi, QRhiRenderTarget* target, int samples, QRhiShader
   pipeline_->setDepthTest(true);
   pipeline_->setDepthWrite(false);
   pipeline_->setSampleCount(samples);
-  pipeline_->setShaderStages(
-      {{QRhiShaderStage::Vertex, readShader(u":/peek/scene/shaders/ground.vert.qsb"_s)},
-       {QRhiShaderStage::Fragment, readShader(u":/peek/scene/shaders/ground.frag.qsb"_s)}});
+  pipeline_->setShaderStages({{QRhiShaderStage::Vertex, readShader(u":/peek/scene/shaders/ground.vert.qsb"_s)}, {QRhiShaderStage::Fragment, readShader(u":/peek/scene/shaders/ground.frag.qsb"_s)}});
   QRhiVertexInputLayout layout;
   layout.setBindings({{2 * sizeof(float)}});
   layout.setAttributes({{0, 0, QRhiVertexInputAttribute::Float2, 0}});

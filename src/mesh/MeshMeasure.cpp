@@ -46,8 +46,7 @@ void MeshMeasure::add(QVector3D a, QVector3D b, QVector3D c) {
   const Exact from = exact(a);
   const Exact u = between(from, exact(b));
   const Exact v = between(from, exact(c));
-  const Exact cross = {(u[1] * v[2]) - (u[2] * v[1]), (u[2] * v[0]) - (u[0] * v[2]),
-                       (u[0] * v[1]) - (u[1] * v[0])};
+  const Exact cross = {(u[1] * v[2]) - (u[2] * v[1]), (u[2] * v[0]) - (u[0] * v[2]), (u[0] * v[1]) - (u[1] * v[0])};
   twiceSurface_ += std::sqrt((cross[0] * cross[0]) + (cross[1] * cross[1]) + (cross[2] * cross[2]));
   sixVolumes_ += (from[0] * cross[0]) + (from[1] * cross[1]) + (from[2] * cross[2]);
   const std::uint64_t first = numberOf(a);

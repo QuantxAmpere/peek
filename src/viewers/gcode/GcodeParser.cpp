@@ -55,12 +55,8 @@ bool isLayerComment(std::string_view text) {
 }  // namespace
 
 GcodeParser::GcodeParser(const QByteArray& text, const GcodeComments& comments, std::stop_token stop)
-    : text_(text),
-      comments_(comments),
-      stop_(std::move(stop)),
-      plasticArea_(comments.filamentDiameter * comments.filamentDiameter * std::numbers::pi / 4) {
-  const bool hasMarks =
-      text.contains(";LAYER_CHANGE") || text.contains("; CHANGE_LAYER") || text.contains(";LAYER:");
+    : text_(text), comments_(comments), stop_(std::move(stop)), plasticArea_(comments.filamentDiameter * comments.filamentDiameter * std::numbers::pi / 4) {
+  const bool hasMarks = text.contains(";LAYER_CHANGE") || text.contains("; CHANGE_LAYER") || text.contains(";LAYER:");
   mark_ = hasMarks ? LayerMark::kComment : LayerMark::kNone;
 }
 
@@ -75,8 +71,7 @@ Result<GcodeModel> GcodeParser::parse(const Publish& publish) {
     model_ = std::move(other.model_);
     allBounds_ = other.allBounds_;
   }
-  if (model_.lines == 0)
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"It moves nothing."_s});
+  if (model_.lines == 0) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"It moves nothing."_s});
   if (model_.bounds.isEmpty()) model_.bounds = allBounds_;
   model_.isDone = true;
   return std::move(model_);
@@ -102,8 +97,7 @@ bool GcodeParser::run(const Publish& publish) {
     if (now - published < kPublishEvery || !publish || model_.lines == 0) continue;
     published = now;
     closeChunk();
-    publish(model_, static_cast<double>(at - text_.constData()) /
-                        static_cast<double>(std::max<qsizetype>(1, text_.size())));
+    publish(model_, static_cast<double>(at - text_.constData()) / static_cast<double>(std::max<qsizetype>(1, text_.size())));
     if (model_.lines > kMostLines) break;
   }
   closeChunk();
@@ -172,9 +166,7 @@ void GcodeParser::readComment(const char* at, const char* end) {
     hasSeenMark_ = true;
     return;
   }
-  const auto after = [&](std::string_view start) {
-    return trimmed(text.data() + start.size(), text.data() + text.size());
-  };
+  const auto after = [&](std::string_view start) { return trimmed(text.data() + start.size(), text.data() + text.size()); };
   if (text.starts_with("TYPE:")) {
     type_ = lineTypeFrom(after("TYPE:"));
   } else if (text.starts_with("FEATURE:")) {
@@ -218,8 +210,7 @@ void GcodeParser::readCommand(char letter, int number, const Words& words) {
         break;
       case 106:
         // P2 and more are other fans of the printer.
-        if (words.at('P') < 2)
-          fan_ = static_cast<int>(std::lrint(std::clamp(words.at('S', 255), 0.0, 255.0) / 2.55));
+        if (words.at('P') < 2) fan_ = static_cast<int>(std::lrint(std::clamp(words.at('S', 255), 0.0, 255.0) / 2.55));
         break;
       case 107:
         fan_ = 0;
@@ -284,9 +275,7 @@ GcodeParser::Point GcodeParser::target(const Words& words) const {
     if (!words.has(letter)) return now;
     return isAbsolute_ ? origin + (words.at(letter) * unit_) : now + (words.at(letter) * unit_);
   };
-  return {.x = along('X', position_.x, origin_.x),
-          .y = along('Y', position_.y, origin_.y),
-          .z = along('Z', position_.z, origin_.z)};
+  return {.x = along('X', position_.x, origin_.x), .y = along('Y', position_.y, origin_.y), .z = along('Z', position_.z, origin_.z)};
 }
 
 // How much filament goes in with this command, in millimeters.
@@ -336,10 +325,7 @@ void GcodeParser::arc(const Words& words, bool isClockwise) {
   for (int i = 1; i < steps; ++i) {
     const double part = static_cast<double>(i) / steps;
     const double angle = begin + (sweep * part);
-    lineTo({.x = centerX + (radius * std::cos(angle)),
-            .y = centerY + (radius * std::sin(angle)),
-            .z = from.z + ((to.z - from.z) * part)},
-           plastic / steps, true);
+    lineTo({.x = centerX + (radius * std::cos(angle)), .y = centerY + (radius * std::sin(angle)), .z = from.z + ((to.z - from.z) * part)}, plastic / steps, true);
   }
   lineTo(to, plastic / steps, true);
 }
@@ -348,15 +334,11 @@ void GcodeParser::arc(const Words& words, bool isClockwise) {
 // estimate later.
 double GcodeParser::timeFor(const Point& to, double distance) {
   const double speed = std::max(feed_, 0.1);
-  const Point velocity = {.x = (to.x - position_.x) / distance * speed,
-                          .y = (to.y - position_.y) / distance * speed,
-                          .z = (to.z - position_.z) / distance * speed};
-  const double change =
-      std::hypot(velocity.x - velocity_.x, velocity.y - velocity_.y, velocity.z - velocity_.z);
+  const Point velocity = {.x = (to.x - position_.x) / distance * speed, .y = (to.y - position_.y) / distance * speed, .z = (to.z - position_.z) / distance * speed};
+  const double change = std::hypot(velocity.x - velocity_.x, velocity.y - velocity_.y, velocity.z - velocity_.z);
   velocity_ = velocity;
   // Short pieces never get to their speed.
-  return std::max(distance / speed, std::min(distance / speed + (change / (2 * acceleration_)),
-                                             2 * std::sqrt(distance / acceleration_) + (distance / speed)));
+  return std::max(distance / speed, std::min(distance / speed + (change / (2 * acceleration_)), 2 * std::sqrt(distance / acceleration_) + (distance / speed)));
 }
 
 void GcodeParser::lineTo(const Point& to, double plastic, bool isFeed) {
@@ -376,12 +358,10 @@ void GcodeParser::lineTo(const Point& to, double plastic, bool isFeed) {
   if (isLine) {
     addLine(to, distance, plastic, start, seconds);
   } else {
-    chunk_->travels.push_back(
-        {.from = {static_cast<float>(position_.x), static_cast<float>(position_.y),
-                  static_cast<float>(position_.z)},
-         .to = {static_cast<float>(to.x), static_cast<float>(to.y), static_cast<float>(to.z)},
-         .start = static_cast<float>(start),
-         .duration = static_cast<float>(seconds)});
+    chunk_->travels.push_back({.from = {static_cast<float>(position_.x), static_cast<float>(position_.y), static_cast<float>(position_.z)},
+                               .to = {static_cast<float>(to.x), static_cast<float>(to.y), static_cast<float>(to.z)},
+                               .start = static_cast<float>(start),
+                               .duration = static_cast<float>(seconds)});
   }
   position_ = to;
   model_.seconds = static_cast<float>(time_);
@@ -392,20 +372,14 @@ void GcodeParser::beginLayer() {
   // What comes before the print belongs to its first layer.
   const bool isFirst = model_.layers.empty() || (model_.layers.size() == 1 && !hasRealLines_);
   if (!isFirst || model_.layers.empty()) {
-    model_.layers.push_back({.z = 0,
-                             .height = 0,
-                             .start = static_cast<float>(time_),
-                             .end = static_cast<float>(time_),
-                             .firstLine = model_.lines,
-                             .lines = 0});
+    model_.layers.push_back({.z = 0, .height = 0, .start = static_cast<float>(time_), .end = static_cast<float>(time_), .firstLine = model_.lines, .lines = 0});
   }
   hasRealLines_ = false;
 }
 
 void GcodeParser::addLine(const Point& to, double distance, double plastic, double start, double seconds) {
   const bool isReal = hasSeenMark_ || mark_ == LayerMark::kNone;
-  if (mark_ == LayerMark::kComment ? isLayerDue_ || model_.layers.empty()
-                                   : model_.layers.empty() || (!isCut_ && to.z > layerZ_ + kSameLayer)) {
+  if (mark_ == LayerMark::kComment ? isLayerDue_ || model_.layers.empty() : model_.layers.empty() || (!isCut_ && to.z > layerZ_ + kSameLayer)) {
     beginLayer();
   }
   GcodeLayer& layer = model_.layers.back();
@@ -425,23 +399,14 @@ void GcodeParser::addLine(const Point& to, double distance, double plastic, doub
   if (isReal) layer.height = static_cast<float>(height);
 
   const double middle = height / 2;
-  const auto place = [&](const Point& point) {
-    return std::array<float, 3>{static_cast<float>(point.x), static_cast<float>(point.y),
-                                static_cast<float>(point.z - middle)};
-  };
-  chunk_->lines.push_back({.from = place(position_),
-                           .to = place(to),
-                           .width = whole(width * 1000),
-                           .height = whole(height * 1000),
-                           .start = static_cast<float>(start),
-                           .duration = static_cast<float>(seconds)});
-  chunk_->facts.push_back(
-      {.type = type_,
-       .tool = static_cast<std::uint8_t>(tool_),
-       .fan = static_cast<std::uint8_t>(fan_),
-       .speed = whole(feed_ * 10),
-       .flow = whole(volume / seconds * 100),
-       .layer = static_cast<std::uint16_t>(std::min<std::size_t>(model_.layers.size() - 1, 65535))});
+  const auto place = [&](const Point& point) { return std::array<float, 3>{static_cast<float>(point.x), static_cast<float>(point.y), static_cast<float>(point.z - middle)}; };
+  chunk_->lines.push_back({.from = place(position_), .to = place(to), .width = whole(width * 1000), .height = whole(height * 1000), .start = static_cast<float>(start), .duration = static_cast<float>(seconds)});
+  chunk_->facts.push_back({.type = type_,
+                           .tool = static_cast<std::uint8_t>(tool_),
+                           .fan = static_cast<std::uint8_t>(fan_),
+                           .speed = whole(feed_ * 10),
+                           .flow = whole(volume / seconds * 100),
+                           .layer = static_cast<std::uint16_t>(std::min<std::size_t>(model_.layers.size() - 1, 65535))});
 
   ++model_.lines;
   ++layer.lines;
@@ -451,8 +416,7 @@ void GcodeParser::addLine(const Point& to, double distance, double plastic, doub
   share.seconds += seconds;
   ++share.lines;
   Bounds& bounds = type_ == LineType::kOther ? allBounds_ : model_.bounds;
-  bounds.add(QVector3D(static_cast<float>(position_.x), static_cast<float>(position_.y),
-                       static_cast<float>(position_.z - height)));
+  bounds.add(QVector3D(static_cast<float>(position_.x), static_cast<float>(position_.y), static_cast<float>(position_.z - height)));
   bounds.add(QVector3D(static_cast<float>(to.x), static_cast<float>(to.y), static_cast<float>(to.z)));
 }
 

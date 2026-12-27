@@ -30,8 +30,7 @@ std::optional<SchemeColors> SchemeColors::parse(const QByteArray& scheme) {
     if (key == "ForegroundNeutral") result.neutral = color;
     if (key == "ForegroundPositive") result.positive = color;
   }
-  const bool isComplete = result.background.isValid() && result.inactive.isValid() &&
-                          result.negative.isValid() && result.neutral.isValid() && result.positive.isValid();
+  const bool isComplete = result.background.isValid() && result.inactive.isValid() && result.negative.isValid() && result.neutral.isValid() && result.positive.isValid();
   if (!isComplete) return std::nullopt;
   return result;
 }

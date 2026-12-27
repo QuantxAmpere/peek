@@ -46,16 +46,8 @@ class FakeDocument : public Document {
   bool isActive = false;
 };
 
-inline ViewerType fakeType(QByteArrayView name, int (*match)(const FileInfo&),
-                           Preload preload = Preload::kAlways, Side side = Side::kNone) {
-  return {.name = name,
-          .qml = {},
-          .match = match,
-          .create = [](const FileInfo& info, const Context&) -> std::unique_ptr<Document> {
-            return std::make_unique<FakeDocument>(info);
-          },
-          .preload = preload,
-          .side = side};
+inline ViewerType fakeType(QByteArrayView name, int (*match)(const FileInfo&), Preload preload = Preload::kAlways, Side side = Side::kNone) {
+  return {.name = name, .qml = {}, .match = match, .create = [](const FileInfo& info, const Context&) -> std::unique_ptr<Document> { return std::make_unique<FakeDocument>(info); }, .preload = preload, .side = side};
 }
 
 inline FileInfo fakeFile(const QByteArray& uri) {

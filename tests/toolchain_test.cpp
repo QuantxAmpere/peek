@@ -31,22 +31,19 @@ TEST_CASE("OpenCASCADE meshes a shape") {
 }
 
 TEST_CASE("MuPDF opens a context") {
-  const std::unique_ptr<fz_context, decltype(&fz_drop_context)> context(
-      fz_new_context(nullptr, nullptr, FZ_STORE_DEFAULT), &fz_drop_context);
+  const std::unique_ptr<fz_context, decltype(&fz_drop_context)> context(fz_new_context(nullptr, nullptr, FZ_STORE_DEFAULT), &fz_drop_context);
   CHECK(context != nullptr);
 }
 
 TEST_CASE("mpv starts without a display") {
-  const std::unique_ptr<mpv_handle, decltype(&mpv_terminate_destroy)> mpv(mpv_create(),
-                                                                          &mpv_terminate_destroy);
+  const std::unique_ptr<mpv_handle, decltype(&mpv_terminate_destroy)> mpv(mpv_create(), &mpv_terminate_destroy);
   REQUIRE(mpv != nullptr);
   CHECK(mpv_initialize(mpv.get()) == 0);
 }
 
 TEST_CASE("yyjson keeps the order of keys") {
   constexpr std::string_view kText = R"({"z":1,"a":2})";
-  const std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> document(
-      yyjson_read(kText.data(), kText.size(), YYJSON_READ_NOFLAG), &yyjson_doc_free);
+  const std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> document(yyjson_read(kText.data(), kText.size(), YYJSON_READ_NOFLAG), &yyjson_doc_free);
   REQUIRE(document != nullptr);
   yyjson_obj_iter iterator = yyjson_obj_iter_with(yyjson_doc_get_root(document.get()));
   CHECK(std::string_view{yyjson_get_str(yyjson_obj_iter_next(&iterator))} == "z");
@@ -61,7 +58,6 @@ TEST_CASE("The remaining libraries are linked") {
   CHECK(rsvg_handle_get_type() != 0);
   const MD_PARSER parser{};
   CHECK(parser.abi_version == 0);
-  const std::unique_ptr<TSParser, decltype(&ts_parser_delete)> highlighter(ts_parser_new(),
-                                                                           &ts_parser_delete);
+  const std::unique_ptr<TSParser, decltype(&ts_parser_delete)> highlighter(ts_parser_new(), &ts_parser_delete);
   CHECK(highlighter != nullptr);
 }

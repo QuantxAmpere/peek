@@ -30,8 +30,7 @@ Result<Draft> SlidesReader::read(const QByteArray& path, const std::stop_token& 
   const auto parts = ZipParts::read(
       path,
       [](const QByteArray& name) {
-        const bool isPart = name.startsWith("ppt/slides/") || name.startsWith("ppt/slideLayouts/") ||
-                            name.startsWith("ppt/slideMasters/") || name.startsWith("ppt/_rels/");
+        const bool isPart = name.startsWith("ppt/slides/") || name.startsWith("ppt/slideLayouts/") || name.startsWith("ppt/slideMasters/") || name.startsWith("ppt/_rels/");
         return name == kPresentation || (isPart && (name.endsWith(".xml") || name.endsWith(".rels")));
       },
       stop);
@@ -39,8 +38,7 @@ Result<Draft> SlidesReader::read(const QByteArray& path, const std::stop_token& 
   SlidesReader reader(*parts);
   Result<Draft> draft = reader.readAll(stop);
   if (!draft || reader.pictures_.empty()) return draft;
-  const auto pictures =
-      ZipParts::read(path, [&](const QByteArray& name) { return reader.pictures_.contains(name); }, stop);
+  const auto pictures = ZipParts::read(path, [&](const QByteArray& name) { return reader.pictures_.contains(name); }, stop);
   if (pictures) {
     for (const QByteArray& name : reader.pictures_)
       draft->pictures.insert(QString::fromUtf8(name), pictures->find(name));
@@ -69,8 +67,7 @@ std::vector<QByteArray> SlidesReader::slides(QSizeF& page) const {
       const QSizeF size = QSizeF(number(xml, "cx"_L1), number(xml, "cy"_L1)) / kEmuPerPoint;
       if (size.width() > 36 && size.height() > 36) page = size;
     }
-    if (xml.name() == "sldId"_L1)
-      names.push_back(targets.value(xml.attributes().value("r:id"_L1).toString()));
+    if (xml.name() == "sldId"_L1) names.push_back(targets.value(xml.attributes().value("r:id"_L1).toString()));
   }
   std::erase_if(names, [](const QByteArray& name) { return name.isEmpty(); });
   return names;
@@ -109,8 +106,7 @@ std::vector<DraftBox> SlidesReader::readSlide(const QByteArray& name) {
     Box shape = readShape(xml, targets);
     if (!shape.hasPlace) {
       const auto byNumber = places.constFind(shape.number);
-      shape.box.area =
-          byNumber != places.cend() && !shape.number.isEmpty() ? *byNumber : places.value(shape.type);
+      shape.box.area = byNumber != places.cend() && !shape.number.isEmpty() ? *byNumber : places.value(shape.type);
     }
     if (shape.box.area.isEmpty()) continue;
     if (!shape.box.picture.isEmpty()) pictures_.insert(shape.box.picture.toUtf8());
@@ -142,8 +138,7 @@ SlidesReader::Box SlidesReader::readShape(QXmlStreamReader& xml, const QHash<QSt
     } else if (name == "txBody"_L1) {
       readText(xml, shape);
     } else if (name == "tbl"_L1) {
-      shape.box.html +=
-          u"<table border=\"1\" cellspacing=\"0\" cellpadding=\"6\" width=\"100%\" style=\"border-collapse:collapse\">"_s;
+      shape.box.html += u"<table border=\"1\" cellspacing=\"0\" cellpadding=\"6\" width=\"100%\" style=\"border-collapse:collapse\">"_s;
       while (!xml.atEnd()) {
         xml.readNext();
         if (xml.isEndElement() && xml.name() == "tbl"_L1) break;
@@ -161,14 +156,11 @@ SlidesReader::Box SlidesReader::readShape(QXmlStreamReader& xml, const QHash<QSt
 }
 
 void SlidesReader::readText(QXmlStreamReader& xml, Box& box) {
-  const double size = box.type == "title"_L1                               ? kTitleSize
-                      : box.type == "body"_L1 || box.type == "subTitle"_L1 ? kTextSize
-                                                                           : kOtherSize;
+  const double size = box.type == "title"_L1 ? kTitleSize : box.type == "body"_L1 || box.type == "subTitle"_L1 ? kTextSize : kOtherSize;
   while (!xml.atEnd()) {
     xml.readNext();
     if (xml.isEndElement() && xml.name() == "txBody"_L1) return;
-    if (xml.isStartElement() && xml.name() == "p"_L1)
-      box.box.html += readParagraph(xml, size, box.type == "body"_L1);
+    if (xml.isStartElement() && xml.name() == "p"_L1) box.box.html += readParagraph(xml, size, box.type == "body"_L1);
   }
 }
 
@@ -203,17 +195,13 @@ QString SlidesReader::readParagraph(QXmlStreamReader& xml, double size, bool has
       text += u"<br/>"_s;
     }
   }
-  BlockSpace space{.before = size / 6,
-                   .after = size / 6,
-                   .left = kInset + (kBulletIndent * (level + (hasBullets ? 1 : 0))),
-                   .right = kInset};
+  BlockSpace space{.before = size / 6, .after = size / 6, .left = kInset + (kBulletIndent * (level + (hasBullets ? 1 : 0))), .right = kInset};
   if (hasBullets && !text.isEmpty()) {
     space.indent = -kBulletIndent;
     text.prepend(u"•&nbsp;&nbsp;"_s);
   }
-  return u"<p style=\"font-family:'Calibri';font-size:"_s + QString::number(size) + u"pt;"_s + space.css() +
-         u'"' + (alignment.isEmpty() ? QString() : u" align=\""_s + alignment + u'"') + u'>' +
-         (text.isEmpty() ? u"&nbsp;"_s : text) + u"</p>"_s;
+  return u"<p style=\"font-family:'Calibri';font-size:"_s + QString::number(size) + u"pt;"_s + space.css() + u'"' + (alignment.isEmpty() ? QString() : u" align=\""_s + alignment + u'"') + u'>' + (text.isEmpty() ? u"&nbsp;"_s : text) +
+         u"</p>"_s;
 }
 
 }  // namespace peek

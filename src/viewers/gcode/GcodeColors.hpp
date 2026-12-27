@@ -31,8 +31,7 @@ struct GcodeLook {
   float low = 0;  // what the ends of the gradient stand for
   float high = 0;
 
-  static GcodeLook make(const GcodeModel& model, GcodeColorMode before, GcodeColorMode now,
-                        const std::stop_token& stop);
+  static GcodeLook make(const GcodeModel& model, GcodeColorMode before, GcodeColorMode now, const std::stop_token& stop);
   // As long as nothing else was chosen.
   static Values byType(const GcodeChunk& chunk);
 };

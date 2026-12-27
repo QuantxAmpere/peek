@@ -23,8 +23,7 @@ void addLine(std::vector<QPointF>& corners, QPointF from, QPointF to) {
   const double length = std::hypot(way.x(), way.y());
   if (length <= 0) return;
   const QPointF side = QPointF(-way.y(), way.x()) * (kThickness / 2 / length);
-  const std::initializer_list<QPointF> all = {from + side, from - side, to + side,
-                                              to + side,   from - side, to - side};
+  const std::initializer_list<QPointF> all = {from + side, from - side, to + side, to + side, from - side, to - side};
   corners.insert(corners.end(), all);
 }
 
@@ -51,8 +50,7 @@ void LetterOutline::updatePolish() {
   // Only needed for the short time in which it draws itself.
   if (!font_ || progress_ >= 1) return;
   drawing_ = font_->draw<QList<QPolygonF>>(
-      this, {.text = text_, .pixels = size_, .width = static_cast<int>(std::ceil(width())), .color = {}},
-      [](FontFace& font, const FontWish& wish) { return font.outline(wish).toSubpathPolygons(); },
+      this, {.text = text_, .pixels = size_, .width = static_cast<int>(std::ceil(width())), .color = {}}, [](FontFace& font, const FontWish& wish) { return font.outline(wish).toSubpathPolygons(); },
       [this](const QList<QPolygonF>& lines) {
         lines_ = lines;
         update();

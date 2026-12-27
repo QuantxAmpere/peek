@@ -24,9 +24,7 @@ constexpr qint64 kUnfinishedFor = qint64{60} * 60;  // seconds
 QString DiskCache::path(const QString& kind, const FileInfo& info, int version) const {
   QCryptographicHash hash(QCryptographicHash::Sha256);
   hash.addData(info.uri);
-  for (const qint64 number :
-       {static_cast<qint64>(info.stat.stx_size), static_cast<qint64>(info.stat.stx_mtime.tv_sec),
-        static_cast<qint64>(info.stat.stx_mtime.tv_nsec), static_cast<qint64>(version)}) {
+  for (const qint64 number : {static_cast<qint64>(info.stat.stx_size), static_cast<qint64>(info.stat.stx_mtime.tv_sec), static_cast<qint64>(info.stat.stx_mtime.tv_nsec), static_cast<qint64>(version)}) {
     hash.addData(QByteArrayView("\n"));
     hash.addData(QByteArray::number(number));
   }
@@ -60,9 +58,7 @@ void DiskCache::cleanUp(const std::stop_token& stop) const {
     if (file.filePath().startsWith(folder_ + u'/' + kOfficeProfile)) continue;
     // The names of results have no dot.
     const bool isUnfinished = file.fileName().contains(".part"_L1) || file.fileName().endsWith(".draft"_L1);
-    if (isUnfinished && file.lastModified().secsTo(QDateTime::currentDateTime()) > kUnfinishedFor &&
-        QFile::remove(file.filePath()))
-      continue;
+    if (isUnfinished && file.lastModified().secsTo(QDateTime::currentDateTime()) > kUnfinishedFor && QFile::remove(file.filePath())) continue;
     size += file.size();
     files.push_back(std::move(file));
   }

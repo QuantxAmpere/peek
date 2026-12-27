@@ -60,10 +60,8 @@ bool startDaemon(const QString& socketPath, std::chrono::milliseconds patience) 
   QProcess systemctl;
   systemctl.setStandardErrorFile(QProcess::nullDevice());
   systemctl.start(u"systemctl"_s, service);
-  const bool started = systemctl.waitForFinished(kPatience) &&
-                       systemctl.exitStatus() == QProcess::NormalExit && systemctl.exitCode() == 0;
-  if (!started && !QProcess::startDetached(QCoreApplication::applicationFilePath(), {u"--daemon"_s}))
-    return false;
+  const bool started = systemctl.waitForFinished(kPatience) && systemctl.exitStatus() == QProcess::NormalExit && systemctl.exitCode() == 0;
+  if (!started && !QProcess::startDetached(QCoreApplication::applicationFilePath(), {u"--daemon"_s})) return false;
 
   const QDeadlineTimer deadline(patience);
   while (!deadline.hasExpired()) {

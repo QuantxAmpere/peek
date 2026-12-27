@@ -12,8 +12,7 @@ using Qt::StringLiterals::operator""_L1;
 
 bool isAlmost(const QColor& first, const QColor& second) {
   constexpr int kMost = 16;
-  return std::abs(first.red() - second.red()) <= kMost && std::abs(first.green() - second.green()) <= kMost &&
-         std::abs(first.blue() - second.blue()) <= kMost;
+  return std::abs(first.red() - second.red()) <= kMost && std::abs(first.green() - second.green()) <= kMost && std::abs(first.blue() - second.blue()) <= kMost;
 }
 
 // The value of key='value' in a line of kitty's configuration.
@@ -44,11 +43,9 @@ std::optional<KittyColors> KittyColors::parse(const QByteArray& configuration) {
     bool isNumber = false;
     if (!key.startsWith("color"_L1)) continue;
     const int index = QStringView(key).sliced(5).toInt(&isNumber);
-    if (isNumber && index >= 0 && index < 16)
-      result.colors.at(static_cast<std::size_t>(index)) = QColor::fromString(value);
+    if (isNumber && index >= 0 && index < 16) result.colors.at(static_cast<std::size_t>(index)) = QColor::fromString(value);
   }
-  const bool complete = result.foreground.isValid() && result.background.isValid() &&
-                        std::ranges::all_of(result.colors, &QColor::isValid);
+  const bool complete = result.foreground.isValid() && result.background.isValid() && std::ranges::all_of(result.colors, &QColor::isValid);
   if (!complete) return std::nullopt;
   return result;
 }
@@ -57,25 +54,20 @@ KittyColors KittyColors::gruvbox(bool dark) {
   if (dark) {
     return {.foreground = QColor(0xebdbb2),
             .background = QColor(0x282828),
-            .colors = {QColor(0x282828), QColor(0xcc241d), QColor(0x98971a), QColor(0xd79921),
-                       QColor(0x458588), QColor(0xb16286), QColor(0x689d6a), QColor(0xa89984),
-                       QColor(0x928374), QColor(0xfb4934), QColor(0xb8bb26), QColor(0xfabd2f),
+            .colors = {QColor(0x282828), QColor(0xcc241d), QColor(0x98971a), QColor(0xd79921), QColor(0x458588), QColor(0xb16286), QColor(0x689d6a), QColor(0xa89984), QColor(0x928374), QColor(0xfb4934), QColor(0xb8bb26), QColor(0xfabd2f),
                        QColor(0x83a598), QColor(0xd3869b), QColor(0x8ec07c), QColor(0xebdbb2)},
             .fontFamily = {},
             .fontStyle = {}};
   }
   return {.foreground = QColor(0x3c3836),
           .background = QColor(0xfbf1c7),
-          .colors = {QColor(0xfbf1c7), QColor(0xcc241d), QColor(0x98971a), QColor(0xd79921), QColor(0x458588),
-                     QColor(0xb16286), QColor(0x689d6a), QColor(0x7c6f64), QColor(0x928374), QColor(0x9d0006),
-                     QColor(0x79740e), QColor(0xb57614), QColor(0x076678), QColor(0x8f3f71), QColor(0x427b58),
-                     QColor(0x3c3836)},
+          .colors = {QColor(0xfbf1c7), QColor(0xcc241d), QColor(0x98971a), QColor(0xd79921), QColor(0x458588), QColor(0xb16286), QColor(0x689d6a), QColor(0x7c6f64), QColor(0x928374), QColor(0x9d0006), QColor(0x79740e), QColor(0xb57614),
+                     QColor(0x076678), QColor(0x8f3f71), QColor(0x427b58), QColor(0x3c3836)},
           .fontFamily = {},
           .fontStyle = {}};
 }
 
-Palette Palette::make(const Desktop& desktop, const KittyColors& kitty,
-                      const std::optional<SchemeColors>& themeScheme) {
+Palette Palette::make(const Desktop& desktop, const KittyColors& kitty, const std::optional<SchemeColors>& themeScheme) {
   // A theme may give the programs of KDE other colors than those of GTK. Then they do not fit onto this
   // window.
   const bool fits = themeScheme && isAlmost(themeScheme->background, desktop.window);
@@ -100,14 +92,11 @@ Palette Palette::make(const Desktop& desktop, const KittyColors& kitty,
 
 Palette Palette::mix(const Palette& from, const Palette& to, double progress) {
   Palette result;
-  for (const auto member :
-       {&Palette::background, &Palette::surface, &Palette::text, &Palette::textDim, &Palette::accent,
-        &Palette::onAccent, &Palette::line, &Palette::error, &Palette::warning, &Palette::success,
-        &Palette::codeBackground, &Palette::codeText}) {
+  for (const auto member : {&Palette::background, &Palette::surface, &Palette::text, &Palette::textDim, &Palette::accent, &Palette::onAccent, &Palette::line, &Palette::error, &Palette::warning, &Palette::success, &Palette::codeBackground,
+                            &Palette::codeText}) {
     result.*member = mixColors(from.*member, to.*member, progress);
   }
-  std::ranges::transform(from.code, to.code, result.code.begin(),
-                         [progress](const QColor& a, const QColor& b) { return mixColors(a, b, progress); });
+  std::ranges::transform(from.code, to.code, result.code.begin(), [progress](const QColor& a, const QColor& b) { return mixColors(a, b, progress); });
   return result;
 }
 

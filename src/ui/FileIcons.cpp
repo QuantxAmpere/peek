@@ -36,8 +36,7 @@ QImage FileIcons::find(const QString& mimeType, int size) {
       [mimeType, size, theme = theme_, name = themeName_](const std::stop_token&) mutable {
         if (!theme) theme = std::make_shared<const IconTheme>(name, IconTheme::systemFolders());
         const QMimeType type = QMimeDatabase().mimeTypeForName(mimeType);
-        const QStringList names = {type.iconName(), type.genericIconName(), u"text-x-generic"_s,
-                                   u"unknown"_s};
+        const QStringList names = {type.iconName(), type.genericIconName(), u"text-x-generic"_s, u"unknown"_s};
         QImage image = theme->render(names, size);
         return Drawn(std::move(theme), std::move(image));
       },

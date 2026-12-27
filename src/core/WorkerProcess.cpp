@@ -34,8 +34,7 @@ void WorkerProcess::start(const QString& job, const QByteArray& uri, const QStri
     Q_EMIT finished(Error{.kind = Error::Kind::kInternal, .detail = process_->errorString()});
   });
   // A URI, because names of files need not be text.
-  process_->start(QCoreApplication::applicationDirPath() + u"/peek-worker"_s,
-                  {job, QString::fromLatin1(uri), output}, QIODevice::ReadOnly);
+  process_->start(QCoreApplication::applicationDirPath() + u"/peek-worker"_s, {job, QString::fromLatin1(uri), output}, QIODevice::ReadOnly);
 }
 
 void WorkerProcess::readMessages() {
@@ -43,8 +42,7 @@ void WorkerProcess::readMessages() {
     const QJsonObject line = QJsonDocument::fromJson(process_->readLine()).object();
     if (line.contains("error"_L1)) {
       const bool isTooLarge = line.value("kind"_L1).toString() == "tooLarge"_L1;
-      error_ = Error{.kind = isTooLarge ? Error::Kind::kTooLarge : Error::Kind::kBroken,
-                     .detail = line.value("error"_L1).toString()};
+      error_ = Error{.kind = isTooLarge ? Error::Kind::kTooLarge : Error::Kind::kBroken, .detail = line.value("error"_L1).toString()};
     }
     if (line.contains("done"_L1)) isDone_ = true;
     Q_EMIT message(line);
@@ -54,8 +52,7 @@ void WorkerProcess::readMessages() {
 void WorkerProcess::end(int code, QProcess::ExitStatus status) {
   readMessages();
   if (!error_ && (!isDone_ || code != 0 || status != QProcess::NormalExit)) {
-    const QString detail = status == QProcess::NormalExit ? u"The converter gave up."_s
-                                                          : u"The converter crashed on this file."_s;
+    const QString detail = status == QProcess::NormalExit ? u"The converter gave up."_s : u"The converter crashed on this file."_s;
     error_ = Error{.kind = Error::Kind::kBroken, .detail = detail};
   }
   Q_EMIT finished(error_);

@@ -35,13 +35,7 @@ class Shader : public QSGMaterialShader {
 
   bool updateUniformData(RenderState& state, QSGMaterial* newMaterial, QSGMaterial* /*old*/) override {
     const auto* material = static_cast<const OutlineMaterial*>(newMaterial);
-    Uniforms uniforms{.matrix = {},
-                      .fill = premultiplied(material->fill),
-                      .edge = premultiplied(material->edge),
-                      .opacity = state.opacity(),
-                      .sheen = material->sheen,
-                      .progress = material->progress,
-                      .width = material->width};
+    Uniforms uniforms{.matrix = {}, .fill = premultiplied(material->fill), .edge = premultiplied(material->edge), .opacity = state.opacity(), .sheen = material->sheen, .progress = material->progress, .width = material->width};
     const QMatrix4x4 matrix = state.combinedMatrix();
     std::memcpy(uniforms.matrix.data(), matrix.constData(), sizeof(uniforms.matrix));
     std::memcpy(state.uniformData()->data(), &uniforms, sizeof(uniforms));

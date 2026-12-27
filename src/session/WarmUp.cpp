@@ -40,8 +40,7 @@ void WarmUp::next() {
     steps_.pop_front();
     const std::int64_t start = monotonicNs();
     step.run();
-    trace::event("warm_up", {{"step"_L1, QString::fromUtf8(step.name)},
-                             {"ms"_L1, static_cast<double>(monotonicNs() - start) / 1e6}});
+    trace::event("warm_up", {{"step"_L1, QString::fromUtf8(step.name)}, {"ms"_L1, static_cast<double>(monotonicNs() - start) / 1e6}});
   }
   if (steps_.empty()) {
     Q_EMIT done();

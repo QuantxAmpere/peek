@@ -51,10 +51,8 @@ constexpr std::pair<int, QStringView> kBuiltIns[] = {
     {49, u"@"},
 };
 
-constexpr const char* kMonthNames[] = {"January", "February", "March",     "April",   "May",      "June",
-                                       "July",    "August",   "September", "October", "November", "December"};
-constexpr const char* kDayNames[] = {"Sunday",   "Monday", "Tuesday", "Wednesday",
-                                     "Thursday", "Friday", "Saturday"};
+constexpr const char* kMonthNames[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+constexpr const char* kDayNames[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
 
 // value = 0.digits × 10^point: the significant digits without trailing zeros, and where the point is.
 struct Decimal {
@@ -102,8 +100,7 @@ Decimal decimalOf(double magnitude) {
   Decimal decimal;
   if (magnitude == 0) return decimal;
   char buffer[64];
-  const char* const end =
-      std::to_chars(buffer, buffer + sizeof buffer, magnitude, std::chars_format::scientific, 14).ptr;
+  const char* const end = std::to_chars(buffer, buffer + sizeof buffer, magnitude, std::chars_format::scientific, 14).ptr;
   const char* const mark = std::find(static_cast<const char*>(buffer), end, 'e');
   for (const char* digit = buffer; digit < mark; ++digit) {
     if (*digit != '.') decimal.digits.push_back(*digit);
@@ -219,9 +216,7 @@ std::pair<long long, long long> bestFraction(double part, int digits) {
 std::chrono::year_month_day dateOf(long long serialDays, bool is1904) {
   using std::chrono::sys_days;
   using std::chrono::year_month_day;
-  constexpr auto kDate = [](int year, unsigned month, unsigned day) {
-    return year_month_day{std::chrono::year(year), std::chrono::month(month), std::chrono::day(day)};
-  };
+  constexpr auto kDate = [](int year, unsigned month, unsigned day) { return year_month_day{std::chrono::year(year), std::chrono::month(month), std::chrono::day(day)}; };
   const auto offset = std::chrono::days{static_cast<int>(serialDays)};
   if (is1904) return year_month_day{sys_days{kDate(1904, 1, 1)} + offset};
   if (serialDays == 60) return kDate(1900, 2, 29);
@@ -255,8 +250,7 @@ bool holds(const Section& section, double value) {
 // The section for `value`; `showsMinus` tells whether its "-" is written in front.
 std::size_t pick(const std::vector<Section>& sections, double value, bool& showsMinus) {
   const std::size_t count = sections.size();
-  const bool isConditional =
-      std::ranges::any_of(sections, [](const Section& section) { return section.isConditional; });
+  const bool isConditional = std::ranges::any_of(sections, [](const Section& section) { return section.isConditional; });
   if (!isConditional) {
     showsMinus = value < 0 && count == 1;
     if (count == 1) return 0;
@@ -298,8 +292,7 @@ QString staticRange(const std::vector<Token>& tokens, std::size_t from, std::siz
 }
 
 // Digits fill the placeholders from the right, leftovers into the leftmost one: "$0" shows "$1234".
-QString renderDigits(const std::vector<Token>& tokens, std::size_t from, std::size_t to,
-                     const std::string& digits, bool hasThousands, bool blankZeros) {
+QString renderDigits(const std::vector<Token>& tokens, std::size_t from, std::size_t to, const std::string& digits, bool hasThousands, bool blankZeros) {
   std::size_t leftmost = to;
   for (std::size_t pos = from; pos < to && leftmost == to; ++pos) {
     if (tokens[pos].kind == Kind::kDigit) leftmost = pos;
@@ -336,8 +329,7 @@ QString renderDigits(const std::vector<Token>& tokens, std::size_t from, std::si
 }
 
 // Decimals fill the placeholders from the left; trailing insignificant ones are dropped for "#" and "?".
-QString renderDecimals(const std::vector<Token>& tokens, std::size_t from, std::size_t to,
-                       const std::string& digits) {
+QString renderDecimals(const std::vector<Token>& tokens, std::size_t from, std::size_t to, const std::string& digits) {
   const std::size_t last = digits.find_last_not_of('0');
   QString out;
   std::size_t index = 0;
@@ -365,14 +357,12 @@ QString renderGeneral(const Section& section, double magnitude, bool& isZero) {
 
 QString renderPlain(const Section& section, double magnitude, bool& isZero) {
   Decimal decimal = decimalOf(magnitude);
-  decimal.point +=
-      2 * section.percentCount - 3 * section.scaleCount;  // % ×100, a comma after the digits ÷1000
+  decimal.point += 2 * section.percentCount - 3 * section.scaleCount;  // % ×100, a comma after the digits ÷1000
   roundTo(decimal, section.fractionDigits);
   isZero = decimal.digits.empty();
   const std::size_t end = section.tokens.size();
   const auto integerEnd = section.pointIndex >= 0 ? static_cast<std::size_t>(section.pointIndex) : end;
-  QString out =
-      renderDigits(section.tokens, 0, integerEnd, integerPart(decimal), section.hasThousands, false);
+  QString out = renderDigits(section.tokens, 0, integerEnd, integerPart(decimal), section.hasThousands, false);
   if (section.pointIndex >= 0) {
     out += QStringLiteral(".");
     out += renderDecimals(section.tokens, integerEnd + 1, end, decimalsOf(decimal, section.fractionDigits));
@@ -384,8 +374,7 @@ QString renderPlain(const Section& section, double magnitude, bool& isZero) {
 QString renderScientific(const Section& section, double magnitude, bool& isZero) {
   const std::vector<Token>& tokens = section.tokens;
   const auto exponentAt = static_cast<std::size_t>(section.exponentIndex);
-  const std::size_t integerEnd =
-      section.pointIndex >= 0 ? static_cast<std::size_t>(section.pointIndex) : exponentAt;
+  const std::size_t integerEnd = section.pointIndex >= 0 ? static_cast<std::size_t>(section.pointIndex) : exponentAt;
   int integerPlaceholders = 0;
   for (std::size_t pos = 0; pos < integerEnd; ++pos) {
     if (tokens[pos].kind == Kind::kDigit) ++integerPlaceholders;
@@ -435,9 +424,7 @@ QString renderFraction(const Section& section, double magnitude, bool& isZero) {
   }
   const double whole = std::floor(magnitude);
   const double part = magnitude - whole;
-  auto [numerator, denominator] =
-      isFixed ? std::pair<long long, long long>{std::llround(part * tokens[slash].count), tokens[slash].count}
-              : bestFraction(part, static_cast<int>(denominatorEnd - slash - 1));
+  auto [numerator, denominator] = isFixed ? std::pair<long long, long long>{std::llround(part * tokens[slash].count), tokens[slash].count} : bestFraction(part, static_cast<int>(denominatorEnd - slash - 1));
   auto wholeValue = static_cast<long long>(whole);
   if (numerator == denominator) {
     ++wholeValue;
@@ -456,9 +443,7 @@ QString renderFraction(const Section& section, double magnitude, bool& isZero) {
   } else {
     out += renderDigits(tokens, numeratorStart, slash, std::to_string(numerator), false, false);
     out += QStringLiteral("/");
-    out += isFixed
-               ? QString::number(denominator)
-               : renderDigits(tokens, slash + 1, denominatorEnd, std::to_string(denominator), false, false);
+    out += isFixed ? QString::number(denominator) : renderDigits(tokens, slash + 1, denominatorEnd, std::to_string(denominator), false, false);
   }
   return out + staticRange(tokens, denominatorEnd, tokens.size());
 }
@@ -491,9 +476,7 @@ QString dateText(const Token& token, const DateParts& parts) {
     case Kind::kFraction:
       return QStringLiteral(".") + padded(parts.fraction, token.count);
     case Kind::kElapsed: {
-      const long long total = token.ch == 'h'   ? parts.elapsedSeconds / 3600
-                              : token.ch == 'm' ? parts.elapsedSeconds / 60
-                                                : parts.elapsedSeconds;
+      const long long total = token.ch == 'h' ? parts.elapsedSeconds / 3600 : token.ch == 'm' ? parts.elapsedSeconds / 60 : parts.elapsedSeconds;
       return padded(total, token.count);
     }
     case Kind::kAmPm: {
@@ -543,11 +526,9 @@ QString renderDate(const Section& section, double serial, bool is1904) {
 
 // Renders the chosen section for the magnitude; `isNegative` is the sign of the value, `showsMinus` whether a
 // "-" goes in front.
-QString renderSection(const Section& section, double magnitude, bool isNegative, bool showsMinus,
-                      bool is1904) {
+QString renderSection(const Section& section, double magnitude, bool isNegative, bool showsMinus, bool is1904) {
   if (section.tokens.empty()) return {};
-  if (section.hasDate)
-    return isNegative ? QStringLiteral("########") : renderDate(section, magnitude, is1904);
+  if (section.hasDate) return isNegative ? QStringLiteral("########") : renderDate(section, magnitude, is1904);
   bool isZero = false;
   QString body = renderNumber(section, magnitude, isZero);
   if (showsMinus && !isZero) body.prepend(QLatin1Char('-'));
@@ -556,8 +537,7 @@ QString renderSection(const Section& section, double magnitude, bool isNegative,
 
 }  // namespace
 
-NumberFormat::NumberFormat(QStringView code)
-    : sections_(readFormatCode(code.isEmpty() ? QStringView(u"General") : code)) {}
+NumberFormat::NumberFormat(QStringView code) : sections_(readFormatCode(code.isEmpty() ? QStringView(u"General") : code)) {}
 
 NumberFormat NumberFormat::builtIn(int id) {
   for (const auto& [number, code] : kBuiltIns) {

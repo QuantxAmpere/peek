@@ -17,12 +17,7 @@ class PdfSource : public TileSource {
     double scale = 0;
   };
 
-  PdfSource(std::shared_ptr<MuPdf> file, PageLayout layout, std::map<int, Overview> overviews,
-            bool isUnfinished = false)
-      : file_(std::move(file)),
-        layout_(std::move(layout)),
-        overviews_(std::move(overviews)),
-        isUnfinished_(isUnfinished) {}
+  PdfSource(std::shared_ptr<MuPdf> file, PageLayout layout, std::map<int, Overview> overviews, bool isUnfinished = false) : file_(std::move(file)), layout_(std::move(layout)), overviews_(std::move(overviews)), isUnfinished_(isUnfinished) {}
 
   const PageLayout& layout() const { return layout_; }
 
@@ -52,9 +47,7 @@ class PdfSource : public TileSource {
     return found == overviews_.end() ? 1 : found->second.scale;
   }
 
-  QImage render(int part, double scale, QRect pixels, const std::stop_token& stop) const override {
-    return file_->render(part, scale, pixels, stop);
-  }
+  QImage render(int part, double scale, QRect pixels, const std::stop_token& stop) const override { return file_->render(part, scale, pixels, stop); }
 
  private:
   std::shared_ptr<MuPdf> file_;

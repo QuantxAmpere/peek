@@ -50,10 +50,7 @@ std::span<const ArchiveTree::Id> ArchiveTree::children(Id id) const {
 
 ArchiveTree::Id ArchiveTree::append(Id parent, QByteArrayView name, const ArchiveEntry& entry) {
   const auto id = static_cast<Id>(nodes_.size());
-  nodes_.push_back({.entry = entry,
-                    .name = static_cast<std::uint64_t>(names_.size()),
-                    .length = static_cast<std::uint32_t>(name.size()),
-                    .parent = parent});
+  nodes_.push_back({.entry = entry, .name = static_cast<std::uint64_t>(names_.size()), .length = static_cast<std::uint32_t>(name.size()), .parent = parent});
   names_.append(name);
   return id;
 }
@@ -89,8 +86,7 @@ void ArchiveTree::add(QByteArrayView path, const ArchiveEntry& entry) {
     return;
   }
   const qsizetype end = clean.lastIndexOf(kBetween);
-  append(folder(QByteArrayView(clean).first(std::max<qsizetype>(end, 0))),
-         QByteArrayView(clean).sliced(end + 1), entry);
+  append(folder(QByteArrayView(clean).first(std::max<qsizetype>(end, 0))), QByteArrayView(clean).sliced(end + 1), entry);
   ++files_;
 }
 

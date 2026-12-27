@@ -235,20 +235,17 @@ Viewer {
       onActiveTranslationChanged: {
         if (!active)
           return;
-        pan.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y)
-                            * root.ratio));
+        pan.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y) * root.ratio));
         last = Qt.point(activeTranslation.x, activeTranslation.y);
       }
     }
     PinchHandler {
       target: null
 
-      onScaleChanged: delta => pan.zoomBy(delta, Qt.point(centroid.position.x * root.ratio,
-                                                          centroid.position.y * root.ratio))
+      onScaleChanged: delta => pan.zoomBy(delta, Qt.point(centroid.position.x * root.ratio, centroid.position.y * root.ratio))
     }
     TapHandler {
-      onDoubleTapped: point => pan.toggleFit(Qt.point(point.position.x * root.ratio, point.position.y
-                                                      * root.ratio))
+      onDoubleTapped: point => pan.toggleFit(Qt.point(point.position.x * root.ratio, point.position.y * root.ratio))
     }
     MouseArea {
       acceptedButtons: Qt.NoButton

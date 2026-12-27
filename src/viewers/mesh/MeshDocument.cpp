@@ -33,13 +33,9 @@ bool isMesh(const FileInfo& info) {
       {u"3mf"_s, kZip},
       {u"gltf"_s, kText},
       {u"glb"_s, [](const QByteArray& head) { return head.startsWith("glTF"); }},
-      {u"fbx"_s,
-       [](const QByteArray& head) { return head.startsWith("Kaydara FBX") || head.contains("FBX"); }},
+      {u"fbx"_s, [](const QByteArray& head) { return head.startsWith("Kaydara FBX") || head.contains("FBX"); }},
       {u"dae"_s, [](const QByteArray& head) { return head.contains("<COLLADA"); }},
-      {u"off"_s,
-       [](const QByteArray& head) {
-         return head.first(std::min<qsizetype>(head.size(), 8)).contains("OFF");
-       }},
+      {u"off"_s, [](const QByteArray& head) { return head.first(std::min<qsizetype>(head.size(), 8)).contains("OFF"); }},
       {u"amf"_s, [](const QByteArray& head) { return head.startsWith("PK") || head.contains("<amf"); }},
   };
   const Check check = kFormats.value(QFileInfo(info.name()).suffix().toLower());
@@ -75,13 +71,7 @@ const ViewerType MeshDocument::kType = {
     .name = "mesh",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Mesh/MeshView.qml"_s),
     // More than for JSON, code and archives, which some of them are inside.
-    .match =
-        [](const FileInfo& info) {
-          return info.isLocal() && info.isRegular() && info.stat.stx_size > 0 &&
-                         (isMesh(info) || StepDocument::fits(info))
-                     ? 20
-                     : 0;
-        },
+    .match = [](const FileInfo& info) { return info.isLocal() && info.isRegular() && info.stat.stx_size > 0 && (isMesh(info) || StepDocument::fits(info)) ? 20 : 0; },
     .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
       if (StepDocument::fits(info)) return std::make_unique<StepDocument>(info, context);
       return std::make_unique<MeshDocument>(info, context);
@@ -91,17 +81,14 @@ const ViewerType MeshDocument::kType = {
     .warmUp = ":/qt/qml/Peek/Viewers/Mesh/warmup.stl",
 };
 
-MeshDocument::MeshDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), cache_(context.cache) {
+MeshDocument::MeshDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), cache_(context.cache) {
   setFacts(formatSize(info.stat.stx_size));
 }
 
 void MeshDocument::load(JobPriority priority) {
   priority_ = priority;
   if (QFileInfo(name()).suffix().toLower() == kStl) {
-    reading_ = jobs_.run(
-        priority, this, [path = info().path](const std::stop_token& stop) { return readStl(path, stop); },
-        [this](Result<Mesh> mesh) { take(std::move(mesh)); });
+    reading_ = jobs_.run(priority, this, [path = info().path](const std::stop_token& stop) { return readStl(path, stop); }, [this](Result<Mesh> mesh) { take(std::move(mesh)); });
     return;
   }
 
@@ -141,24 +128,22 @@ void MeshDocument::startWorker(const QString& job, const QString& output) {
   worker_ = std::make_unique<WorkerProcess>();
   // It gets its name when it is complete.
   const QString part = output + u".part"_s;
-  connect(worker_.get(), &WorkerProcess::finished, this,
-          [this, output, part](const std::optional<Error>& error) {
-            worker_.release()->deleteLater();
-            if (error) {
-              fail(*error);
-              return;
-            }
-            reading_ = jobs_.run(
-                priority_, this,
-                [output, part](const std::stop_token&) {
-                  // Replaces what is there, unlike QFile::rename().
-                  std::rename(QFile::encodeName(part).constData(), QFile::encodeName(output).constData());
-                  return MeshFile::open(output);
-                },
-                [this](Result<Mesh> mesh) { take(std::move(mesh)); });
-          });
-  connect(worker_.get(), &WorkerProcess::message, this,
-          [this, part](const QJsonObject& message) { workerSaid(message, part); });
+  connect(worker_.get(), &WorkerProcess::finished, this, [this, output, part](const std::optional<Error>& error) {
+    worker_.release()->deleteLater();
+    if (error) {
+      fail(*error);
+      return;
+    }
+    reading_ = jobs_.run(
+        priority_, this,
+        [output, part](const std::stop_token&) {
+          // Replaces what is there, unlike QFile::rename().
+          std::rename(QFile::encodeName(part).constData(), QFile::encodeName(output).constData());
+          return MeshFile::open(output);
+        },
+        [this](Result<Mesh> mesh) { take(std::move(mesh)); });
+  });
+  connect(worker_.get(), &WorkerProcess::message, this, [this, part](const QJsonObject& message) { workerSaid(message, part); });
   worker_->start(job, info().uri, part);
 }
 
@@ -169,20 +154,15 @@ void MeshDocument::take(Result<Mesh> mesh) {
   }
   const auto shared = std::make_shared<const Mesh>(*std::move(mesh));
   const QVector3D size = shared->bounds.size();
-  details_ = {fact(u"Size"_s, length(static_cast<double>(size.x())) + u" × "_s +
-                                  length(static_cast<double>(size.y())) + u" × "_s +
-                                  length(static_cast<double>(size.z())) + u" mm"_s)};
+  details_ = {fact(u"Size"_s, length(static_cast<double>(size.x())) + u" × "_s + length(static_cast<double>(size.y())) + u" × "_s + length(static_cast<double>(size.z())) + u" mm"_s)};
   // The volume of something with holes does not mean anything.
   if (shared->isClosed) details_.append(fact(u"Volume"_s, volume(shared->volume)));
   details_.append(fact(u"Surface"_s, area(shared->surface)));
-  if (!shared->faces.empty())
-    details_.append(fact(u"Faces"_s, formatCount(static_cast<std::uint64_t>(shared->faces.size()))));
+  if (!shared->faces.empty()) details_.append(fact(u"Faces"_s, formatCount(static_cast<std::uint64_t>(shared->faces.size()))));
   details_.append(fact(u"Triangles"_s, formatCount(static_cast<std::uint64_t>(shared->triangles()))));
-  if (shared->parts > 1)
-    details_.append(fact(u"Parts"_s, formatCount(static_cast<std::uint64_t>(shared->parts))));
+  if (shared->parts > 1) details_.append(fact(u"Parts"_s, formatCount(static_cast<std::uint64_t>(shared->parts))));
   if (!shared->isClosed) details_.append(fact(u"Mesh"_s, u"Not closed"_s));
-  setFacts(formatCount(static_cast<std::uint64_t>(shared->triangles())) + u" triangles · "_s +
-           formatSize(info().stat.stx_size));
+  setFacts(formatCount(static_cast<std::uint64_t>(shared->triangles())) + u" triangles · "_s + formatSize(info().stat.stx_size));
   source_.setMesh(shared);
   Q_EMIT loaded();
   setStage(Stage::kReady);

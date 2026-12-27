@@ -26,8 +26,7 @@ bool isGcode(const FileInfo& info) {
   // Other programs use these endings as well.
   return std::ranges::any_of(info.head.split('\n'), [](const QByteArray& line) {
     const QByteArray start = line.trimmed().first(std::min<qsizetype>(2, line.trimmed().size()));
-    return start.size() == 2 && (start[0] == 'G' || start[0] == 'M' || start[0] == 'N') && start[1] >= '0' &&
-           start[1] <= '9';
+    return start.size() == 2 && (start[0] == 'G' || start[0] == 'M' || start[0] == 'N') && start[1] >= '0' && start[1] <= '9';
   });
 }
 
@@ -73,20 +72,14 @@ const ViewerType GcodeDocument::kType = {
     .name = "gcode",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Gcode/GcodeView.qml"_s),
     // More than for meshes, because of .gcode.3mf.
-    .match =
-        [](const FileInfo& info) {
-          return info.isLocal() && info.isRegular() && info.stat.stx_size > 0 && isGcode(info) ? 30 : 0;
-        },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<GcodeDocument>(info, context);
-    },
+    .match = [](const FileInfo& info) { return info.isLocal() && info.isRegular() && info.stat.stx_size > 0 && isGcode(info) ? 30 : 0; },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<GcodeDocument>(info, context); },
     .preload = Preload::kAfterPause,
     .keys = KeyGroup::kGcode,
     .warmUp = ":/qt/qml/Peek/Viewers/Gcode/warmup.gcode",
 };
 
-GcodeDocument::GcodeDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs) {
+GcodeDocument::GcodeDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs) {
   setFacts(formatSize(info.stat.stx_size));
 }
 
@@ -104,39 +97,17 @@ void GcodeDocument::read(JobPriority priority) {
       priority, this,
       [path = info().path, plate = plate_](const std::stop_token& stop, Emitter<Update>& emit) {
         Result<GcodeFile> file = GcodeFile::read(path, plate, stop);
-        if (!file)
-          return Update{
-              .error = file.error(), .model = {}, .comments = {}, .guess = {}, .plates = {}, .plate = {}};
+        if (!file) return Update{.error = file.error(), .model = {}, .comments = {}, .guess = {}, .plates = {}, .plate = {}};
         const GcodeComments comments = GcodeComments::read(file->text);
-        emit({.error = {},
-              .model = {},
-              .comments = comments,
-              .guess = guessBounds(file->text),
-              .plates = file->plates,
-              .plate = file->plate});
+        emit({.error = {}, .model = {}, .comments = comments, .guess = guessBounds(file->text), .plates = file->plates, .plate = file->plate});
 
         GcodeParser parser(file->text, comments, stop);
-        Result<GcodeModel> model = parser.parse([&](const GcodeModel& part, double progress) {
-          emit({.error = {},
-                .model = std::make_shared<const GcodeModel>(part),
-                .comments = {},
-                .guess = {},
-                .plates = {},
-                .plate = {},
-                .progress = progress});
-        });
-        if (!model)
-          return Update{
-              .error = model.error(), .model = {}, .comments = {}, .guess = {}, .plates = {}, .plate = {}};
+        Result<GcodeModel> model =
+            parser.parse([&](const GcodeModel& part, double progress) { emit({.error = {}, .model = std::make_shared<const GcodeModel>(part), .comments = {}, .guess = {}, .plates = {}, .plate = {}, .progress = progress}); });
+        if (!model) return Update{.error = model.error(), .model = {}, .comments = {}, .guess = {}, .plates = {}, .plate = {}};
         file->text = {};
         if (model->lines > kManyLines) addSketch(*model, stop);
-        return Update{.error = {},
-                      .model = std::make_shared<const GcodeModel>(*std::move(model)),
-                      .comments = {},
-                      .guess = {},
-                      .plates = {},
-                      .plate = {},
-                      .progress = 1};
+        return Update{.error = {}, .model = std::make_shared<const GcodeModel>(*std::move(model)), .comments = {}, .guess = {}, .plates = {}, .plate = {}, .progress = 1};
       },
       [this](Update update) { take(std::move(update)); });
 }
@@ -194,9 +165,7 @@ void GcodeDocument::makeDetails() {
   if (seconds <= 0 && isComplete()) seconds = static_cast<double>(model_->seconds);
   if (seconds > 0) details_.append(fact(u"Time"_s, duration(seconds)));
   double millimeters = comments_.millimeters;
-  if (millimeters <= 0 && isComplete())
-    millimeters =
-        model_->volume / (comments_.filamentDiameter * comments_.filamentDiameter * std::numbers::pi / 4);
+  if (millimeters <= 0 && isComplete()) millimeters = model_->volume / (comments_.filamentDiameter * comments_.filamentDiameter * std::numbers::pi / 4);
   QStringList filament;
   if (comments_.grams > 0) filament.append(shortNumber(comments_.grams) + u" g"_s);
   if (millimeters > 1) filament.append(shortNumber(millimeters / 1000) + u" m"_s);
@@ -204,9 +173,7 @@ void GcodeDocument::makeDetails() {
   if (comments_.cost > 0) details_.append(fact(u"Cost"_s, QString::number(comments_.cost, 'f', 2)));
   if (isComplete()) {
     const QVector3D size = model_->bounds.size();
-    details_.append(fact(u"Size"_s, u"%1 × %2 × %3 mm"_s.arg(shortNumber(static_cast<double>(size.x())),
-                                                             shortNumber(static_cast<double>(size.y())),
-                                                             shortNumber(static_cast<double>(size.z())))));
+    details_.append(fact(u"Size"_s, u"%1 × %2 × %3 mm"_s.arg(shortNumber(static_cast<double>(size.x())), shortNumber(static_cast<double>(size.y())), shortNumber(static_cast<double>(size.z())))));
     if (layers() > 1) details_.append(fact(u"Layers"_s, formatCount(model_->layers.size())));
     details_.append(fact(u"Lines"_s, formatCount(static_cast<std::uint64_t>(model_->lines))));
   }
@@ -260,10 +227,7 @@ void GcodeDocument::setColorMode(int mode) {
   mode_ = static_cast<GcodeColorMode>(mode);
   Q_EMIT colorModeChanged();
   coloring_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [model = model_, before, now = mode_](const std::stop_token& stop) {
-        return std::make_shared<const GcodeLook>(GcodeLook::make(*model, before, now, stop));
-      },
+      JobPriority::kInteractive, this, [model = model_, before, now = mode_](const std::stop_token& stop) { return std::make_shared<const GcodeLook>(GcodeLook::make(*model, before, now, stop)); },
       [this, before](std::shared_ptr<const GcodeLook> look) {
         modeBefore_ = before;
         look_ = std::move(look);
@@ -275,9 +239,7 @@ QVariantMap GcodeDocument::legend() const {
   if (!look_ || mode_ == GcodeColorMode::kType || mode_ == GcodeColorMode::kTool) return {};
   const QString unit = u' ' + colorModeUnit(mode_);
   const double scale = mode_ == GcodeColorMode::kLayerTime ? timeScale() : 1;
-  const auto label = [&](float value) -> QString {
-    return shortNumber(static_cast<double>(value) * scale) + unit;
-  };
+  const auto label = [&](float value) -> QString { return shortNumber(static_cast<double>(value) * scale) + unit; };
   return {{u"low"_s, label(look_->low)}, {u"high"_s, label(look_->high)}};
 }
 
@@ -286,23 +248,18 @@ QVariantList GcodeDocument::plates() const {
   if (plates_.size() < 2) return plates;
   // "Metadata/plate_2.gcode"
   for (const QString& name : plates_)
-    plates.append(
-        QVariantMap{{u"value"_s, name},
-                    {u"label"_s, QFileInfo(name).completeBaseName().replace(u"plate_"_s, u"Plate "_s)}});
+    plates.append(QVariantMap{{u"value"_s, name}, {u"label"_s, QFileInfo(name).completeBaseName().replace(u"plate_"_s, u"Plate "_s)}});
   return plates;
 }
 
 QString GcodeDocument::heightAt(int layer) const {
   if (layer < 0 || layer >= layers()) return {};
-  return QString::number(static_cast<double>(model_->layers[static_cast<std::size_t>(layer)].z), 'f', 2) +
-         u" mm"_s;
+  return QString::number(static_cast<double>(model_->layers[static_cast<std::size_t>(layer)].z), 'f', 2) + u" mm"_s;
 }
 
 QString GcodeDocument::timeAt(double seconds) const {
   const auto all = static_cast<qint64>(std::max(0.0, seconds * timeScale()));
-  return u"%1:%2:%3"_s.arg(all / 3600)
-      .arg(all / 60 % 60, 2, 10, QLatin1Char('0'))
-      .arg(all % 60, 2, 10, QLatin1Char('0'));
+  return u"%1:%2:%3"_s.arg(all / 3600).arg(all / 60 % 60, 2, 10, QLatin1Char('0')).arg(all % 60, 2, 10, QLatin1Char('0'));
 }
 
 qint64 GcodeDocument::memoryCost() const {

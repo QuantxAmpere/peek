@@ -27,8 +27,7 @@ QMatrix4x4 saturated(float amount) {
   const float red = kRed * rest;
   const float green = kGreen * rest;
   const float blue = kBlue * rest;
-  return {
-      red + amount, green, blue, 0, red, green + amount, blue, 0, red, green, blue + amount, 0, 0, 0, 0, 1};
+  return {red + amount, green, blue, 0, red, green + amount, blue, 0, red, green, blue + amount, 0, 0, 0, 0, 1};
 }
 
 // Turns the colors around gray without changing how bright they are, like hue-rotate() in CSS.
@@ -64,9 +63,7 @@ void applyTo(std::span<Channel> row, const std::array<std::size_t, 3>& order, co
       rows[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)] = colors(i, j) * (j == 3 ? kLargest : 1);
   }
   for (std::size_t i = 0; i + 3 < row.size(); i += 4) {
-    const std::array<float, 3> old = {static_cast<float>(row[i + order[0]]),
-                                      static_cast<float>(row[i + order[1]]),
-                                      static_cast<float>(row[i + order[2]])};
+    const std::array<float, 3> old = {static_cast<float>(row[i + order[0]]), static_cast<float>(row[i + order[1]]), static_cast<float>(row[i + order[2]])};
     for (std::size_t channel = 0; channel < 3; ++channel) {
       const auto& by = rows[channel];
       const float value = (by[0] * old[0]) + (by[1] * old[1]) + (by[2] * old[2]) + by[3];

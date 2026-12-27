@@ -33,8 +33,7 @@ TEST_CASE("The tiles cover everything that is visible") {
   const QRectF visible = view.area() & QRectF(QPointF(), kLarge[0].size);
   for (int i = 0; i <= 20; ++i) {
     for (int j = 0; j <= 20; ++j) {
-      const QPointF point(visible.left() + (visible.width() * (i + 0.5) / 21),
-                          visible.top() + (visible.height() * (j + 0.5) / 21));
+      const QPointF point(visible.left() + (visible.width() * (i + 0.5) / 21), visible.top() + (visible.height() * (j + 0.5) / 21));
       const auto covers = [&](const TileKey& key) { return tileArea(kLarge[0], key).contains(point); };
       const auto shown = std::span(plan.tiles).first(plan.visible);
       REQUIRE(std::ranges::count_if(shown, covers) == 1);
@@ -67,15 +66,12 @@ TEST_CASE("Visible tiles come first, from the middle outward, then those ahead")
 }
 
 TEST_CASE("Nothing is planned outside of the parts") {
-  const std::array pages = {TilePart{.position = {0, 0}, .size = {600, 800}},
-                            TilePart{.position = {0, 820}, .size = {600, 800}},
-                            TilePart{.position = {0, 50'000}, .size = {600, 800}}};
+  const std::array pages = {TilePart{.position = {0, 0}, .size = {600, 800}}, TilePart{.position = {0, 820}, .size = {600, 800}}, TilePart{.position = {0, 50'000}, .size = {600, 800}}};
   const TilePlan plan = planTiles(pages, lookingAt({300, 810}), 1, 1);
   CHECK(std::ranges::any_of(plan.tiles, [](const TileKey& key) { return key.part == 0; }));
   CHECK(std::ranges::any_of(plan.tiles, [](const TileKey& key) { return key.part == 1; }));
   CHECK(std::ranges::none_of(plan.tiles, [](const TileKey& key) { return key.part == 2; }));
-  CHECK(std::ranges::none_of(
-      plan.tiles, [&](const TileKey& key) { return tileArea(pages[0], key).isEmpty() && key.part == 0; }));
+  CHECK(std::ranges::none_of(plan.tiles, [&](const TileKey& key) { return tileArea(pages[0], key).isEmpty() && key.part == 0; }));
 }
 
 TEST_CASE("Small pictures are planned for parts far away, those ahead first") {

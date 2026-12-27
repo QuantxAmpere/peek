@@ -13,8 +13,7 @@ namespace peek {
 // from any thread.
 class DiskCache {
  public:
-  explicit DiskCache(QString folder, qint64 most = qint64{2} * 1024 * 1024 * 1024)
-      : folder_(std::move(folder)), most_(most) {}
+  explicit DiskCache(QString folder, qint64 most = qint64{2} * 1024 * 1024 * 1024) : folder_(std::move(folder)), most_(most) {}
 
   // LibreOffice's own settings are in here as well. They are not a result, and only of use as a whole.
   static constexpr QLatin1StringView kOfficeProfile{"office-profile"};

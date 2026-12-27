@@ -41,8 +41,7 @@ FileKey keyOf(const QByteArray& path) {
 }
 
 int distance(const QColor& one, const QColor& other) {
-  return std::max({std::abs(one.red() - other.red()), std::abs(one.green() - other.green()),
-                   std::abs(one.blue() - other.blue())});
+  return std::max({std::abs(one.red() - other.red()), std::abs(one.green() - other.green()), std::abs(one.blue() - other.blue())});
 }
 
 }  // namespace
@@ -65,8 +64,7 @@ TEST_CASE("Adjusting colors") {
   // Without color there is nothing to turn, and saturation cannot bring it back.
   CHECK(changed({.isGray = true, .saturation = 100, .hue = 90}, some) == gray);
   CHECK(changed({.saturation = -100}, some) == gray);
-  CHECK(distance(changed({.hue = 180}, changed({.hue = -180}, QColor(120, 100, 110))),
-                 QColor(120, 100, 110)) <= 2);
+  CHECK(distance(changed({.hue = 180}, changed({.hue = -180}, QColor(120, 100, 110))), QColor(120, 100, 110)) <= 2);
   // What shines through still does.
   CHECK(changed({.brightness = -100}, QColor(200, 100, 50, 7)) == QColor(100, 50, 25, 7));
 }
@@ -98,8 +96,7 @@ TEST_CASE("Saving turns the image and changes its colors") {
   const QByteArray path = folder.add(u"a.png"_s, twoColors());
   QFile(QFile::decodeName(path)).setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup);
   const auto permissions = QFile(QFile::decodeName(path)).permissions();
-  const SaveRequest request{
-      .from = path, .to = path, .edit = {.quarters = 1, .colors = {.isGray = true}}, .known = keyOf(path)};
+  const SaveRequest request{.from = path, .to = path, .edit = {.quarters = 1, .colors = {.isGray = true}}, .known = keyOf(path)};
   REQUIRE(saveImage(request, {}) == SaveResult::kSaved);
   const QImage saved(QFile::decodeName(path));
   CHECK(saved.size() == QSize(40, 80));
@@ -127,8 +124,7 @@ TEST_CASE("Facts from the camera stay, except for those that are not true any mo
     image->setExifData(exif);
     image->writeMetadata();
   }
-  REQUIRE(saveImage({.from = path, .to = path, .edit = {.quarters = 1, .colors = {}}, .known = {}}, {}) ==
-          SaveResult::kSaved);
+  REQUIRE(saveImage({.from = path, .to = path, .edit = {.quarters = 1, .colors = {}}, .known = {}}, {}) == SaveResult::kSaved);
 
   // Turned by the camera and once more.
   QImageReader reader(QFile::decodeName(path));
@@ -144,8 +140,7 @@ TEST_CASE("Facts from the camera stay, except for those that are not true any mo
   CHECK(exif["Exif.Photo.PixelXDimension"].toInt64() == 80);
   CHECK(Exiv2::ExifThumbC(exif).copy().empty());
 
-  CHECK(saveImage({.from = path, .to = folder.path(u"b.bmp"_s), .edit = {}, .known = {}}, {}) ==
-        SaveResult::kSavedWithoutFacts);
+  CHECK(saveImage({.from = path, .to = folder.path(u"b.bmp"_s), .edit = {}, .known = {}}, {}) == SaveResult::kSavedWithoutFacts);
 }
 
 TEST_CASE("Images in other formats and depths") {

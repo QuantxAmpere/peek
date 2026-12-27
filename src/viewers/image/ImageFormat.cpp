@@ -12,8 +12,7 @@ namespace {
 bool isOpaque(const QImage& image) {
   if (!image.hasAlphaChannel()) return true;
   for (int y = 0; y < image.height(); ++y) {
-    const std::span row(reinterpret_cast<const std::uint32_t*>(image.constScanLine(y)),
-                        static_cast<std::size_t>(image.width()));
+    const std::span row(reinterpret_cast<const std::uint32_t*>(image.constScanLine(y)), static_cast<std::size_t>(image.width()));
     std::uint32_t all = 0xffffffff;
     for (const std::uint32_t pixel : row)
       all &= pixel;
@@ -37,14 +36,12 @@ QImage preparedImage(QImage image) {
 }
 
 QImage uprightImage(QImage image, QImageIOHandler::Transformations transformation) {
-  if (transformation == QImageIOHandler::TransformationRotate270)
-    return image.transformed(QTransform().rotate(270));
+  if (transformation == QImageIOHandler::TransformationRotate270) return image.transformed(QTransform().rotate(270));
   Qt::Orientations flip;
   if (transformation.testFlag(QImageIOHandler::TransformationMirror)) flip |= Qt::Horizontal;
   if (transformation.testFlag(QImageIOHandler::TransformationFlip)) flip |= Qt::Vertical;
   if (flip) image = std::move(image).flipped(flip);
-  if (transformation.testFlag(QImageIOHandler::TransformationRotate90))
-    return image.transformed(QTransform().rotate(90));
+  if (transformation.testFlag(QImageIOHandler::TransformationRotate90)) return image.transformed(QTransform().rotate(90));
   return image;
 }
 

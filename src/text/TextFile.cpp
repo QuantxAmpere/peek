@@ -19,10 +19,8 @@ constexpr qint64 kLooksBinary = qint64{8} * 1024;
 constexpr qint64 kLongestOfBytes = 4096;
 
 // What Windows-1252 has where Latin-1 has control characters.
-constexpr std::array<char16_t, 32> kWindows = {
-    0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160,
-    0x2039, 0x0152, 0x008D, 0x017D, 0x008F, 0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
-    0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178};
+constexpr std::array<char16_t, 32> kWindows = {0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+                                               0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178};
 
 bool hasUtf16Mark(QByteArrayView bytes) {
   return bytes.startsWith("\xff\xfe") || bytes.startsWith("\xfe\xff");
@@ -40,8 +38,7 @@ qsizetype wholeLines(QByteArrayView bytes) {
 
 }  // namespace
 
-TextFile::TextFile(QByteArray utf8, QString encoding, bool isCut, Content content)
-    : data_(std::move(utf8)), encoding_(std::move(encoding)), isCut_(isCut), content_(content) {
+TextFile::TextFile(QByteArray utf8, QString encoding, bool isCut, Content content) : data_(std::move(utf8)), encoding_(std::move(encoding)), isCut_(isCut), content_(content) {
   const char* const begin = data_.constData();
   const char* const end = begin + data_.size();
   starts_.reserve(static_cast<std::size_t>((data_.size() / 40) + 1));
@@ -67,8 +64,7 @@ QByteArrayView TextFile::line(qint64 index) const {
 }
 
 qint64 TextFile::lineAt(qint64 position) const {
-  const auto after =
-      std::ranges::upper_bound(starts_, static_cast<std::uint32_t>(std::max<qint64>(0, position)));
+  const auto after = std::ranges::upper_bound(starts_, static_cast<std::uint32_t>(std::max<qint64>(0, position)));
   return std::max<qint64>(0, (after - starts_.begin()) - 1);
 }
 
@@ -89,28 +85,21 @@ QByteArray toUtf8(QByteArray bytes, QString& encoding) {
   return text.toUtf8();
 }
 
-Result<std::shared_ptr<const TextFile>> loadText(
-    const TextRequest& request, const std::stop_token& stop,
-    const std::function<void(std::shared_ptr<const TextFile>)>& publish) {
+Result<std::shared_ptr<const TextFile>> loadText(const TextRequest& request, const std::stop_token& stop, const std::function<void(std::shared_ptr<const TextFile>)>& publish) {
   const auto index = [](RawText text) {
     const auto content = text.isBinary ? TextFile::Content::kBytes : TextFile::Content::kText;
-    return std::make_shared<const TextFile>(std::move(text.utf8), std::move(text.encoding), text.isCut,
-                                            content);
+    return std::make_shared<const TextFile>(std::move(text.utf8), std::move(text.encoding), text.isCut, content);
   };
-  return readText(request, stop, [&](RawText beginning) { publish(index(std::move(beginning))); })
-      .transform(index);
+  return readText(request, stop, [&](RawText beginning) { publish(index(std::move(beginning))); }).transform(index);
 }
 
-Result<RawText> readText(const TextRequest& request, const std::stop_token& stop,
-                         const std::function<void(RawText)>& publish) {
+Result<RawText> readText(const TextRequest& request, const std::stop_token& stop, const std::function<void(RawText)>& publish) {
   QFile file(QFile::decodeName(request.path));
   if (!file.open(QIODevice::ReadOnly)) return std::unexpected(Error::fromErrno(errno));
   QByteArray bytes = file.read(std::min(kFirst, request.most));
-  const bool isBinary =
-      !hasUtf16Mark(bytes) && bytes.first(std::min(kLooksBinary, bytes.size())).contains('\0');
+  const bool isBinary = !hasUtf16Mark(bytes) && bytes.first(std::min(kLooksBinary, bytes.size())).contains('\0');
   if (isBinary && !request.takesBytes) {
-    return std::unexpected(
-        Error{.kind = Error::Kind::kBroken, .detail = u"It has bytes that no text has."_s});
+    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"It has bytes that no text has."_s});
   }
   const qint64 size = std::min(request.most, std::max(file.size(), bytes.size()));
   QString encoding;

@@ -15,9 +15,7 @@ struct TestContext {
   JsonFile memory{jobs, folder.filePath(QStringLiteral("state.json"))};
   DiskCache cache{folder.filePath(QStringLiteral("cache"))};
 
-  Context context() {
-    return {.jobs = jobs, .positions = positions, .settings = settings, .memory = memory, .cache = cache};
-  }
+  Context context() { return {.jobs = jobs, .positions = positions, .settings = settings, .memory = memory, .cache = cache}; }
 };
 
 }  // namespace peek

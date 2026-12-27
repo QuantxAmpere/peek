@@ -71,13 +71,7 @@ void SheetContent::piecesOf(qint64 row, const RowMetrics& metrics, std::vector<R
     const int covered = sheet_->merged.value(Sheet::key(sheet_->numberOf(row), cell.column), 1);
     const Qt::Alignment alignment = alignmentOf(cell, style);
     double end = endOf(cell.column + covered - 1);
-    if (style.fill.isValid() && end > x && cell.column + covered > from)
-      into.push_back({.x = x - (gap / 2),
-                      .width = end - x + gap,
-                      .text = {},
-                      .style = {},
-                      .spans = {},
-                      .fill = style.fill});
+    if (style.fill.isValid() && end > x && cell.column + covered > from) into.push_back({.x = x - (gap / 2), .width = end - x + gap, .text = {}, .style = {}, .spans = {}, .fill = style.fill});
     if (cell.kind == SheetCell::Kind::kEmpty) continue;
     // A long text goes on over the empty cells next to it.
     const bool isText = cell.kind == SheetCell::Kind::kText || cell.kind == SheetCell::Kind::kOwnText;
@@ -91,8 +85,7 @@ void SheetContent::piecesOf(qint64 row, const RowMetrics& metrics, std::vector<R
     texts.push_back({.x = x,
                      .width = end - x,
                      .text = inOneLine(sheet_->text(cell)),
-                     .style = {.ink = cell.kind == SheetCell::Kind::kError ? Ink::kError : Ink::kText,
-                               .isBold = style.isBold},
+                     .style = {.ink = cell.kind == SheetCell::Kind::kError ? Ink::kError : Ink::kText, .isBold = style.isBold},
                      .spans = {},
                      .font = RowFont::kUi,
                      .isRight = alignment == Qt::AlignRight,
@@ -109,8 +102,7 @@ void SheetContent::cells(qint64 row, int from, int to, std::vector<TableCell>& i
   if (!sheet_) return;
   into.resize(static_cast<std::size_t>(std::max(0, to - from)));
   for (const SheetCell& cell : sheet_->row(row + frozen())) {
-    if (std::cmp_greater_equal(cell.column, from) && std::cmp_less(cell.column, to))
-      into[static_cast<std::size_t>(cell.column - from)].text = sheet_->text(cell);
+    if (std::cmp_greater_equal(cell.column, from) && std::cmp_less(cell.column, to)) into[static_cast<std::size_t>(cell.column - from)].text = sheet_->text(cell);
   }
 }
 
@@ -126,8 +118,7 @@ std::vector<double> SheetContent::widthsOf(const Sheet& sheet, const QFont& font
     for (const SheetCell& cell : sheet.row(row)) {
       const bool isMerged = sheet.merged.contains(Sheet::key(sheet.numberOf(row), cell.column));
       // It goes on over the columns next to it, if there are any.
-      const bool isTitle = sheet.row(row).size() == 1 && cell.kind != SheetCell::Kind::kNumber &&
-                           cell.column + 1 < sheet.columns;
+      const bool isTitle = sheet.row(row).size() == 1 && cell.kind != SheetCell::Kind::kNumber && cell.column + 1 < sheet.columns;
       if (!isMerged && !isTitle) texts[cell.column] = sheet.text(cell);
     }
   }

@@ -81,8 +81,7 @@ class Values {
 
 std::uint32_t place(float value, const Range& range) {
   if (range.high <= range.low) return 0;
-  return static_cast<std::uint32_t>(
-      std::lround(std::clamp((value - range.low) / (range.high - range.low), 0.0F, 1.0F) * 255));
+  return static_cast<std::uint32_t>(std::lround(std::clamp((value - range.low) / (range.high - range.low), 0.0F, 1.0F) * 255));
 }
 
 }  // namespace
@@ -139,8 +138,7 @@ GcodeLook::Values GcodeLook::byType(const GcodeChunk& chunk) {
   return values;
 }
 
-GcodeLook GcodeLook::make(const GcodeModel& model, GcodeColorMode before, GcodeColorMode now,
-                          const std::stop_token& stop) {
+GcodeLook GcodeLook::make(const GcodeModel& model, GcodeColorMode before, GcodeColorMode now, const std::stop_token& stop) {
   const int threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 2);
   const peek::Values values(model);
   const Range was = values.range(before, threads);
@@ -159,9 +157,7 @@ GcodeLook GcodeLook::make(const GcodeModel& model, GcodeColorMode before, GcodeC
       for (std::size_t i = 0; i < chunk.lines.size(); ++i) {
         const GcodeLine& line = chunk.lines[i];
         const GcodeLineFacts& facts = chunk.facts[i];
-        (*bytes)[i] = static_cast<std::uint32_t>(facts.type) |
-                      (place(values.of(before, line, facts), was) << 8U) |
-                      (place(values.of(now, line, facts), is) << 16U);
+        (*bytes)[i] = static_cast<std::uint32_t>(facts.type) | (place(values.of(before, line, facts), was) << 8U) | (place(values.of(now, line, facts), is) << 16U);
       }
       to[at] = std::move(bytes);
     });
@@ -193,8 +189,7 @@ GcodePalette makePalette(GcodeColorMode mode, const Palette& theme, const std::v
     return palette;
   }
   // From cold to hot.
-  const std::array<QColor, 5> stops = {theme.code[4], theme.code[6], theme.code[2], theme.code[3],
-                                       theme.code[1]};
+  const std::array<QColor, 5> stops = {theme.code[4], theme.code[6], theme.code[2], theme.code[3], theme.code[1]};
   for (std::size_t i = 0; i < palette.size(); ++i) {
     const double at = static_cast<double>(i) / 255 * static_cast<double>(stops.size() - 1);
     const auto left = std::min(static_cast<std::size_t>(at), stops.size() - 2);

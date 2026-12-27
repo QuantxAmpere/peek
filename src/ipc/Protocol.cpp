@@ -42,8 +42,7 @@ std::optional<ToDaemon> parse(const QByteArray& line) {
   const QJsonObject object = document.object();
   const QString type = object.value("type"_L1).toString();
   if (type == "hello"_L1) {
-    return Hello{.fromThunar = object.value("role"_L1).toString() == "thunar"_L1,
-                 .version = object.value("version"_L1).toInt()};
+    return Hello{.fromThunar = object.value("role"_L1).toString() == "thunar"_L1, .version = object.value("version"_L1).toInt()};
   }
   if (type == "preview"_L1) {
     const QList<QByteArray> uris = urisOf(object);
@@ -61,16 +60,11 @@ std::optional<ToDaemon> parse(const QByteArray& line) {
 }
 
 QByteArray encode(const Hello& message) {
-  return encodeObject({{"type"_L1, "hello"_L1},
-                       {"role"_L1, message.fromThunar ? "thunar"_L1 : "cli"_L1},
-                       {"version"_L1, message.version}});
+  return encodeObject({{"type"_L1, "hello"_L1}, {"role"_L1, message.fromThunar ? "thunar"_L1 : "cli"_L1}, {"version"_L1, message.version}});
 }
 
 QByteArray encode(const Preview& message) {
-  return encodeObject({{"type"_L1, "preview"_L1},
-                       {"view"_L1, message.view ? number(*message.view) : QJsonValue()},
-                       {"uris"_L1, toArray(message.uris)},
-                       {"time"_L1, qint64{message.timeNs}}});
+  return encodeObject({{"type"_L1, "preview"_L1}, {"view"_L1, message.view ? number(*message.view) : QJsonValue()}, {"uris"_L1, toArray(message.uris)}, {"time"_L1, qint64{message.timeNs}}});
 }
 
 QByteArray encodeMove(std::uint64_t view, int dx, int dy) {
@@ -78,8 +72,7 @@ QByteArray encodeMove(std::uint64_t view, int dx, int dy) {
 }
 
 QByteArray encodeEnter(std::uint64_t view, const QByteArray& uri) {
-  return encodeObject(
-      {{"type"_L1, "enter"_L1}, {"view"_L1, number(view)}, {"uri"_L1, QString::fromUtf8(uri)}});
+  return encodeObject({{"type"_L1, "enter"_L1}, {"view"_L1, number(view)}, {"uri"_L1, QString::fromUtf8(uri)}});
 }
 
 QByteArray encodeForWindow(QLatin1StringView type, std::uint64_t view) {

@@ -152,9 +152,7 @@ void RowsItem::updatePolish() {
     return;
   }
   const qint64 count = rows_->count();
-  const auto at = [&](double y) {
-    return std::clamp(static_cast<qint64>(std::floor(y / rowHeight_)), qint64{0}, count);
-  };
+  const auto at = [&](double y) { return std::clamp(static_cast<qint64>(std::floor(y / rowHeight_)), qint64{0}, count); };
   const qint64 first = at(down_);
   const qint64 last = std::min(count, at(down_ + height()) + 1);
   const double around = kRowsAround * height();
@@ -208,9 +206,7 @@ QList<QRectF> RowsItem::boxes() {
       if (piece.width > 0) length = std::min(length, piece.width);
       if (piece.isRight) x = piece.x + piece.width - length;
       if (piece.isCentered) x = piece.x + (piece.width - length) / 2;
-      if (length > 0)
-        all.append({x - across_, (static_cast<double>(index) * rowHeight_) - down_ + (rowHeight_ * 0.25),
-                    length, rowHeight_ * 0.5});
+      if (length > 0) all.append({x - across_, (static_cast<double>(index) * rowHeight_) - down_ + (rowHeight_ * 0.25), length, rowHeight_ * 0.5});
     }
   }
   return all;
@@ -228,11 +224,7 @@ QTextCharFormat RowsItem::formatOf(const TextStyle& style) const {
 }
 
 RowMetrics RowsItem::metrics(double around) const {
-  return {.character = character_,
-          .fontSize = fontSize_,
-          .left = across_ - around,
-          .right = across_ + width() + around,
-          .pixels = window() != nullptr ? window()->effectiveDevicePixelRatio() : 1};
+  return {.character = character_, .fontSize = fontSize_, .left = across_ - around, .right = across_ + width() + around, .pixels = window() != nullptr ? window()->effectiveDevicePixelRatio() : 1};
 }
 
 void RowsItem::build(qint64 index) {
@@ -292,8 +284,7 @@ void RowsItem::build(qint64 index) {
     text->endLayout();
     const double height = piece.font == RowFont::kMono ? monoHeight_ : uiHeight_;
     // On whole pixels, and all fonts of a row at the same height, whatever a fallback font does to the line.
-    const double y = std::round((rowHeight_ - height) / 2) +
-                     (piece.font == RowFont::kMono ? monoAscent_ - line.ascent() : 0);
+    const double y = std::round((rowHeight_ - height) / 2) + (piece.font == RowFont::kMono ? monoAscent_ - line.ascent() : 0);
     built.layouts.push_back({.position = {std::round(x), y}, .text = std::move(text)});
   }
   known_[index] = row;
@@ -374,8 +365,7 @@ QSGNode* RowsItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
   std::erase_if(root->pictures, [](const auto& picture) { return picture.second.expired(); });
 
   QMatrix4x4 matrix;
-  matrix.translate(static_cast<float>(onPixels(-across_)),
-                   static_cast<float>(onPixels((static_cast<double>(base) * rowHeight_) - down_)));
+  matrix.translate(static_cast<float>(onPixels(-across_)), static_cast<float>(onPixels((static_cast<double>(base) * rowHeight_) - down_)));
   root->setMatrix(matrix);
   return root;
 }

@@ -13,8 +13,6 @@ namespace peek {
 // as well, and does not say how large they are packed.
 //
 // Hands over names in UTF-8. Returns false from `add` to stop.
-Result<void> readZipDirectory(
-    int file, const std::stop_token& stop,
-    const std::function<bool(const QByteArray& name, const ArchiveEntry& entry)>& add);
+Result<void> readZipDirectory(int file, const std::stop_token& stop, const std::function<bool(const QByteArray& name, const ArchiveEntry& entry)>& add);
 
 }  // namespace peek

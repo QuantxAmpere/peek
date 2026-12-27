@@ -27,9 +27,7 @@ class SheetContent : public TableContent {
 
   qint64 count() const override { return sheet_ ? sheet_->rowCount() - sheet_->frozen : 0; }
 
-  qint64 numberOf(qint64 row) const override {
-    return sheet_ ? sheet_->numberOf(row + sheet_->frozen) : row + 1;
-  }
+  qint64 numberOf(qint64 row) const override { return sheet_ ? sheet_->numberOf(row + sheet_->frozen) : row + 1; }
 
   QString title(int column) const override;
 

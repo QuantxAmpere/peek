@@ -36,14 +36,12 @@ void NearestEdge::sort(std::size_t from, std::size_t to, int axis) {
   if (to - from < 2) return;
   const std::size_t middle = from + ((to - from) / 2);
   const auto at = [this](std::size_t index) { return tree_.begin() + static_cast<std::ptrdiff_t>(index); };
-  std::nth_element(at(from), at(middle), at(to),
-                   [axis](const QVector3D& a, const QVector3D& b) { return a[axis] < b[axis]; });
+  std::nth_element(at(from), at(middle), at(to), [axis](const QVector3D& a, const QVector3D& b) { return a[axis] < b[axis]; });
   sort(from, middle, (axis + 1) % 3);
   sort(middle + 1, to, (axis + 1) % 3);
 }
 
-void NearestEdge::search(QVector3D point, std::size_t from, std::size_t to, int axis, std::size_t& best,
-                         float& bestDistance) const {
+void NearestEdge::search(QVector3D point, std::size_t from, std::size_t to, int axis, std::size_t& best, float& bestDistance) const {
   if (from >= to) return;
   const std::size_t middle = from + ((to - from) / 2);
   const float distance = (tree_[middle] - point).lengthSquared();
@@ -70,8 +68,7 @@ QVector3D NearestEdge::to(QVector3D point) const {
   return tree_[best];
 }
 
-Cloud NearestEdge::settle(const MeshSource::Clouds& clouds, std::span<const QVector3D> edges,
-                          const std::stop_token& stop) {
+Cloud NearestEdge::settle(const MeshSource::Clouds& clouds, std::span<const QVector3D> edges, const std::stop_token& stop) {
   const NearestEdge nearest(edges);
   Cloud settled;
   for (const auto& cloud : clouds) {

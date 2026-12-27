@@ -46,14 +46,10 @@ int preview(const QByteArrayList& files) {
 
 QByteArray uriOf(const QByteArray& argument) {
   const qsizetype scheme = argument.indexOf("://");
-  const bool isUri =
-      scheme > 0 && std::ranges::all_of(argument.first(scheme), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
-      });
+  const bool isUri = scheme > 0 && std::ranges::all_of(argument.first(scheme), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'; });
   if (isUri) return argument;
   std::error_code ignored;
-  const std::filesystem::path path =
-      std::filesystem::absolute(argument.toStdString(), ignored).lexically_normal();
+  const std::filesystem::path path = std::filesystem::absolute(argument.toStdString(), ignored).lexically_normal();
   QByteArray bytes = QByteArray::fromStdString(path.string());
   if (bytes.size() > 1 && bytes.endsWith('/')) bytes.chop(1);
   return uriFromPath(bytes);

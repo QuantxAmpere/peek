@@ -30,8 +30,7 @@ QByteArray nodeText(TSNode node, QByteArrayView text) {
 // The query of a language with those that it builds on in front of it.
 QByteArray readQuery(const QByteArray& language, const QString& kind, std::set<QByteArray>& seen) {
   if (!seen.insert(language).second) return {};
-  QFile file(qEnvironmentVariable("PEEK_GRAMMARS") +
-             u"/queries/%1/%2.scm"_s.arg(QString::fromLatin1(language), kind));
+  QFile file(qEnvironmentVariable("PEEK_GRAMMARS") + u"/queries/%1/%2.scm"_s.arg(QString::fromLatin1(language), kind));
   if (!file.open(QIODevice::ReadOnly)) return {};
   const QByteArray own = file.readAll();
   QByteArray all;
@@ -92,23 +91,18 @@ struct SyntaxQuery::Pattern {
   QByteArray language;
 };
 
-bool SyntaxQuery::Pattern::holds(const Predicate& predicate, TSNode node, const TSQueryMatch& match,
-                                 QByteArrayView text) const {
+bool SyntaxQuery::Pattern::holds(const Predicate& predicate, TSNode node, const TSQueryMatch& match, QByteArrayView text) const {
   switch (predicate.test) {
     case Test::kNever:
       return false;
     case Test::kText: {
       const QByteArray own = nodeText(node, text);
       if (predicate.otherCapture < 0) return std::ranges::contains(predicate.words, own);
-      return std::ranges::any_of(
-          std::span(match.captures, match.capture_count), [&](const TSQueryCapture& each) {
-            return std::cmp_equal(each.index, predicate.otherCapture) && nodeText(each.node, text) == own;
-          });
+      return std::ranges::any_of(std::span(match.captures, match.capture_count), [&](const TSQueryCapture& each) { return std::cmp_equal(each.index, predicate.otherCapture) && nodeText(each.node, text) == own; });
     }
     case Test::kExpression: {
       const QString own = QString::fromUtf8(nodeText(node, text));
-      return std::ranges::any_of(predicate.expressions,
-                                 [&](const QRegularExpression& each) { return each.match(own).hasMatch(); });
+      return std::ranges::any_of(predicate.expressions, [&](const QRegularExpression& each) { return each.match(own).hasMatch(); });
     }
     case Test::kContains: {
       const QByteArray own = nodeText(node, text);
@@ -133,21 +127,13 @@ void SyntaxQuery::Pattern::readDirective(std::span<const Word> sentence) {
     if (sentence[key].text == "injection.language") language = sentence[key + 1].text;
   } else if (sentence.front().text == "offset!" && sentence.size() == 6) {
     // Rows would be the first and the third number. No query of a color uses them.
-    offsets.push_back({.capture = static_cast<unsigned>(std::max(0, sentence[1].capture)),
-                       .start = sentence[3].text.toInt(),
-                       .end = sentence[5].text.toInt()});
+    offsets.push_back({.capture = static_cast<unsigned>(std::max(0, sentence[1].capture)), .start = sentence[3].text.toInt(), .end = sentence[5].text.toInt()});
   }
 }
 
 void SyntaxQuery::Pattern::readPredicate(std::span<const Word> sentence, const QString& name) {
-  static const std::map<QByteArray, Test> kTests = {{"eq?", Test::kText},
-                                                    {"any-of?", Test::kText},
-                                                    {"match?", Test::kExpression},
-                                                    {"vim-match?", Test::kExpression},
-                                                    {"lua-match?", Test::kExpression},
-                                                    {"contains?", Test::kContains},
-                                                    {"has-parent?", Test::kParent},
-                                                    {"has-ancestor?", Test::kAncestor}};
+  static const std::map<QByteArray, Test> kTests = {{"eq?", Test::kText},           {"any-of?", Test::kText},       {"match?", Test::kExpression},     {"vim-match?", Test::kExpression}, {"lua-match?", Test::kExpression},
+                                                    {"contains?", Test::kContains}, {"has-parent?", Test::kParent}, {"has-ancestor?", Test::kAncestor}};
   QByteArray verb = sentence.front().text;
   Predicate predicate;
   if (verb.startsWith("not-")) {
@@ -170,10 +156,8 @@ void SyntaxQuery::Pattern::readPredicate(std::span<const Word> sentence, const Q
   }
   if (predicate.test == Test::kExpression) {
     for (const QByteArray& word : predicate.words) {
-      const auto expression =
-          verb == "lua-match?" ? fromLuaPattern(word) : QRegularExpression(QString::fromUtf8(word));
-      if (!expression.isValid())
-        warnOnce(u"%1 has the pattern \"%2\", which is not understood"_s.arg(name, QString::fromUtf8(word)));
+      const auto expression = verb == "lua-match?" ? fromLuaPattern(word) : QRegularExpression(QString::fromUtf8(word));
+      if (!expression.isValid()) warnOnce(u"%1 has the pattern \"%2\", which is not understood"_s.arg(name, QString::fromUtf8(word)));
       expression.optimize();
       predicate.expressions.push_back(expression);
     }
@@ -185,16 +169,13 @@ SyntaxQuery::~SyntaxQuery() {
   ts_query_delete(query_);
 }
 
-std::unique_ptr<const SyntaxQuery> SyntaxQuery::compile(const TSLanguage* language, const QByteArray& source,
-                                                        const QString& name) {
+std::unique_ptr<const SyntaxQuery> SyntaxQuery::compile(const TSLanguage* language, const QByteArray& source, const QString& name) {
   std::uint32_t where = 0;
   TSQueryError error = TSQueryErrorNone;
   std::unique_ptr<SyntaxQuery> query(new SyntaxQuery);
-  query->query_ =
-      ts_query_new(language, source.constData(), static_cast<std::uint32_t>(source.size()), &where, &error);
+  query->query_ = ts_query_new(language, source.constData(), static_cast<std::uint32_t>(source.size()), &where, &error);
   if (query->query_ == nullptr) {
-    warnOnce(u"the query of %1 does not fit to its grammar, near \"%2\""_s.arg(
-        name, QString::fromUtf8(source.sliced(where, std::min<qsizetype>(40, source.size() - where)))));
+    warnOnce(u"the query of %1 does not fit to its grammar, near \"%2\""_s.arg(name, QString::fromUtf8(source.sliced(where, std::min<qsizetype>(40, source.size() - where)))));
     return nullptr;
   }
   for (std::uint32_t i = 0; i < ts_query_capture_count(query->query_); ++i) {
@@ -234,10 +215,7 @@ bool SyntaxQuery::accepts(const TSQueryMatch& match, QByteArrayView text) const 
   const Pattern& pattern = patterns_[match.pattern_index];
   const std::span captures(match.captures, match.capture_count);
   return std::ranges::all_of(pattern.predicates, [&](const Pattern::Predicate& predicate) {
-    return std::ranges::all_of(captures, [&](const TSQueryCapture& capture) {
-      return capture.index != predicate.capture ||
-             pattern.holds(predicate, capture.node, match, text) != predicate.isNegated;
-    });
+    return std::ranges::all_of(captures, [&](const TSQueryCapture& capture) { return capture.index != predicate.capture || pattern.holds(predicate, capture.node, match, text) != predicate.isNegated; });
   });
 }
 
@@ -280,22 +258,19 @@ std::unique_ptr<const Grammar> Grammar::load(const QByteArray& name) {
     return nullptr;
   }
   using Function = const TSLanguage* (*)();
-  const auto function =
-      reinterpret_cast<Function>(dlsym(library, QByteArray("tree_sitter_" + name).constData()));
+  const auto function = reinterpret_cast<Function>(dlsym(library, QByteArray("tree_sitter_" + name).constData()));
   if (function == nullptr) return nullptr;
   auto grammar = std::make_unique<Grammar>();
   grammar->language_ = function();
   const QString readable = QString::fromLatin1(name);
   std::set<QByteArray> seen;
-  grammar->highlights_ =
-      SyntaxQuery::compile(grammar->language_, readQuery(name, u"highlights"_s, seen), readable);
+  grammar->highlights_ = SyntaxQuery::compile(grammar->language_, readQuery(name, u"highlights"_s, seen), readable);
   if (!grammar->highlights_) return nullptr;
   // Languages inside of languages, where most of the file would have no color without.
   static const std::set<QByteArray> kMixed = {"html", "vue", "svelte"};
   if (kMixed.contains(name)) {
     seen.clear();
-    grammar->injections_ =
-        SyntaxQuery::compile(grammar->language_, readQuery(name, u"injections"_s, seen), readable);
+    grammar->injections_ = SyntaxQuery::compile(grammar->language_, readQuery(name, u"injections"_s, seen), readable);
   }
   return grammar;
 }

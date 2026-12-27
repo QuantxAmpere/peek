@@ -12,16 +12,13 @@ const ViewerType OtherDocument::kType = {
     .name = "other",
     .qml = QUrl(u"qrc:/qt/qml/Peek/Viewers/Other/OtherView.qml"_s),
     .match = [](const FileInfo&) { return 1; },
-    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
-      return std::make_unique<OtherDocument>(info, context);
-    },
+    .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> { return std::make_unique<OtherDocument>(info, context); },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
     .side = Side::kBinary,
 };
 
-OtherDocument::OtherDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), bytes_(context.jobs, info) {
+OtherDocument::OtherDocument(const FileInfo& info, const Context& context) : Document(info), jobs_(context.jobs), bytes_(context.jobs, info) {
   QString facts = kind();
   if (info.isRegular()) facts += u" · "_s + formatSize(info.stat.stx_size);
   setFacts(facts);

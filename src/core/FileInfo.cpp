@@ -87,9 +87,7 @@ QString FileInfo::name() const {
 }
 
 FileKey FileInfo::key() const {
-  return {.uri = uri,
-          .size = stat.stx_size,
-          .modifiedNs = stat.stx_mtime.tv_sec * 1'000'000'000 + stat.stx_mtime.tv_nsec};
+  return {.uri = uri, .size = stat.stx_size, .modifiedNs = stat.stx_mtime.tv_sec * 1'000'000'000 + stat.stx_mtime.tv_nsec};
 }
 
 bool looksLikeText(QByteArrayView head) {
@@ -97,8 +95,7 @@ bool looksLikeText(QByteArrayView head) {
   if (head.startsWith("\xff\xfe") || head.startsWith("\xfe\xff")) return true;
   // A log may have colors, and a listing form feeds.
   static constexpr std::string_view kUsual = "\t\n\r\f\b\x1b";
-  const bool hasControls = std::ranges::any_of(
-      head, [](char each) { return (each >= 0 && each < ' ' && !kUsual.contains(each)) || each == 0x7f; });
+  const bool hasControls = std::ranges::any_of(head, [](char each) { return (each >= 0 && each < ' ' && !kUsual.contains(each)) || each == 0x7f; });
   if (hasControls) return false;
   // The last character may have been cut in the middle.
   for (qsizetype cut = 0; cut < std::min<qsizetype>(4, head.size()); ++cut) {

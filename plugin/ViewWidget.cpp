@@ -57,12 +57,9 @@ PathPointer neighborInIcons(ExoIconView* icons, GtkTreeModel* model, int dx, int
 
   ExoIconViewLayoutMode layout = EXO_ICON_VIEW_LAYOUT_ROWS;
   g_object_get(icons, "layout-mode", &layout, nullptr);
-  const Grid grid{.count = gtk_tree_model_iter_n_children(model, nullptr),
-                  .fillsRows = layout == EXO_ICON_VIEW_LAYOUT_ROWS,
-                  .cellAt = [icons](int index) {
+  const Grid grid{.count = gtk_tree_model_iter_n_children(model, nullptr), .fillsRows = layout == EXO_ICON_VIEW_LAYOUT_ROWS, .cellAt = [icons](int index) {
                     const PathPointer path(gtk_tree_path_new_from_indices(index, -1));
-                    return Cell{.row = exo_icon_view_get_item_row(icons, path.get()),
-                                .column = exo_icon_view_get_item_column(icons, path.get())};
+                    return Cell{.row = exo_icon_view_get_item_row(icons, path.get()), .column = exo_icon_view_get_item_column(icons, path.get())};
                   }};
   const auto next = neighbor(grid, gtk_tree_path_get_indices(current.get())[0], dx, dy);
   return PathPointer(next ? gtk_tree_path_new_from_indices(*next, -1) : nullptr);
@@ -112,8 +109,7 @@ PathPointer neighborInTree(GtkTreeView* tree, GtkTreeModel* model, int direction
     if (selected == nullptr) return nullptr;
     current.reset(gtk_tree_path_copy(static_cast<GtkTreePath*>(selected->data)));
   }
-  return direction > 0 ? nextRow(tree, model, std::move(current))
-                       : previousRow(tree, model, std::move(current));
+  return direction > 0 ? nextRow(tree, model, std::move(current)) : previousRow(tree, model, std::move(current));
 }
 
 }  // namespace

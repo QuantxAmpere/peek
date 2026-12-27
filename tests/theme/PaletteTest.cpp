@@ -7,16 +7,9 @@ using Qt::StringLiterals::operator""_s;
 
 TEST_CASE("The colors of the theme are used as they are") {
   // Hard to read on purpose.
-  const Palette::Desktop desktop = {.window = QColor(0x808080),
-                                    .windowText = QColor(0x7a7a7a),
-                                    .highlight = QColor(0x3584e4),
-                                    .highlightedText = QColor(0x3080e0)};
+  const Palette::Desktop desktop = {.window = QColor(0x808080), .windowText = QColor(0x7a7a7a), .highlight = QColor(0x3584e4), .highlightedText = QColor(0x3080e0)};
   const KittyColors kitty = KittyColors::gruvbox(true);
-  const SchemeColors scheme = {.background = QColor(0x83827e),
-                               .inactive = QColor(0x818181),
-                               .negative = QColor(0x828282),
-                               .neutral = QColor(0x838383),
-                               .positive = QColor(0x848484)};
+  const SchemeColors scheme = {.background = QColor(0x83827e), .inactive = QColor(0x818181), .negative = QColor(0x828282), .neutral = QColor(0x838383), .positive = QColor(0x848484)};
   const Palette palette = Palette::make(desktop, kitty, scheme);
   CHECK(palette.background == scheme.background);
   CHECK(palette.text == desktop.windowText);
@@ -37,15 +30,8 @@ TEST_CASE("Without a color scheme the messages have the colors of kitty") {
 
 TEST_CASE("A scheme for another background is left alone") {
   const KittyColors kitty = KittyColors::gruvbox(true);
-  const Palette::Desktop desktop = {.window = QColor(Qt::white),
-                                    .windowText = QColor(Qt::black),
-                                    .highlight = QColor(Qt::blue),
-                                    .highlightedText = QColor(Qt::white)};
-  const SchemeColors dark = {.background = QColor(0x282828),
-                             .inactive = QColor(0xa89984),
-                             .negative = QColor(0xfb4934),
-                             .neutral = QColor(0xfe8019),
-                             .positive = QColor(0xb8bb26)};
+  const Palette::Desktop desktop = {.window = QColor(Qt::white), .windowText = QColor(Qt::black), .highlight = QColor(Qt::blue), .highlightedText = QColor(Qt::white)};
+  const SchemeColors dark = {.background = QColor(0x282828), .inactive = QColor(0xa89984), .negative = QColor(0xfb4934), .neutral = QColor(0xfe8019), .positive = QColor(0xb8bb26)};
   CHECK(Palette::make(desktop, kitty, dark) == Palette::make(desktop, kitty, std::nullopt));
 }
 

@@ -5,8 +5,7 @@
 using namespace peek;
 
 TEST_CASE("A path and its URI belong together, whatever the bytes are") {
-  for (const QByteArray path :
-       {"/a/b.txt", "/with space/#1?.txt", "/percent%20.txt", "/\xff\xfe.bin", "/ü/(x)&'y'.txt"}) {
+  for (const QByteArray path : {"/a/b.txt", "/with space/#1?.txt", "/percent%20.txt", "/\xff\xfe.bin", "/ü/(x)&'y'.txt"}) {
     CAPTURE(path.toStdString());
     CHECK(pathFromUri(uriFromPath(path)) == path);
   }

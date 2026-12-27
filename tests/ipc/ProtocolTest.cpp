@@ -23,9 +23,7 @@ TEST_CASE("The command line has no view") {
 }
 
 TEST_CASE("Unknown and broken messages are ignored") {
-  for (const QByteArray line :
-       {"", "[]", "{", R"({"type":"dance"})", R"({"type":"selection"})", R"({"type":"gone","view":-1})",
-        R"({"type":"preview","view":1,"uris":[]})", R"({"type":"preview","uris":"x"})"}) {
+  for (const QByteArray line : {"", "[]", "{", R"({"type":"dance"})", R"({"type":"selection"})", R"({"type":"gone","view":-1})", R"({"type":"preview","view":1,"uris":[]})", R"({"type":"preview","uris":"x"})"}) {
     CAPTURE(line.toStdString());
     CHECK_FALSE(parse(line));
   }

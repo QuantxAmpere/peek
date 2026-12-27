@@ -21,8 +21,7 @@ double possible(double pixels) {
 
 }  // namespace
 
-TextSize::TextSize(Kind kind, Settings& settings, JsonFile& memory)
-    : kind_(kind), settings_(settings), memory_(memory), usual_(usual()) {
+TextSize::TextSize(Kind kind, Settings& settings, JsonFile& memory) : kind_(kind), settings_(settings), memory_(memory), usual_(usual()) {
   const double remembered = memory_.value(keyOf(kind_)).toDouble();
   if (settings_.rememberZoom() && remembered > 0) zoomed_ = possible(remembered);
   connect(&settings_, &Settings::changed, this, &TextSize::settingsChanged);

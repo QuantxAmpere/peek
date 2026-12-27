@@ -38,10 +38,8 @@ const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
 
 // The one list of viewers. The last one fits everything.
 std::vector<ViewerType> viewerTypes() {
-  return {ImageDocument::kType,   PdfDocument::kType,      JsonDocument::kType,   CsvDocument::kType,
-          MediaDocument::kType,   MarkdownDocument::kType, CodeDocument::kType,   FolderDocument::kType,
-          ArchiveDocument::kType, FontDocument::kType,     MeshDocument::kType,   GcodeDocument::kType,
-          OfficeDocument::kType,  SheetDocument::kType,    BinaryDocument::kType, OtherDocument::kType};
+  return {ImageDocument::kType,   PdfDocument::kType,  JsonDocument::kType, CsvDocument::kType,   MediaDocument::kType,  MarkdownDocument::kType, CodeDocument::kType,   FolderDocument::kType,
+          ArchiveDocument::kType, FontDocument::kType, MeshDocument::kType, GcodeDocument::kType, OfficeDocument::kType, SheetDocument::kType,    BinaryDocument::kType, OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -57,8 +55,7 @@ qint64 memoryInUse() {
 // A small file to prepare a viewer with.
 FileInfo warmUpFile(const QByteArray& resource) {
   // The program itself is always there; its first bytes bring all the glyphs of a hex dump.
-  if (resource.isEmpty())
-    return probeFile(uriFromPath(QFile::encodeName(QCoreApplication::applicationFilePath())));
+  if (resource.isEmpty()) return probeFile(uriFromPath(QFile::encodeName(QCoreApplication::applicationFilePath())));
   if (resource == ".")  // a folder that is always there
     return probeFile(uriFromPath(QFile::encodeName(QCoreApplication::applicationDirPath())));
   FileInfo info;
@@ -86,30 +83,24 @@ Daemon::Daemon()
       fileIcons_(jobs_),
       registry_(viewerTypes()),
       compositor_(Compositor::create()),
-      store_(registry_, Context{.jobs = jobs_,
-                                .positions = positions_,
-                                .settings = settings_,
-                                .memory = memory_,
-                                .cache = cache_}),
+      store_(registry_, Context{.jobs = jobs_, .positions = positions_, .settings = settings_, .memory = memory_, .cache = cache_}),
       window_(previewState_, *compositor_, memory_),
       session_(store_,
-               Session::Ports{
-                   .surface = window_,
-                   .probe =
-                       [this](JobPriority priority, const QByteArray& uri, Session::ProbeDone done) {
-                         return jobs_.run(
-                             priority, this, [uri](const std::stop_token&) { return probeFile(uri); },
-                             [this, done = std::move(done)](const FileInfo& info) {
-                               prepareIcons(info);
-                               done(info);
-                             });
-                       },
-                   .sendMove = [this](ipc::ViewId view, int dx, int dy) { server_.sendMove(view, dx, dy); }},
+               Session::Ports{.surface = window_,
+                              .probe =
+                                  [this](JobPriority priority, const QByteArray& uri, Session::ProbeDone done) {
+                                    return jobs_.run(
+                                        priority, this, [uri](const std::stop_token&) { return probeFile(uri); },
+                                        [this, done = std::move(done)](const FileInfo& info) {
+                                          prepareIcons(info);
+                                          done(info);
+                                        });
+                                  },
+                              .sendMove = [this](ipc::ViewId view, int dx, int dy) { server_.sendMove(view, dx, dy); }},
                Session::Timing{}),
       warmUp_([this] {
         // The file for the next step has to be there, or nothing of it would be drawn.
-        const bool isWaiting =
-            isProbingWarmUp_ || (warmUpDocument_ && !warmUpDocument_->isReady() && !warmUpDocument_->error());
+        const bool isWaiting = isProbingWarmUp_ || (warmUpDocument_ && !warmUpDocument_->isReady() && !warmUpDocument_->error());
         return !session_.isVisible() && !isWaiting;
       }) {
   Theme::setInstance(&theme_);
@@ -168,8 +159,7 @@ void Daemon::connectServer() {
   connect(compositor_.get(), &Compositor::windowOpened, &hider_, &ThunarHider::windowOpened);
   connect(compositor_.get(), &Compositor::windowClosed, &hider_, &ThunarHider::windowClosed);
   // Not quit(): that asks the window first, which never closes.
-  connect(
-      &server_, &ipc::Server::quitRequested, qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
+  connect(&server_, &ipc::Server::quitRequested, qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 }
 
 void Daemon::connectWindow() {
@@ -192,8 +182,7 @@ void Daemon::prepareWarmUp() {
     warmUp_.add(type.name.toByteArray() + " document", [this, &type] {
       isProbingWarmUp_ = true;
       loadingWarmUp_ = jobs_.run(
-          JobPriority::kPreload, this,
-          [resource = type.warmUp.toByteArray()](const std::stop_token&) { return warmUpFile(resource); },
+          JobPriority::kPreload, this, [resource = type.warmUp.toByteArray()](const std::stop_token&) { return warmUpFile(resource); },
           [this, &type](const FileInfo& info) {
             isProbingWarmUp_ = false;
             prepareIcons(info);
@@ -280,10 +269,7 @@ void Daemon::openLink(const QUrl& url) {
 
 void Daemon::launch(const FileInfo& info) {
   launching_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [info, terminal = settings_.terminal()](const std::stop_token&) {
-        return launcher::findProgram(info, terminal);
-      },
+      JobPriority::kInteractive, this, [info, terminal = settings_.terminal()](const std::stop_token&) { return launcher::findProgram(info, terminal); },
       [this](const Result<launcher::Program>& program) {
         if (!program) {
           Q_EMIT previewState_.message(program.error().detail);

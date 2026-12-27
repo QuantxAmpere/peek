@@ -114,8 +114,7 @@ bool Scroller::act(const QString& name, bool pressed, bool held) {
     if (pressed) goFar(isStart ? 0 : limit());
     return true;
   }
-  static const std::map<QString, double> kViews = {
-      {u"pageUp"_s, -kPage}, {u"pageDown"_s, kPage}, {u"halfPageUp"_s, -0.5}, {u"halfPageDown"_s, 0.5}};
+  static const std::map<QString, double> kViews = {{u"pageUp"_s, -kPage}, {u"pageDown"_s, kPage}, {u"halfPageUp"_s, -0.5}, {u"halfPageDown"_s, 0.5}};
   const auto views = kViews.find(name);
   if (views == kViews.end()) return false;
   if (pressed) scrollViews(views->second);

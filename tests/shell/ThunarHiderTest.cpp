@@ -14,10 +14,7 @@ constexpr ipc::ViewId kOther{.client = 1, .view = 2};
 
 struct Fixture {
   QByteArrayList done;
-  ThunarHider hider{{.close = [this](ipc::ViewId view) { note("close", view); },
-                     .hide = [this](ipc::ViewId view) { note("hide", view); },
-                     .show = [this](ipc::ViewId view) { note("show", view); }},
-                    40ms};
+  ThunarHider hider{{.close = [this](ipc::ViewId view) { note("close", view); }, .hide = [this](ipc::ViewId view) { note("hide", view); }, .show = [this](ipc::ViewId view) { note("show", view); }}, 40ms};
 
   void note(const char* what, ipc::ViewId view) { done.append(what + (' ' + QByteArray::number(view.view))); }
 };

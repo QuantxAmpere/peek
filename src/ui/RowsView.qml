@@ -21,8 +21,7 @@ Item {
   // What the widths of columns are measured for.
   readonly property real defaultSize: 13
   readonly property real fontSize: size.pixels
-  readonly property real gutter: numbered ? Math.max(3, String(rows?.largestNumber ?? 0).length) * lines.characterWidth
-                                            + 28 : padding
+  readonly property real gutter: numbered ? Math.max(3, String(rows?.largestNumber ?? 0).length) * lines.characterWidth + 28 : padding
   property RowProvider header: null
   readonly property real headerHeight: header ? (rowHeight + 4) * header.count : 0
   // Above the first row.
@@ -252,8 +251,7 @@ Item {
 
     readonly property real row: root.rowAt(point.position.y)
 
-    cursorShape: root.clickable && row >= 0 && root.clickable(row, root.toContent(point.position.x))
-                 ? Qt.PointingHandCursor : Qt.ArrowCursor
+    cursorShape: root.clickable && row >= 0 && root.clickable(row, root.toContent(point.position.x)) ? Qt.PointingHandCursor : Qt.ArrowCursor
   }
   TapHandler {
     id: tap
@@ -277,8 +275,7 @@ Item {
       }
       const across = event.modifiers & Qt.ShiftModifier;
       scroller.wheel(across ? 0 : event.angleDelta.y, across ? 0 : event.pixelDelta.y, event.phase);
-      sideways.wheel(across ? event.angleDelta.y || event.angleDelta.x : event.angleDelta.x, event.pixelDelta.x,
-                     event.phase);
+      sideways.wheel(across ? event.angleDelta.y || event.angleDelta.x : event.angleDelta.x, event.pixelDelta.x, event.phase);
     }
   }
   ScrollBar {

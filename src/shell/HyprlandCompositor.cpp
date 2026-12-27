@@ -23,14 +23,12 @@ QSize logicalSize(const QJsonObject& monitor) {
   const double scale = monitor.value("scale"_L1).toDouble(1);
   QSize size(monitor.value("width"_L1).toInt(), monitor.value("height"_L1).toInt());
   if (monitor.value("transform"_L1).toInt() % 2 == 1) size.transpose();
-  return {static_cast<int>(std::lround(size.width() / scale)),
-          static_cast<int>(std::lround(size.height() / scale))};
+  return {static_cast<int>(std::lround(size.width() / scale)), static_cast<int>(std::lround(size.height() / scale))};
 }
 
 }  // namespace
 
-HyprlandCompositor::HyprlandCompositor(QString folder, QObject* parent)
-    : Compositor(parent), folder_(std::move(folder)) {
+HyprlandCompositor::HyprlandCompositor(QString folder, QObject* parent) : Compositor(parent), folder_(std::move(folder)) {
   reconnectTimer_.setSingleShot(true);
   reconnectTimer_.setInterval(kReconnectAfter);
   connect(&reconnectTimer_, &QTimer::timeout, this, &HyprlandCompositor::connectEvents);
@@ -86,8 +84,7 @@ void HyprlandCompositor::handleEvent(QByteArrayView name, const QByteArray& data
   } else if (name == "focusedmonv2" || name == "focusedmon") {
     currentMonitor_ = data.left(data.indexOf(','));
     if (!monitors_.contains(currentMonitor_)) askMonitors();
-  } else if (name.startsWith("monitoradded") || name.startsWith("monitorremoved") ||
-             name == "configreloaded") {
+  } else if (name.startsWith("monitoradded") || name.startsWith("monitorremoved") || name == "configreloaded") {
     askMonitors();
   } else if (name == "openwindow") {
     // address,workspace,class,title

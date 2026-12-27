@@ -17,8 +17,7 @@ class StepPoints {
   static constexpr std::size_t kMost = 200'000;
 
   // Calls `publish` with more of them whenever there are enough to see a difference. In millimeters.
-  static void scan(const QByteArray& path, const std::stop_token& stop,
-                   const std::function<void(Cloud)>& publish);
+  static void scan(const QByteArray& path, const std::stop_token& stop, const std::function<void(Cloud)>& publish);
 
   // Around the points without the few that are the farthest out in each direction.
   static Bounds boundsOf(const std::vector<CloudPoint>& points);

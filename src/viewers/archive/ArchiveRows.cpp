@@ -60,12 +60,7 @@ void ArchiveRows::setTree(std::shared_ptr<const ArchiveTree> tree) {
     folder = children.front();
     open.insert(folder);
   }
-  laying_ = jobs_.run(
-      JobPriority::kInteractive, this,
-      [tree = std::move(tree), open = std::move(open)](const std::stop_token&) mutable {
-        return lay(std::move(tree), std::move(open));
-      },
-      [this](Laid laid) { take(std::move(laid)); });
+  laying_ = jobs_.run(JobPriority::kInteractive, this, [tree = std::move(tree), open = std::move(open)](const std::stop_token&) mutable { return lay(std::move(tree), std::move(open)); }, [this](Laid laid) { take(std::move(laid)); });
 }
 
 bool ArchiveRows::toggle(double at, bool all) {

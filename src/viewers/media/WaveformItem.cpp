@@ -21,9 +21,7 @@ using Vertex = QSGGeometry::ColoredPoint2D;
 // A color with its opacity multiplied in, as the scene graph wants it.
 void paint(Vertex& vertex, const QColor& color, double opacity) {
   const double alpha = static_cast<double>(color.alphaF()) * opacity;
-  const auto part = [alpha](float value) {
-    return static_cast<uchar>(std::lround(static_cast<double>(value) * alpha * 255));
-  };
+  const auto part = [alpha](float value) { return static_cast<uchar>(std::lround(static_cast<double>(value) * alpha * 255)); };
   vertex.r = part(color.redF());
   vertex.g = part(color.greenF());
   vertex.b = part(color.blueF());
@@ -31,8 +29,7 @@ void paint(Vertex& vertex, const QColor& color, double opacity) {
 }
 
 void setQuad(std::span<Vertex> corners, const QRectF& area) {
-  const std::array points = {area.topLeft(),  area.topRight(),    area.bottomLeft(),
-                             area.topRight(), area.bottomRight(), area.bottomLeft()};
+  const std::array points = {area.topLeft(), area.topRight(), area.bottomLeft(), area.topRight(), area.bottomRight(), area.bottomLeft()};
   for (std::size_t i = 0; i < points.size(); ++i) {
     corners[i].x = static_cast<float>(points[i].x());
     corners[i].y = static_cast<float>(points[i].y());
@@ -93,10 +90,7 @@ void WaveformItem::measure() {
   bool isGrowing = false;
   for (std::size_t i = 0; i < count; ++i) {
     Bar& bar = bars_[i];
-    const auto piece = document_ && seconds > 0
-                           ? document_->waveform().between(static_cast<double>(i) * seconds,
-                                                           static_cast<double>(i + 1) * seconds)
-                           : std::nullopt;
+    const auto piece = document_ && seconds > 0 ? document_->waveform().between(static_cast<double>(i) * seconds, static_cast<double>(i + 1) * seconds) : std::nullopt;
     bar.piece = piece.value_or(Waveform::Piece());
     if (!piece) bar.grown = 0;
     if (piece && (isResized || growing_ == 0)) bar.grown = 1;
@@ -144,8 +138,7 @@ QSGNode* WaveformItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*dat
     const double down = half(-bar.piece.low * grown);
     const double loud = half(bar.piece.loudness * grown);
     // The bar that is being played turns bright bit by bit.
-    const double brightness =
-        kNotPlayed + ((1 - kNotPlayed) * std::clamp(played - static_cast<double>(i), 0.0, 1.0));
+    const double brightness = kNotPlayed + ((1 - kNotPlayed) * std::clamp(played - static_cast<double>(i), 0.0, 1.0));
     const auto peaks = vertices.subspan(i * kQuad * 2, kQuad);
     const auto average = vertices.subspan((i * kQuad * 2) + kQuad, kQuad);
     setQuad(peaks, QRectF(x, middle - up, kBar, up + down));

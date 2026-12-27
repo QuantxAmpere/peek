@@ -21,13 +21,7 @@ void SheetHeader::pieces(qint64 row, const RowMetrics& metrics, std::vector<RowP
   for (int column = from; column < to; ++column) {
     const auto [x, width] = content_.columnAt(column, metrics.fontSize);
     if (width <= 0) continue;
-    into.push_back({.x = x,
-                    .width = width,
-                    .text = content_.title(column),
-                    .style = {.ink = Ink::kTextDim},
-                    .spans = {},
-                    .font = RowFont::kUi,
-                    .isCentered = true});
+    into.push_back({.x = x, .width = width, .text = content_.title(column), .style = {.ink = Ink::kTextDim}, .spans = {}, .font = RowFont::kUi, .isCentered = true});
   }
 }
 

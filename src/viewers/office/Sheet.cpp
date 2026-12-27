@@ -38,9 +38,7 @@ QString Sheet::text(const SheetCell& cell) const {
     case SheetCell::Kind::kNumber:
       return book->formats[book->style(cell.style).format].number(cell.value, book->is1904);
     case SheetCell::Kind::kText:
-      return index < book->strings.size()
-                 ? book->formats[book->style(cell.style).format].text(book->strings[index])
-                 : QString();
+      return index < book->strings.size() ? book->formats[book->style(cell.style).format].text(book->strings[index]) : QString();
     case SheetCell::Kind::kOwnText:
     case SheetCell::Kind::kError:
       return index < texts.size() ? texts[index] : QString();
@@ -50,9 +48,7 @@ QString Sheet::text(const SheetCell& cell) const {
   return {};
 }
 
-Result<std::shared_ptr<const Sheet>> Sheet::read(
-    const std::shared_ptr<const Workbook>& book, int index, const std::stop_token& stop,
-    const std::function<void(std::shared_ptr<const Sheet>)>& publish) {
+Result<std::shared_ptr<const Sheet>> Sheet::read(const std::shared_ptr<const Workbook>& book, int index, const std::stop_token& stop, const std::function<void(std::shared_ptr<const Sheet>)>& publish) {
   const QByteArray part = book->sheets.at(static_cast<std::size_t>(index)).part;
   const auto isWanted = [&part](const QByteArray& name) { return name == part; };
   // Unpacking all of a large sheet takes a while.
@@ -67,8 +63,7 @@ Result<std::shared_ptr<const Sheet>> Sheet::read(
   const auto parts = ZipParts::read(book->path, isWanted, stop);
   if (!parts) return std::unexpected(parts.error());
   const QByteArray data = parts->find(part);
-  if (data.isEmpty())
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"A sheet is missing."_s});
+  if (data.isEmpty()) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"A sheet is missing."_s});
   SheetReader reader(data, book);
   reader.read(stop, publish);
   return std::make_shared<const Sheet>(reader.take());

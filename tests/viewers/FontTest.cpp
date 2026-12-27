@@ -52,11 +52,9 @@ TEST_CASE("What a font says about itself, and drawing with it") {
   const QRectF outline = (*font)->outline(wish).boundingRect();
   CHECK(outline.width() > 20);
   CHECK(outline.bottom() > 40 * 1.08);  // the g reaches below the line
-  CHECK_FALSE(isEmpty(
-      (*font)->drawCells(std::vector<std::uint32_t>{facts.blocks.front().glyphs.back().glyph}, 56, wish)));
+  CHECK_FALSE(isEmpty((*font)->drawCells(std::vector<std::uint32_t>{facts.blocks.front().glyphs.back().glyph}, 56, wish)));
   // What does not fit is cut off, and nothing is written beside the picture.
-  CHECK((*font)->draw({.text = u"WWWWWWWWWW"_s, .pixels = 200, .width = 30, .color = Qt::black}).width() ==
-        30);
+  CHECK((*font)->draw({.text = u"WWWWWWWWWW"_s, .pixels = 200, .width = 30, .color = Qt::black}).width() == 30);
 }
 
 TEST_CASE("Damaged fonts") {

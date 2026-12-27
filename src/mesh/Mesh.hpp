@@ -54,10 +54,7 @@ struct Mesh {
 
   std::int64_t triangles() const { return static_cast<std::int64_t>(vertices.size() / 3); }
 
-  std::int64_t memoryCost() const {
-    return static_cast<std::int64_t>(vertices.size_bytes() + colors.size_bytes() + edges.size_bytes() +
-                                     faces.size_bytes());
-  }
+  std::int64_t memoryCost() const { return static_cast<std::int64_t>(vertices.size_bytes() + colors.size_bytes() + edges.size_bytes() + faces.size_bytes()); }
 };
 
 }  // namespace peek

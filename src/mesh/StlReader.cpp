@@ -50,8 +50,7 @@ class File {
   std::int64_t read(std::int64_t offset, std::span<char> into) const {
     std::size_t done = 0;
     while (done < into.size()) {
-      const ssize_t count =
-          ::pread(handle_, into.data() + done, into.size() - done, offset + static_cast<std::int64_t>(done));
+      const ssize_t count = ::pread(handle_, into.data() + done, into.size() - done, offset + static_cast<std::int64_t>(done));
       if (count < 0 && errno == EINTR) continue;
       if (count <= 0) break;
       done += static_cast<std::size_t>(count);
@@ -123,9 +122,7 @@ Result<Mesh> readBinary(const File& file, std::int64_t triangles, const std::sto
     measures[static_cast<std::size_t>(part)] = measure;
   });
   if (stop.stop_requested()) return std::unexpected(Error{.kind = Error::Kind::kCancelled, .detail = {}});
-  if (isCut)
-    return std::unexpected(
-        Error{.kind = Error::Kind::kBroken, .detail = u"The file changed while it was read."_s});
+  if (isCut) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"The file changed while it was read."_s});
   return finish(std::move(memory), count, measures);
 }
 
@@ -169,12 +166,9 @@ std::vector<MeshVertex> readFacets(std::string_view text, std::size_t length, Me
     Words words(text.substr(at + kStart.size(), kLongestFacet));
     std::array<QVector3D, 3> corners;
     if (!words.skip("loop")) continue;
-    if (!std::ranges::all_of(corners,
-                             [&](QVector3D& corner) { return words.skip("vertex") && words.read(corner); }))
-      continue;
+    if (!std::ranges::all_of(corners, [&](QVector3D& corner) { return words.skip("vertex") && words.read(corner); })) continue;
     std::array<MeshVertex, 3> triangle;
-    if (write(corners[0], corners[1], corners[2], triangle.data(), measure))
-      vertices.insert(vertices.end(), triangle.begin(), triangle.end());
+    if (write(corners[0], corners[1], corners[2], triangle.data(), measure)) vertices.insert(vertices.end(), triangle.begin(), triangle.end());
   }
   return vertices;
 }
@@ -187,9 +181,7 @@ Result<Mesh> readText(const File& file, const std::stop_token& stop) {
     if (stop.stop_requested()) return;
     std::string text(static_cast<std::size_t>(kTextPerPart + kLongestFacet), '\0');
     text.resize(static_cast<std::size_t>(file.read(part * kTextPerPart, text)));
-    std::ranges::transform(text, text.begin(), [](char each) {
-      return each >= 'A' && each <= 'Z' ? static_cast<char>(each + 32) : each;
-    });
+    std::ranges::transform(text, text.begin(), [](char each) { return each >= 'A' && each <= 'Z' ? static_cast<char>(each + 32) : each; });
     const std::size_t length = std::min(text.size(), static_cast<std::size_t>(kTextPerPart));
     const auto index = static_cast<std::size_t>(part);
     found[index] = readFacets(text, length, measures[index]);
@@ -222,12 +214,10 @@ Result<Mesh> readStl(const QByteArray& path, const std::stop_token& stop) {
   const std::string_view start(head.data(), known);
   const bool isText = !isExact && start.find('\0') == std::string_view::npos;
   const std::int64_t triangles = std::min<std::int64_t>(said, room);
-  if (!isText && triangles == 0)
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There are no triangles in it."_s});
+  if (!isText && triangles == 0) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There are no triangles in it."_s});
 
   Result<Mesh> mesh = isText ? readText(file, stop) : readBinary(file, triangles, stop);
-  if (mesh && mesh->bounds.isEmpty())
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There are no triangles in it."_s});
+  if (mesh && mesh->bounds.isEmpty()) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There are no triangles in it."_s});
   return mesh;
 }
 

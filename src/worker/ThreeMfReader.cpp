@@ -96,14 +96,12 @@ QByteArray ThreeMfReader::mainModel() const {
   const QByteArray relations = files_.value("_rels/.rels");
   XmlTags tags(view(relations));
   while (tags.next()) {
-    if (tags.name() == "Relationship" && tags.attribute("Type").ends_with("/3dmodel"))
-      return withoutSlash(bytes(tags.attribute("Target")));
+    if (tags.name() == "Relationship" && tags.attribute("Type").ends_with("/3dmodel")) return withoutSlash(bytes(tags.attribute("Target")));
   }
   return "3D/3dmodel.model";
 }
 
-void ThreeMfReader::readTriangle(const XmlTags& tags, const Model& model, Object& object, int palette,
-                                 int color) {
+void ThreeMfReader::readTriangle(const XmlTags& tags, const Model& model, Object& object, int palette, int color) {
   const std::array<int, 3> corners = {tags.integer("v1"), tags.integer("v2"), tags.integer("v3")};
   const auto count = static_cast<int>(object.points.size());
   if (std::ranges::any_of(corners, [&](int corner) { return corner < 0 || corner >= count; })) return;
@@ -116,8 +114,7 @@ void ThreeMfReader::readTriangle(const XmlTags& tags, const Model& model, Object
     return;
   }
   object.colors.resize(object.triangles.size() - 1);
-  object.colors.push_back({pick(colors->second, first), pick(colors->second, tags.integer("p2", first)),
-                           pick(colors->second, tags.integer("p3", first))});
+  object.colors.push_back({pick(colors->second, first), pick(colors->second, tags.integer("p2", first)), pick(colors->second, tags.integer("p3", first))});
 }
 
 ThreeMfReader::Model ThreeMfReader::parse(const QByteArray& name, const QByteArray& xml) {
@@ -134,8 +131,7 @@ ThreeMfReader::Model ThreeMfReader::parse(const QByteArray& name, const QByteArr
       continue;
     }
     if (tag == "vertex" && object != nullptr) {
-      object->points.emplace_back(static_cast<float>(tags.number("x")), static_cast<float>(tags.number("y")),
-                                  static_cast<float>(tags.number("z")));
+      object->points.emplace_back(static_cast<float>(tags.number("x")), static_cast<float>(tags.number("y")), static_cast<float>(tags.number("z")));
     } else if (tag == "triangle" && object != nullptr) {
       readTriangle(tags, model, *object, objectPalette, objectColor);
     } else if (tag == "object") {
@@ -144,14 +140,10 @@ ThreeMfReader::Model ThreeMfReader::parse(const QByteArray& name, const QByteArr
       objectColor = tags.integer("pindex");
     } else if (tag == "component" && object != nullptr) {
       const QByteArray file = withoutSlash(bytes(tags.attributeOfAny("path")));
-      object->parts.push_back({.file = file.isEmpty() ? name : file,
-                               .id = tags.integer("objectid"),
-                               .transform = readTransform(tags.attribute("transform"))});
+      object->parts.push_back({.file = file.isEmpty() ? name : file, .id = tags.integer("objectid"), .transform = readTransform(tags.attribute("transform"))});
     } else if (tag == "item") {
       const QByteArray file = withoutSlash(bytes(tags.attributeOfAny("path")));
-      model.items.push_back({.file = file.isEmpty() ? name : file,
-                             .id = tags.integer("objectid"),
-                             .transform = readTransform(tags.attribute("transform"))});
+      model.items.push_back({.file = file.isEmpty() ? name : file, .id = tags.integer("objectid"), .transform = readTransform(tags.attribute("transform"))});
     } else if (tag == "basematerials" || tag == "colorgroup") {
       palette = &model.palettes[tags.integer("id")];
     } else if (tag == "base" && palette != nullptr) {
@@ -166,8 +158,7 @@ ThreeMfReader::Model ThreeMfReader::parse(const QByteArray& name, const QByteArr
 }
 
 void ThreeMfReader::readSlicerSettings() {
-  const QJsonObject project =
-      QJsonDocument::fromJson(files_.value("Metadata/project_settings.config")).object();
+  const QJsonObject project = QJsonDocument::fromJson(files_.value("Metadata/project_settings.config")).object();
   const QJsonArray colors = project.value("filament_colour"_L1).toArray();
   for (const auto& color : colors)
     filaments_.push_back(readColor(color.toString().toStdString()));
@@ -214,10 +205,7 @@ void ThreeMfReader::place(const Placed& item, const QMatrix4x4& parent, std::pai
     std::array<MeshBuilder::Corner, 3> corners;
     for (std::size_t j = 0; j < 3; ++j) {
       const QRgb own = object.colors.empty() ? 0 : object.colors[i][j];
-      corners[j] = {
-          .position = transform.map(object.points[static_cast<std::size_t>(object.triangles[i][j])]),
-          .normal = {},
-          .color = own != 0 ? own : filament};
+      corners[j] = {.position = transform.map(object.points[static_cast<std::size_t>(object.triangles[i][j])]), .normal = {}, .color = own != 0 ? own : filament};
     }
     // Mirrored, the corners go around the other way.
     if (transform.determinant() < 0) std::swap(corners[1], corners[2]);
@@ -229,8 +217,7 @@ void ThreeMfReader::place(const Placed& item, const QMatrix4x4& parent, std::pai
 
 Result<Mesh> ThreeMfReader::read(const QByteArray& path) {
   ThreeMfReader reader;
-  if (!reader.unpack(path))
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"The file cannot be unpacked."_s});
+  if (!reader.unpack(path)) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"The file cannot be unpacked."_s});
   reader.readSlicerSettings();
   const QByteArray name = reader.mainModel();
   reader.models_.insert(name, parse(name, reader.files_.value(name)));
@@ -239,11 +226,9 @@ Result<Mesh> ThreeMfReader::read(const QByteArray& path) {
   scale.scale(static_cast<float>(reader.models_[name].unit));
   for (const Placed& item : items)
     reader.place(item, scale, {item.id, 0}, 0);
-  if (reader.triangles_ > kMostTriangles)
-    return std::unexpected(Error{.kind = Error::Kind::kTooLarge, .detail = u"It has too many triangles."_s});
+  if (reader.triangles_ > kMostTriangles) return std::unexpected(Error{.kind = Error::Kind::kTooLarge, .detail = u"It has too many triangles."_s});
   std::optional<Mesh> mesh = reader.builder_.finish(reader.parts_);
-  if (!mesh)
-    return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There are no triangles in it."_s});
+  if (!mesh) return std::unexpected(Error{.kind = Error::Kind::kBroken, .detail = u"There are no triangles in it."_s});
   return *std::move(mesh);
 }
 

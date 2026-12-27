@@ -98,9 +98,7 @@ bool Server::handle(std::uint64_t id, const ToDaemon& message) {
   if (!clients_.value(id).greeted) return false;
   std::visit(Overloaded{
                  [](const Hello&) {},
-                 [&](const Selection& selection) {
-                   Q_EMIT selectionChanged({.client = id, .view = selection.view}, selection.uris);
-                 },
+                 [&](const Selection& selection) { Q_EMIT selectionChanged({.client = id, .view = selection.view}, selection.uris); },
                  [&](const Preview& preview) {
                    std::optional<ViewId> view;
                    if (preview.view) view = ViewId{.client = id, .view = *preview.view};

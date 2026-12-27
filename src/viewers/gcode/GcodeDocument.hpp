@@ -17,11 +17,9 @@ class GcodeDocument : public Document {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Documents come from the session")
-  Q_PROPERTY(QVariantList details READ details NOTIFY loaded)  // {label, value}
-  Q_PROPERTY(
-      QVariantList types READ types NOTIFY loaded)  // {type, name, time, share, color}, the longest first
-  Q_PROPERTY(
-      QVariantList colorModes READ colorModes NOTIFY loaded)  // {value, label}: those that make a difference
+  Q_PROPERTY(QVariantList details READ details NOTIFY loaded)        // {label, value}
+  Q_PROPERTY(QVariantList types READ types NOTIFY loaded)            // {type, name, time, share, color}, the longest first
+  Q_PROPERTY(QVariantList colorModes READ colorModes NOTIFY loaded)  // {value, label}: those that make a difference
   Q_PROPERTY(int colorMode READ colorMode WRITE setColorMode NOTIFY colorModeChanged)
   Q_PROPERTY(QVariantMap legend READ legend NOTIFY lookChanged)  // {low, high}, empty without a gradient
   Q_PROPERTY(QVariantList plates READ plates NOTIFY loaded)      // {value, label}

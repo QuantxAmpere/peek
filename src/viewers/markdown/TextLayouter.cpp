@@ -60,10 +60,7 @@ TextLayouter::Laid TextLayouter::lay(const MarkdownText& text, const TextLook& l
   QList<QTextLayout::FormatRange> formats;
   qsizetype done = 0;
   const auto add = [&](qsizetype end, const MarkdownFormat& format) {
-    if (end > done)
-      formats.append({.start = static_cast<int>(done),
-                      .length = static_cast<int>(end - done),
-                      .format = formatOf(format, look)});
+    if (end > done) formats.append({.start = static_cast<int>(done), .length = static_cast<int>(end - done), .format = formatOf(format, look)});
     done = std::max(done, end);
   };
   for (const MarkdownRun& run : text.runs) {
@@ -96,17 +93,13 @@ void TextLayouter::place(const Laid& laid, const MarkdownText& text, QPointF at,
     if (!run.format.isCode && !run.format.isKey && run.format.link.isEmpty()) continue;
     for (const QRectF& area : areasOf(*laid.layout, run.start, run.length)) {
       if (run.format.isCode || run.format.isKey) {
-        const FlowBox box{
-            .fill = palette_.surface, .edge = run.format.isKey ? palette_.line : QColor(), .radius = 4};
-        into.fragments.push_back(
-            {.area = area.translated(at).adjusted(-2, 0, 2, 0).toAlignedRect(), .what = box});
+        const FlowBox box{.fill = palette_.surface, .edge = run.format.isKey ? palette_.line : QColor(), .radius = 4};
+        into.fragments.push_back({.area = area.translated(at).adjusted(-2, 0, 2, 0).toAlignedRect(), .what = box});
       }
-      if (!run.format.link.isEmpty())
-        into.links.push_back({.area = area.translated(at), .target = run.format.link});
+      if (!run.format.link.isEmpty()) into.links.push_back({.area = area.translated(at), .target = run.format.link});
     }
   }
-  into.fragments.push_back({.area = {at, QSizeF(laid.layout->boundingRect().right(), laid.height)},
-                            .what = FlowText{.layout = laid.layout}});
+  into.fragments.push_back({.area = {at, QSizeF(laid.layout->boundingRect().right(), laid.height)}, .what = FlowText{.layout = laid.layout}});
 }
 
 }  // namespace peek
