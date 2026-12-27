@@ -133,6 +133,13 @@ void TileSurface::setReveal(double reveal) {
   Q_EMIT revealChanged();
 }
 
+void TileSurface::setColors(const QMatrix4x4& colors) {
+  if (colors_ == colors) return;
+  colors_ = colors;
+  update();
+  Q_EMIT colorsChanged();
+}
+
 void TileSurface::setCheckerLight(const QColor& color) {
   checkerLight_ = color;
   update();
@@ -376,6 +383,7 @@ class TileSurface::Painter {
       return each.first >= source.partCount() || source.overview(each.first).isNull();
     });
 
+    node_.setColors(surface_.colors_);
     node_.startLayer();
     if (source.isPaper()) addPaper();
     // First find out which tiles are there, because that decides what has to be below them.

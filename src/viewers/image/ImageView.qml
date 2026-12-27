@@ -2,14 +2,16 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Peek.Blocks
+import Peek.Shell
 import Peek.Theme
 import Peek.Ui
 import Peek.Viewers.Image
 
-// Looks at one image: zoom, pan and turn.
+// Looks at one image: zoom, pan and turn. The panel on the right edits it.
 Viewer {
   id: root
 
+  readonly property ImageEditor editor: image?.editor ?? null
   property int holdX: 0
   property int holdY: 0
   readonly property ImageDocument image: document as ImageDocument
@@ -48,11 +50,23 @@ Viewer {
       break;
     case "rotateRight":
       if (!held)
-        pan.turn(1);
+        turn(1);
       break;
     case "rotateLeft":
       if (!held)
-        pan.turn(-1);
+        turn(-1);
+      break;
+    case "edit":
+      if (!held)
+        panel.open = !panel.open;
+      break;
+    case "save":
+      if (!held)
+        editor?.save();
+      break;
+    case "saveAs":
+      if (!held)
+        editor?.saveAs();
       break;
     }
   }
@@ -62,8 +76,14 @@ Viewer {
     if (reveal.done || !document || document.loading)
       return;
     reveal.done = true;
-    if (document.ready && !(document as ImageDocument).scalable)
+    const now = document as ImageDocument;
+    if (document.ready && !now.scalable && !now.editor.unsaved)
       reveal.restart();
+  }
+  function turn(quarters: int) {
+    editor?.turn(quarters);
+    pan.startQuarters = editor?.quarters ?? 0;
+    pan.turn(quarters);
   }
 
   scrollX: pan.center.x
@@ -77,6 +97,8 @@ Viewer {
     surface.reveal = 1;
     holdX = 0;
     holdY = 0;
+    // Not `editor`: that may still be the one before.
+    pan.startQuarters = (document as ImageDocument)?.editor.quarters ?? 0;
     pan.reset();
     revealIfReady();
   }
@@ -87,6 +109,17 @@ Viewer {
     }
 
     target: root.document
+  }
+  Connections {
+    function onAskingChanged() {
+      if (root.editor.asksToOverwrite || root.editor.pathWanted !== "")
+        panel.open = true;
+    }
+    function onFailed(text: string) {
+      Preview.message(text);
+    }
+
+    target: root.editor
   }
   NumberAnimation {
     id: reveal
@@ -108,169 +141,198 @@ Viewer {
     item: root
     // Drawings have no pixels of their own, so they may be as large as the window.
     largestFit: root.image?.scalable ? 64 : 1
-    view: Qt.size(root.width * root.ratio, root.height * root.ratio)
+    view: Qt.size(stage.width * root.ratio, stage.height * root.ratio)
   }
-  TileSurface {
-    id: surface
-
-    anchors.fill: parent
-    angle: pan.angle
-    center: pan.center
-    checkerDark: Theme.surface
-    checkerLight: Theme.background
-    provider: root.image?.tiles ?? null
-    zoom: pan.zoom
-  }
-
-  // Where the image is going to be, until all of it is there.
   Item {
-    id: frame
+    id: stage
 
-    readonly property bool wanted: !(root.document?.ready ?? true) && pan.content.width > 0
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: panel.left
+    anchors.top: parent.top
+    clip: true
 
-    anchors.centerIn: parent
-    height: pan.content.height * pan.zoom / root.ratio
-    opacity: wanted ? 1 : 0
-    visible: opacity > 0
-    width: pan.content.width * pan.zoom / root.ratio
+    TileSurface {
+      id: surface
 
-    Behavior on opacity {
-      enabled: !frame.wanted
-
-      OpacityAnimator {
-        duration: Motion.normal
-      }
-    }
-
-    Rectangle {
       anchors.fill: parent
-      border.color: Theme.line
-      color: "transparent"
+      angle: pan.angle
+      center: pan.center
+      checkerDark: Theme.surface
+      checkerLight: Theme.background
+      colors: root.editor?.matrix ?? Qt.matrix4x4()
+      provider: root.image?.tiles ?? null
+      zoom: pan.zoom
     }
-    Repeater {
-      model: 4
 
-      Item {
-        id: corner
-
-        required property int index
-
-        rotation: index * 90
-        x: index === 1 || index === 2 ? frame.width : 0
-        y: index >= 2 ? frame.height : 0
-
-        Rectangle {
-          color: Theme.accent
-          height: 2
-          width: 20
-        }
-        Rectangle {
-          color: Theme.accent
-          height: 20
-          width: 2
-        }
-      }
-    }
-  }
-  HoverHandler {
-    cursorShape: drag.active ? Qt.ClosedHandCursor : pan.canPan ? Qt.OpenHandCursor : Qt.ArrowCursor
-
-    onPointChanged: toolbar.wake()
-  }
-  DragHandler {
-    id: drag
-
-    property point last
-
-    target: null
-
-    onActiveChanged: {
-      last = Qt.point(0, 0);
-      if (!active)
-        pan.letGo(Qt.point(centroid.velocity.x * root.ratio, centroid.velocity.y * root.ratio));
-    }
-    onActiveTranslationChanged: {
-      if (!active)
-        return;
-      pan.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y)
-                          * root.ratio));
-      last = Qt.point(activeTranslation.x, activeTranslation.y);
-    }
-  }
-  PinchHandler {
-    target: null
-
-    onScaleChanged: delta => pan.zoomBy(delta, Qt.point(centroid.position.x * root.ratio, centroid.position.y
-                                                        * root.ratio))
-  }
-  TapHandler {
-    onDoubleTapped: point => pan.toggleFit(Qt.point(point.position.x * root.ratio, point.position.y
-                                                    * root.ratio))
-  }
-  MouseArea {
-    acceptedButtons: Qt.NoButton
-    anchors.fill: parent
-
-    onWheel: event => {
-      const steps = event.pixelDelta.y !== 0 ? event.pixelDelta.y / 40 : event.angleDelta.y / 120;
-      pan.zoomBy(Math.pow(1.1, steps), Qt.point(event.x * root.ratio, event.y * root.ratio));
-    }
-  }
-  Toolbar {
-    id: toolbar
-
-    IconButton {
-      below: false
-      icon: "minus"
-      key: "-"
-      label: "Smaller"
-
-      onClicked: pan.zoomBy(1 / 1.25, root.middle)
-    }
+    // Where the image is going to be, until all of it is there.
     Item {
-      height: 32
-      width: 72
+      id: frame
 
-      Label {
-        anchors.centerIn: parent
-        text: `${Math.round(pan.zoom * 100)} %`
+      readonly property bool wanted: !(root.document?.ready ?? true) && pan.content.width > 0
+
+      anchors.centerIn: parent
+      height: pan.content.height * pan.zoom / root.ratio
+      opacity: wanted ? 1 : 0
+      visible: opacity > 0
+      width: pan.content.width * pan.zoom / root.ratio
+
+      Behavior on opacity {
+        enabled: !frame.wanted
+
+        OpacityAnimator {
+          duration: Motion.normal
+        }
       }
-      TapHandler {
-        onTapped: pan.zoomTo(1, root.middle)
+
+      Rectangle {
+        anchors.fill: parent
+        border.color: Theme.line
+        color: "transparent"
+      }
+      Repeater {
+        model: 4
+
+        Item {
+          id: corner
+
+          required property int index
+
+          rotation: index * 90
+          x: index === 1 || index === 2 ? frame.width : 0
+          y: index >= 2 ? frame.height : 0
+
+          Rectangle {
+            color: Theme.accent
+            height: 2
+            width: 20
+          }
+          Rectangle {
+            color: Theme.accent
+            height: 20
+            width: 2
+          }
+        }
       }
     }
-    IconButton {
-      below: false
-      icon: "plus"
-      key: "+"
-      label: "Larger"
+    HoverHandler {
+      cursorShape: drag.active ? Qt.ClosedHandCursor : pan.canPan ? Qt.OpenHandCursor : Qt.ArrowCursor
 
-      onClicked: pan.zoomBy(1.25, root.middle)
+      onPointChanged: toolbar.wake()
     }
-    IconButton {
-      active: pan.fits
-      below: false
-      icon: "maximize"
-      key: "0"
-      label: "Fit into the window"
+    DragHandler {
+      id: drag
 
-      onClicked: pan.fit()
-    }
-    IconButton {
-      below: false
-      icon: "rotate-ccw"
-      key: "R"
-      label: "Turn left"
+      property point last
 
-      onClicked: pan.turn(-1)
-    }
-    IconButton {
-      below: false
-      icon: "rotate-cw"
-      key: "r"
-      label: "Turn right"
+      target: null
 
-      onClicked: pan.turn(1)
+      onActiveChanged: {
+        last = Qt.point(0, 0);
+        if (!active)
+          pan.letGo(Qt.point(centroid.velocity.x * root.ratio, centroid.velocity.y * root.ratio));
+      }
+      onActiveTranslationChanged: {
+        if (!active)
+          return;
+        pan.dragBy(Qt.point((activeTranslation.x - last.x) * root.ratio, (activeTranslation.y - last.y)
+                            * root.ratio));
+        last = Qt.point(activeTranslation.x, activeTranslation.y);
+      }
     }
+    PinchHandler {
+      target: null
+
+      onScaleChanged: delta => pan.zoomBy(delta, Qt.point(centroid.position.x * root.ratio,
+                                                          centroid.position.y * root.ratio))
+    }
+    TapHandler {
+      onDoubleTapped: point => pan.toggleFit(Qt.point(point.position.x * root.ratio, point.position.y
+                                                      * root.ratio))
+    }
+    MouseArea {
+      acceptedButtons: Qt.NoButton
+      anchors.fill: parent
+
+      onWheel: event => {
+        const steps = event.pixelDelta.y !== 0 ? event.pixelDelta.y / 40 : event.angleDelta.y / 120;
+        pan.zoomBy(Math.pow(1.1, steps), Qt.point(event.x * root.ratio, event.y * root.ratio));
+      }
+    }
+    Toolbar {
+      id: toolbar
+
+      IconButton {
+        below: false
+        icon: "minus"
+        key: "-"
+        label: "Smaller"
+
+        onClicked: pan.zoomBy(1 / 1.25, root.middle)
+      }
+      Item {
+        height: 32
+        width: 72
+
+        Label {
+          anchors.centerIn: parent
+          text: `${Math.round(pan.zoom * 100)} %`
+        }
+        TapHandler {
+          onTapped: pan.zoomTo(1, root.middle)
+        }
+      }
+      IconButton {
+        below: false
+        icon: "plus"
+        key: "+"
+        label: "Larger"
+
+        onClicked: pan.zoomBy(1.25, root.middle)
+      }
+      IconButton {
+        active: pan.fits
+        below: false
+        icon: "maximize"
+        key: "0"
+        label: "Fit into the window"
+
+        onClicked: pan.fit()
+      }
+      IconButton {
+        below: false
+        icon: "rotate-ccw"
+        key: "R"
+        label: "Turn left"
+
+        onClicked: root.turn(-1)
+      }
+      IconButton {
+        below: false
+        icon: "rotate-cw"
+        key: "r"
+        label: "Turn right"
+
+        onClicked: root.turn(1)
+      }
+      IconButton {
+        active: panel.shown
+        below: false
+        icon: "sliders-horizontal"
+        key: "e"
+        label: "Edit"
+        visible: root.editor?.possible ?? false
+
+        onClicked: panel.open = !panel.open
+      }
+    }
+  }
+  EditPanel {
+    id: panel
+
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    anchors.top: parent.top
+    editor: root.editor
   }
 }

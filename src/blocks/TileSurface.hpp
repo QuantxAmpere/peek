@@ -3,6 +3,7 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <QColor>
 #include <QElapsedTimer>
+#include <QMatrix4x4>
 #include <QPointer>
 #include <QQuickItem>
 #include <QTimer>
@@ -28,6 +29,8 @@ class TileSurface : public QQuickItem {
   Q_PROPERTY(double angle MEMBER angle_ WRITE setAngle NOTIFY viewChanged)
   // From 0 to 1: a blurred picture on top disappears.
   Q_PROPERTY(double reveal MEMBER reveal_ WRITE setReveal NOTIFY revealChanged)
+  // What to do with red, green and blue of the content: a row for each, and what to add in the last column.
+  Q_PROPERTY(QMatrix4x4 colors MEMBER colors_ WRITE setColors NOTIFY colorsChanged)
   // The two colors behind transparent content.
   Q_PROPERTY(QColor checkerLight MEMBER checkerLight_ WRITE setCheckerLight NOTIFY checkerChanged)
   Q_PROPERTY(QColor checkerDark MEMBER checkerDark_ WRITE setCheckerDark NOTIFY checkerChanged)
@@ -49,6 +52,7 @@ class TileSurface : public QQuickItem {
   void setZoom(double zoom);
   void setAngle(double angle);
   void setReveal(double reveal);
+  void setColors(const QMatrix4x4& colors);
   void setCheckerLight(const QColor& color);
   void setCheckerDark(const QColor& color);
   void setPaper(const QColor& color);
@@ -62,6 +66,7 @@ class TileSurface : public QQuickItem {
   void providerChanged();
   void viewChanged();
   void revealChanged();
+  void colorsChanged();
   void checkerChanged();
   void paperChanged();
   void sharpChanged();
@@ -105,6 +110,7 @@ class TileSurface : public QQuickItem {
   double zoom_ = 1;
   double angle_ = 0;
   double reveal_ = 1;
+  QMatrix4x4 colors_;
   QColor checkerLight_ = Qt::white;
   QColor checkerDark_ = Qt::lightGray;
 

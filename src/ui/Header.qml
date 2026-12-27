@@ -38,11 +38,34 @@ Rectangle {
     text: Preview.name
     width: Math.min(implicitWidth, right.x - x - 24 - Math.min(facts.implicitWidth, root.width * 0.35))
   }
+  // Something was changed and is not in the file yet.
+  Rectangle {
+    id: dot
+
+    Accessible.name: "Not saved"
+    anchors.left: name.right
+    anchors.leftMargin: 8
+    anchors.verticalCenter: parent.verticalCenter
+    color: Theme.accent
+    height: 8
+    radius: 4
+    visible: Preview.document?.unsaved ?? false
+    width: 8
+
+    HoverHandler {
+      id: dotHover
+    }
+    ToolTip {
+      key: "Ctrl+S"
+      shown: dotHover.hovered
+      text: "Not saved yet"
+    }
+  }
   Label {
     id: facts
 
     anchors.left: name.right
-    anchors.leftMargin: 16
+    anchors.leftMargin: dot.visible ? 28 : 16
     anchors.right: right.left
     anchors.rightMargin: 16
     anchors.verticalCenter: parent.verticalCenter

@@ -17,6 +17,12 @@ void Document::setStage(Stage stage) {
   Q_EMIT stageChanged();
 }
 
+void Document::setUnsaved(bool isUnsaved) {
+  if (isUnsaved_ == isUnsaved) return;
+  isUnsaved_ = isUnsaved;
+  Q_EMIT unsavedChanged();
+}
+
 void Document::setFacts(const QString& facts) {
   if (facts_ == facts) return;
   facts_ = facts;

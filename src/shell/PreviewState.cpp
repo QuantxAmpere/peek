@@ -26,6 +26,7 @@ void PreviewState::setContent(Document* document, const QString& name, const QSt
   position_ = position;
   side_ = side;
   Q_EMIT contentChanged();
+  if (const QString text = std::exchange(next_, {}); !text.isEmpty()) Q_EMIT message(text);
 }
 
 void PreviewState::setOpen(bool open) {

@@ -11,6 +11,7 @@ using Qt::StringLiterals::operator""_s;
 constexpr auto kFocusAfterOpen = "focusAfterOpen"_L1;
 constexpr auto kAutoplay = "autoplay"_L1;
 constexpr auto kVideoWaveform = "videoWaveform"_L1;
+constexpr auto kWrapLines = "wrapLines"_L1;
 constexpr auto kAnimations = "animations"_L1;
 constexpr auto kTerminal = "terminal"_L1;
 constexpr auto kTextSize = "textSize"_L1;
@@ -32,6 +33,10 @@ QString Settings::focusAfterOpen() const {
 
 bool Settings::autoplay() const {
   return file_.value(kAutoplay).toBool(true);
+}
+
+bool Settings::wrapLines() const {
+  return file_.value(kWrapLines).toBool(false);
 }
 
 bool Settings::videoWaveform() const {
@@ -65,6 +70,10 @@ void Settings::setFocusAfterOpen(const QString& target) {
 
 void Settings::setAutoplay(bool enabled) {
   set(kAutoplay, enabled);
+}
+
+void Settings::setWrapLines(bool enabled) {
+  set(kWrapLines, enabled);
 }
 
 void Settings::setVideoWaveform(bool enabled) {

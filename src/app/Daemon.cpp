@@ -179,6 +179,7 @@ void Daemon::connectWindow() {
   connect(&window_, &PreviewWindow::closeRequested, this, close);
   connect(&previewState_, &PreviewState::sideSwitched, &session_, &Session::switchSide);
   connect(&previewState_, &PreviewState::contentChanged, &textSizes_, &TextSizes::nextFile);
+  connect(&session_, &Session::saved, &previewState_, &PreviewState::sayNext);
   connect(&previewState_, &PreviewState::linkOpened, this, &Daemon::openLink);
 }
 

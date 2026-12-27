@@ -168,6 +168,8 @@ while everything else keeps working.
 
 Read: viewers-media (editing). Filters, save, save as. Then go through `goal.md` line by line with the user.
 
+*Built (`tests/e2e/editing.sh`), and every line of `goal.md` compared with what is there. Whether it feels right is up to the user.*
+
 ### 12. Hiding Thunar
 
 Read: shell (opening, focus, settings, compositor). Asked for by the user on 2026-12-27.

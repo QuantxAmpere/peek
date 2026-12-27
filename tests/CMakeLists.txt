@@ -34,10 +34,10 @@ peek_test(theme_test LIBRARIES peek_theme SOURCES theme/PaletteTest.cpp)
 peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/FlowLayoutTest.cpp blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
 peek_test(ui_test LIBRARIES peek_ui SOURCES ui/TextSizeTest.cpp)
 peek_test(text_test LIBRARIES peek_text
-  SOURCES text/HighlighterTest.cpp text/LanguagesTest.cpp text/LineTextTest.cpp text/LuaPatternTest.cpp text/TextFileTest.cpp)
+  SOURCES text/HighlighterTest.cpp text/LanguagesTest.cpp text/LineTextTest.cpp text/LineWrapTest.cpp text/LuaPatternTest.cpp text/TextFileTest.cpp)
 peek_test(viewers_test
   LIBRARIES PkgConfig::Archive peek_viewer_archive peek_viewer_csv peek_viewer_folder peek_viewer_font peek_viewer_gcode peek_viewer_image peek_viewer_json peek_viewer_markdown peek_viewer_media peek_viewer_mesh peek_viewer_office peek_viewer_other peek_viewer_pdf
-  SOURCES viewers/ArchiveTest.cpp viewers/CsvFileTest.cpp viewers/FolderTest.cpp viewers/FontTest.cpp viewers/GcodePlayerTest.cpp viewers/GcodeTest.cpp viewers/HexRowsTest.cpp viewers/ImageLoaderTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp viewers/MediaTest.cpp
+  SOURCES viewers/ArchiveTest.cpp viewers/CsvFileTest.cpp viewers/FolderTest.cpp viewers/FontTest.cpp viewers/GcodePlayerTest.cpp viewers/GcodeTest.cpp viewers/HexRowsTest.cpp viewers/ImageLoaderTest.cpp viewers/ImageSaverTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp viewers/MediaTest.cpp
     viewers/NumberFormatTest.cpp viewers/OfficeDraftTest.cpp viewers/PdfTest.cpp viewers/SheetTest.cpp viewers/StepPointsTest.cpp)
 
 # The parts of the plugin that do not need Thunar.
@@ -61,7 +61,7 @@ if(WaylandClient_FOUND AND wlr_protocols AND wayland_scanner)
 endif()
 
 # With Thunar, in invisible sessions of their own.
-foreach(name files follow gcode images media models office open panes pdf settings sizes step text typing)
+foreach(name files editing follow gcode images media models office open panes pdf settings sizes step text typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

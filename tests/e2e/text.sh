@@ -6,6 +6,7 @@ source "$(dirname "$0")/lib.sh"
 
 {
   echo '#include <vector>'
+  echo "// $(printf 'word %.0s' {1..600})"
   for i in {1..2000}; do echo "int number$i = $i; // $i"; done
 } >"$files/a.cpp"
 {
@@ -29,6 +30,13 @@ press plus
 expect "plus makes it larger" '.zoom > 1.05'
 press End
 expect "End goes to the end" '.scroll[1] > 30000'
+end=$(peek --state | jq '.scroll[1]')
+press w End
+expect "w makes long lines go on in the next row" ".scroll[1] > $end + 100"
+press Home
+shot text-wrapped
+press w End
+expect "and not any more" ".scroll[1] == $end"
 press p
 expect_file "p goes on" b.csv
 expect "to a table" '.viewer == "csv" and .stage == "ready" and .zoom > 1.05 and .scroll[1] == 0'

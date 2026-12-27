@@ -46,7 +46,9 @@ void DocumentStore::show(const Document* document) {
 void DocumentStore::clear() {
   preloaded_ = nullptr;
   opening_ = nullptr;
-  std::erase_if(entries_, [this](const auto& entry) { return entry->document.get() != shown_; });
+  std::erase_if(entries_, [this](const auto& entry) {
+    return entry->document.get() != shown_ && !entry->document->isBusy();
+  });
 }
 
 DocumentStore::Entry* DocumentStore::find(const FileKey& key, const ViewerType& type) {
@@ -65,7 +67,7 @@ DocumentStore::Entry& DocumentStore::create(const FileInfo& info, const ViewerTy
 void DocumentStore::prune() {
   const auto isNeeded = [this](const Entry& entry) {
     const Document* document = entry.document.get();
-    return document == shown_ || document == opening_ || document == preloaded_;
+    return document == shown_ || document == opening_ || document == preloaded_ || document->isBusy();
   };
   std::size_t count = 0;
   qint64 bytes = 0;

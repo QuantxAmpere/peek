@@ -152,6 +152,12 @@ void PreviewWindow::keyPressEvent(QKeyEvent* event) {
       QQuickView::keyPressEvent(event);
     return;
   }
+  // A control of the viewer takes what it understands, and everything else means the same as always.
+  if (const QQuickItem* item = activeFocusItem();
+      item != nullptr && item != contentItem() && item->isVisible() && item->activeFocusOnTab()) {
+    QQuickView::keyPressEvent(event);
+    if (event->isAccepted()) return;
+  }
   const auto action = KeyMap::find(keys_, *event);
   if (!action) {
     QQuickView::keyPressEvent(event);

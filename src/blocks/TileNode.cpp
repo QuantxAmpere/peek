@@ -49,6 +49,16 @@ QSGTexture* TileNode::color(Picture& picture, const QColor& color) {
 
 void TileNode::add(QSGTexture* texture, const QRectF& area, const QRectF& source,
                    QSGTexture::Filtering filtering) {
+  if (!colors_.isIdentity()) {
+    if (used_ == changed_.size()) {
+      changed_.push_back(std::make_unique<TilePicture>());
+      changed_.back()->setFlag(OwnedByParent, false);
+    }
+    TilePicture* picture = changed_[used_++].get();
+    if (picture->parent() == nullptr) content_.appendChildNode(picture);
+    picture->set(texture, area, source, filtering, colors_);
+    return;
+  }
   if (used_ == images_.size()) {
     images_.emplace_back(window_->createImageNode());
     images_.back()->setFlag(OwnedByParent, false);
@@ -62,9 +72,14 @@ void TileNode::add(QSGTexture* texture, const QRectF& area, const QRectF& source
 }
 
 void TileNode::finishLayer() {
-  for (std::size_t i = used_; i < images_.size(); ++i) {
-    if (images_[i]->parent() != nullptr) content_.removeChildNode(images_[i].get());
-  }
+  const auto leave = [this](const auto& nodes, std::size_t from) {
+    for (std::size_t i = from; i < nodes.size(); ++i) {
+      if (nodes[i]->parent() != nullptr) content_.removeChildNode(nodes[i].get());
+    }
+  };
+  const bool isPlain = colors_.isIdentity();
+  leave(images_, isPlain ? used_ : 0);
+  leave(changed_, isPlain ? 0 : used_);
 }
 
 void TileNode::setVeil(QSGTexture* texture, const QRectF& area, double opacity) {

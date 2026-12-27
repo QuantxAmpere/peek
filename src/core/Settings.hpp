@@ -13,6 +13,7 @@ class Settings : public QObject {
   Q_PROPERTY(QString focusAfterOpen READ focusAfterOpen WRITE setFocusAfterOpen NOTIFY changed)
   Q_PROPERTY(bool autoplay READ autoplay WRITE setAutoplay NOTIFY changed)
   Q_PROPERTY(bool videoWaveform READ videoWaveform WRITE setVideoWaveform NOTIFY changed)
+  Q_PROPERTY(bool wrapLines READ wrapLines WRITE setWrapLines NOTIFY changed)
   Q_PROPERTY(bool animations READ animations WRITE setAnimations NOTIFY changed)
   Q_PROPERTY(QString terminal READ terminal WRITE setTerminal NOTIFY changed)
   Q_PROPERTY(int textSize READ textSize WRITE setTextSize NOTIFY changed)
@@ -28,6 +29,7 @@ class Settings : public QObject {
   QString focusAfterOpen() const;  // "program" or "thunar"
   bool autoplay() const;
   bool videoWaveform() const;
+  bool wrapLines() const;
   bool animations() const;
   QString terminal() const;
   int textSize() const;        // of everything that is made of text, in pixels
@@ -37,6 +39,7 @@ class Settings : public QObject {
   void setFocusAfterOpen(const QString& target);
   void setAutoplay(bool enabled);
   void setVideoWaveform(bool enabled);
+  void setWrapLines(bool enabled);
   void setAnimations(bool enabled);
   void setTerminal(const QString& command);
   void setTextSize(int pixels);

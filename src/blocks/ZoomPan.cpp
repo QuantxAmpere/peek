@@ -57,8 +57,8 @@ void ZoomPan::setLargestFit(double zoom) {
 
 void ZoomPan::reset() {
   clock_.stop();
-  angle_ = 0;
-  angleTarget_ = 0;
+  angle_ = startQuarters_ * 90;
+  angleTarget_ = angle_;
   velocity_ = {};
   holding_ = {};
   anchor_ = {};

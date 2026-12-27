@@ -11,6 +11,7 @@ Item {
   property color background: Theme.background
   property color bars: Qt.alpha(Theme.text, 0.14)
   property alias bold: lines.bold
+  property bool canWrap: false
   readonly property alias characterWidth: lines.characterWidth
   // Where the pointer may click; asks `isClickable(row, x)`.
   property var clickable: null
@@ -20,7 +21,7 @@ Item {
   // What the widths of columns are measured for.
   readonly property real defaultSize: 13
   readonly property real fontSize: size.pixels
-  readonly property real gutter: numbered ? Math.max(3, String(rows?.count ?? 0).length) * lines.characterWidth
+  readonly property real gutter: numbered ? Math.max(3, String(rows?.largestNumber ?? 0).length) * lines.characterWidth
                                             + 28 : padding
   property RowProvider header: null
   readonly property real headerHeight: header ? (rowHeight + 4) * header.count : 0
@@ -58,6 +59,10 @@ Item {
       if (pressed)
         size.reset();
       return true;
+    case "wrap":
+      if (canWrap && pressed && !held)
+        Settings.wrapLines = !Settings.wrapLines;
+      return canWrap;
     }
     return scroller.act(name, pressed, held);
   }

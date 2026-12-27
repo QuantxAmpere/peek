@@ -46,6 +46,9 @@ class PreviewState : public QObject {
   void setOpen(bool open);
   void setSettingsOpen(bool open);
 
+  // A line for the next content, because every new one makes the old line go away.
+  void sayNext(const QString& text) { next_ = text; }
+
  Q_SIGNALS:
   void contentChanged();
   void openChanged();
@@ -67,6 +70,7 @@ class PreviewState : public QObject {
   QString side_;
   bool open_ = false;
   bool settingsOpen_ = false;
+  QString next_;
 };
 
 }  // namespace peek

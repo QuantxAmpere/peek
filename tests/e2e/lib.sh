@@ -47,8 +47,9 @@ press() {
   for key in "${all_keys[@]}"; do arguments+=(-p "$key"); done
   arguments+=(-s 150)
   for key in "$@"; do
-    [[ " ${all_keys[*]} " == *" ${key#*+} "* ]] || fail "$key is missing in all_keys"
+    [[ " ${all_keys[*]} " == *" ${key##*+} "* ]] || fail "$key is missing in all_keys"
     case $key in
+      ctrl+shift+*) arguments+=(-M ctrl -M shift -k "${key##*+}" -m shift -m ctrl) ;;
       ctrl+*) arguments+=(-M ctrl -k "${key#ctrl+}" -m ctrl) ;;
       shift+*) arguments+=(-M shift -k "${key#shift+}" -m shift) ;;
       *) arguments+=(-k "$key") ;;

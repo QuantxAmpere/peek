@@ -22,6 +22,7 @@ class Document : public QObject {
   Q_PROPERTY(QString name READ name CONSTANT)
   Q_PROPERTY(QString mimeType READ mimeType CONSTANT)
   Q_PROPERTY(QString facts READ facts NOTIFY factsChanged)
+  Q_PROPERTY(bool unsaved READ isUnsaved NOTIFY unsavedChanged)  // changed, but not in the file
   Q_PROPERTY(QString errorText READ errorText NOTIFY errorChanged)
   Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
 
@@ -47,6 +48,9 @@ class Document : public QObject {
 
   virtual qint64 memoryCost() const = 0;
 
+  // It must not be forgotten now, because it is writing something.
+  virtual bool isBusy() const { return false; }
+
   const FileInfo& info() const { return info_; }
 
   Stage stage() const { return stage_; }
@@ -63,6 +67,8 @@ class Document : public QObject {
 
   QString facts() const { return facts_; }
 
+  bool isUnsaved() const { return isUnsaved_; }
+
   QString errorText() const;
 
   QString errorDetail() const { return error_ ? error_->detail : QString(); }
@@ -74,10 +80,14 @@ class Document : public QObject {
   void stageChanged();
   void factsChanged();
   void errorChanged();
+  void unsavedChanged();
+  // What was changed is in this file now. `text` says so.
+  void saved(const QByteArray& uri, const QString& text);
 
  protected:
   void setStage(Stage stage);
   void setFacts(const QString& facts);
+  void setUnsaved(bool isUnsaved);
   void fail(const Error& error);
 
  private:
@@ -85,6 +95,7 @@ class Document : public QObject {
   Stage stage_ = Stage::kLoading;
   std::optional<Error> error_;
   QString facts_;
+  bool isUnsaved_ = false;
 };
 
 }  // namespace peek

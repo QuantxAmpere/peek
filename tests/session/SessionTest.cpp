@@ -10,6 +10,7 @@ using namespace peek;
 using test::FakeDocument;
 using std::chrono_literals::operator""ms;
 using Qt::StringLiterals::operator""_L1;
+using Qt::StringLiterals::operator""_s;
 
 namespace {
 
@@ -172,6 +173,22 @@ TEST_CASE("The old file stays for a moment while the next one loads") {
     CHECK(test::waitFor([&] { return fixture.shows("b"); }));
     CHECK(fixture.surface.last.document->stage() == Document::Stage::kLoading);
   }
+}
+
+TEST_CASE("A file that was saved is shown again without a gap") {
+  Fixture fixture;
+  fixture.open("a");
+  QString said;
+  QObject::connect(&fixture.session, &Session::saved, [&said](const QString& text) { said = text; });
+  FakeDocument::instant = false;
+  Q_EMIT FakeDocument::all().value("a")->saved("b", u"Saved"_s);
+  CHECK(said == u"Saved"_s);
+  REQUIRE(test::waitFor([] { return FakeDocument::all().contains("b"); }));
+  // Longer than another file would have to be waited for.
+  test::pass(80ms);
+  CHECK(fixture.shows("a"));
+  FakeDocument::all().value("b")->finish();
+  CHECK(fixture.shows("b"));
 }
 
 TEST_CASE("Holding a move key does not pile up") {

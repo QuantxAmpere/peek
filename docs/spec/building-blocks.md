@@ -32,6 +32,8 @@ class TileSurface : public QQuickItem;                       // provider, center
   and 0.5 behind.
 - Every part begins on a whole pixel of the screen, or its text would be blurred. Coordinates on the graphics card count from a
   place near the view: far down in a long document, floats are too coarse.
+- `colors` is a matrix that the graphics card applies to every pixel (`TileMaterial`), for the edit panel of images. Without one,
+  tiles are plain image nodes.
 - Drawing: only the sharp tiles if all that are visible are there. Else the overview, tiles of other zoom levels and the sharp
   ones that are there, on top of each other. Transparent content shows one layer only, or it would be too dark.
 - While zooming, existing tiles are scaled by the GPU. 40 ms after the zoom stands still, the sharp layer is drawn again.

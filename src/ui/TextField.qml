@@ -5,13 +5,21 @@ import Peek.Theme
 Item {
   id: root
 
+  // As it is written now.
+  readonly property alias text: input.text
   required property string value
 
+  signal accepted(string text)
   signal edited(string value)
 
   function commit() {
     if (input.text !== root.value)
       root.edited(input.text);
+  }
+  // Selects a part of the text, so that typing replaces it.
+  function takeFocus(from: int, to: int) {
+    input.forceActiveFocus();
+    input.select(from, to);
   }
 
   height: 32
@@ -43,7 +51,10 @@ Item {
     text: root.value
     verticalAlignment: TextInput.AlignVCenter
 
-    onAccepted: root.commit()
+    onAccepted: {
+      root.commit();
+      root.accepted(text);
+    }
     onActiveFocusChanged: if (!activeFocus)
                             root.commit()
   }

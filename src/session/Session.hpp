@@ -55,6 +55,7 @@ class Session : public QObject {
     std::chrono::milliseconds settle{30};         // a file is only loaded once the selection has stayed on it
     std::chrono::milliseconds pause{150};         // unless there was no change for this long
     std::chrono::milliseconds keepOld{60};        // how long the old file stays while the next one loads
+    std::chrono::milliseconds keepSaved{3'000};   // the same after saving, because both look the same
     std::chrono::milliseconds moveAnswer{50};     // how long to wait for the selection that follows a move
     std::chrono::milliseconds preloadPause{150};  // for Preload::kAfterPause
     std::chrono::milliseconds forgetAfter{30'000};  // closed for this long: free the memory
@@ -86,7 +87,8 @@ class Session : public QObject {
  Q_SIGNALS:
   void opened();
   void closed();
-  void forgotten();  // the memory of the last files has been given back
+  void saved(const QString& text);  // the file is about to be shown again, as it is now
+  void forgotten();                 // the memory of the last files has been given back
 
  private:
   void openFile(const QByteArray& uri);
@@ -96,6 +98,7 @@ class Session : public QObject {
   void presentUnknown();
   void showWindow();
   void documentStageChanged(const Document* document);
+  void documentSaved(const QByteArray& uri, const QString& text);
   void preload(const QByteArray& uri);
   void cancelPreload();
   void sendMove(int dx, int dy);
@@ -114,6 +117,7 @@ class Session : public QObject {
   qsizetype index_ = 0;
   QByteArray wanted_;  // the file that is shown or on its way
   bool fade_ = true;
+  bool isShownAgain_ = false;  // the file on its way is what is shown already, after saving it
 
   Job probe_;
   const DocumentStore::Entry* incoming_ = nullptr;  // loading, while the previous file is still visible
@@ -121,6 +125,7 @@ class Session : public QObject {
   const ViewerType* shownType_ = nullptr;
   std::unique_ptr<Document> explanation_;  // stands in for `shown_` if that could not be opened
   QMetaObject::Connection stageConnection_;
+  QMetaObject::Connection savedConnection_;
 
   Job preloadProbe_;
   std::optional<FileInfo> preloadLater_;

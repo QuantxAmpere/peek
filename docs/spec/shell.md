@@ -34,12 +34,15 @@ Letters are matched by the character they type, not by their position.
 |---|---|---|---|
 | Documents, tables, lists | Scroll | Scroll | Page Up / Down, `ctrl` + `u` / `d`, Home / End, `g` / `G` |
 | Markdown, JSON | Scroll | Scroll | `s` source |
-| Code | Scroll | Scroll | `w` wrap lines |
+| Code, also as the source of Markdown and JSON | Scroll | Scroll | `w` wrap lines |
 | Spreadsheets | Scroll | Scroll | Tab and `shift` + Tab, or `ctrl` + Page Down / Up, change the sheet |
-| Images | Pan, when larger than the window | Zoom at the pointer | `r` / `shift` + `r` rotate, `e` edit |
+| Images | Pan, when larger than the window | Zoom at the pointer | `r` / `shift` + `r` rotate, `e` edit, `ctrl` + `s` save, `ctrl` + `shift` + `s` save as |
 | Video, audio | ← → 5 seconds, ↑ ↓ 1 minute | Scrub | `s` play or pause, `m` mute, `shift` + ↑ ↓ volume, `w` waveform |
 | 3D | Rotate; with `shift` pan | Zoom at the pointer | `f` fit, `w` wireframe, `e` edges (STEP) |
 | G-code | ↑ ↓ layers, ← → moves | Zoom at the pointer | `s` play, `c` colors, `t` travel moves, `f` fit, Page Up / Down ten layers, Home / End |
+
+A control that has the focus, such as a slider of the edit panel, takes the keys that it understands first: ← → change it by one,
+with `shift` by ten. All others keep their meaning, and Escape gives the focus back.
 
 Scrolling with a held key is one continuous movement, not steps. The wheel over the volume button changes the volume.
 
@@ -107,6 +110,7 @@ are picked up while running.
 | `focusAfterOpen`: `program` or `thunar` | `program` | "After opening a file, focus: the program / Thunar" |
 | `autoplay` | `true` | "Play video and audio right away" |
 | `videoWaveform` | `false` | "Show the waveform in videos" |
+| `wrapLines` | `false` | Not there: `w` in a text changes it |
 | `animations` | `true` | "Animations" |
 | `terminal` | `kitty --single-instance` | "Terminal for programs that need one" |
 | `textSize`: pixels, 6 to 48 | 13 | "Text size" |

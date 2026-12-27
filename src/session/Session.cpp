@@ -158,11 +158,13 @@ QJsonObject Session::state() const {
   state["uri"_L1] = QString::fromUtf8(shown_->info().uri);
   state["viewer"_L1] = QString::fromLatin1(shownType_->name);
   state["stage"_L1] = stageName(shown_->stage());
+  state["unsaved"_L1] = shown_->isUnsaved();
   if (shown_->error()) state["error"_L1] = shown_->errorText();
   return state;
 }
 
 void Session::openFile(const QByteArray& uri) {
+  if (wanted_ != uri) isShownAgain_ = false;
   wanted_ = uri;
   settleTimer_.stop();
   switchTimer_.stop();
@@ -185,17 +187,20 @@ void Session::show(const DocumentStore::Entry& entry) {
   if (!visible_ || shown_ == nullptr || document->stage() != Document::Stage::kLoading) {
     present();
   } else {
-    switchTimer_.start();
+    switchTimer_.start(isShownAgain_ ? timing_.keepSaved : timing_.keepOld);
   }
 }
 
 void Session::present() {
   if (incoming_ == nullptr) return;
   switchTimer_.stop();
+  isShownAgain_ = false;
   Document* document = incoming_->document.get();
   shownType_ = incoming_->type;
   incoming_ = nullptr;
   Document* previous = std::exchange(shown_, document);
+  disconnect(savedConnection_);
+  savedConnection_ = connect(document, &Document::saved, this, &Session::documentSaved);
 
   std::unique_ptr<Document> explanation;
   if (document->stage() == Document::Stage::kFailed) {
@@ -233,6 +238,7 @@ void Session::showWindow() {
 
 void Session::documentStageChanged(const Document* document) {
   if (incoming_ != nullptr && incoming_->document.get() == document) {
+    if (isShownAgain_ && document->stage() == Document::Stage::kPartial) return;
     present();
   } else if (shown_ == document && document->stage() == Document::Stage::kFailed) {
     const DocumentStore::Entry& entry = store_.open(document->info(), shownType_);
@@ -240,6 +246,15 @@ void Session::documentStageChanged(const Document* document) {
     incoming_ = &entry;
     if (visible_) present();
   }
+}
+
+void Session::documentSaved(const QByteArray& uri, const QString& text) {
+  if (!visible_ || incoming_ != nullptr || shown_ == nullptr || wanted_ != shown_->info().uri) return;
+  Q_EMIT saved(text);
+  if (files_.size() == 1) files_ = {uri};
+  fade_ = false;
+  openFile(uri);
+  isShownAgain_ = true;
 }
 
 void Session::preload(const QByteArray& uri) {

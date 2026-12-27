@@ -72,9 +72,13 @@ constexpr std::array kBindings = {
     in(KeyGroup::kDocument, typed(u'g', Action::kStart)),
     in(KeyGroup::kDocument, typed(u'G', Action::kEnd)),
     in(KeyGroup::kDocument, typed(u's', Action::kSource)),
+    in(KeyGroup::kDocument, typed(u'w', Action::kWrap)),
 
     in(KeyGroup::kImage, typed(u'r', Action::kRotateRight)),
     in(KeyGroup::kImage, typed(u'R', Action::kRotateLeft)),
+    in(KeyGroup::kImage, typed(u'e', Action::kEdit)),
+    in(KeyGroup::kImage, pressed(Qt::Key_S, Action::kSaveAs, Qt::ControlModifier | Qt::ShiftModifier)),
+    in(KeyGroup::kImage, pressed(Qt::Key_S, Action::kSave, Qt::ControlModifier)),
 
     in(KeyGroup::kMedia, typed(u's', Action::kPlay)),
     in(KeyGroup::kMedia, typed(u'm', Action::kMute)),
@@ -91,6 +95,8 @@ constexpr std::array kBindings = {
 
     in(KeyGroup::kSheet, pressed(Qt::Key_PageUp, Action::kPageUp)),
     in(KeyGroup::kSheet, pressed(Qt::Key_PageDown, Action::kPageDown)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_U, Action::kHalfPageUp, Qt::ControlModifier)),
+    in(KeyGroup::kSheet, pressed(Qt::Key_D, Action::kHalfPageDown, Qt::ControlModifier)),
     in(KeyGroup::kSheet, pressed(Qt::Key_Home, Action::kStart)),
     in(KeyGroup::kSheet, pressed(Qt::Key_End, Action::kEnd)),
     in(KeyGroup::kSheet, typed(u'g', Action::kStart)),
@@ -149,8 +155,16 @@ QString actionName(Action action) {
       return u"rotateRight"_s;
     case Action::kRotateLeft:
       return u"rotateLeft"_s;
+    case Action::kEdit:
+      return u"edit"_s;
+    case Action::kSave:
+      return u"save"_s;
+    case Action::kSaveAs:
+      return u"saveAs"_s;
     case Action::kSource:
       return u"source"_s;
+    case Action::kWrap:
+      return u"wrap"_s;
     case Action::kPlay:
       return u"play"_s;
     case Action::kMute:

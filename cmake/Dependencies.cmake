@@ -1,5 +1,5 @@
 # Every library that peek uses. All of them come from the dev shell in flake.nix.
-find_package(Qt6 6.11 REQUIRED COMPONENTS Core Gui Network Quick Qml ShaderTools Test)
+find_package(Qt6 6.11 REQUIRED COMPONENTS Core DBus Gui Network Quick Qml ShaderTools Test)
 # For QRhi, which 3D views draw with. It may change with every version of Qt, but peek is always built for the one that it
 # runs with.
 set(QT_NO_PRIVATE_MODULE_WARNING ON)

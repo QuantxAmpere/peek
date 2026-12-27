@@ -43,6 +43,11 @@ TEST_CASE("Viewers have their own keys") {
   CHECK(press(Qt::Key_R, u"r"_s, {}, KeyGroup::kImage) == Action::kRotateRight);
   CHECK(press(Qt::Key_R, u"R"_s, Qt::ShiftModifier, KeyGroup::kImage) == Action::kRotateLeft);
   CHECK_FALSE(press(Qt::Key_R, u"r"_s));
+  CHECK(press(Qt::Key_E, u"e"_s, {}, KeyGroup::kImage) == Action::kEdit);
+  CHECK(press(Qt::Key_S, u"\x13"_s, Qt::ControlModifier, KeyGroup::kImage) == Action::kSave);
+  CHECK(press(Qt::Key_S, u"\x13"_s, Qt::ControlModifier | Qt::ShiftModifier, KeyGroup::kImage) ==
+        Action::kSaveAs);
+  CHECK(press(Qt::Key_W, u"w"_s) == Action::kWrap);
   CHECK(press(Qt::Key_Tab, u"\t"_s, {}, KeyGroup::kSheet) == Action::kNextSheet);
   CHECK(press(Qt::Key_Backtab, {}, Qt::ShiftModifier, KeyGroup::kSheet) == Action::kPreviousSheet);
 }

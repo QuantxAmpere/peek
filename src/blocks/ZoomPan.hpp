@@ -20,6 +20,8 @@ class ZoomPan : public QObject {
   Q_PROPERTY(QSizeF view READ view WRITE setView NOTIFY viewChanged)
   Q_PROPERTY(double largestFit READ largestFit WRITE setLargestFit NOTIFY contentChanged)
   Q_PROPERTY(bool animated MEMBER isAnimated_ NOTIFY viewChanged)
+  // How content starts: turned clockwise by so many quarters.
+  Q_PROPERTY(int startQuarters MEMBER startQuarters_ NOTIFY startChanged)
   Q_PROPERTY(double zoom READ zoom NOTIFY changed)
   Q_PROPERTY(QPointF center READ center NOTIFY changed)
   Q_PROPERTY(double angle READ angle NOTIFY changed)
@@ -38,7 +40,7 @@ class ZoomPan : public QObject {
 
   QSizeF content() const { return content_; }
 
-  // Another content starts from the beginning: all of it in the window, upright.
+  // Another content starts from the beginning: all of it in the window.
   void setContent(QSizeF size);
 
   QSizeF view() const { return view_; }
@@ -81,6 +83,7 @@ class ZoomPan : public QObject {
   void itemChanged();
   void contentChanged();
   void viewChanged();
+  void startChanged();
   void changed();
 
  private:
@@ -96,6 +99,7 @@ class ZoomPan : public QObject {
   QSizeF view_;
   double largestFit_ = 1;
   bool isAnimated_ = true;
+  int startQuarters_ = 0;
 
   double zoom_ = 1;
   double zoomTarget_ = 1;

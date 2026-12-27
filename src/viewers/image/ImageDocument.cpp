@@ -31,8 +31,14 @@ const ViewerType ImageDocument::kType = {
 };
 
 ImageDocument::ImageDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs), tiles_(context.jobs), player_(context.jobs, info.path) {
+    : Document(info),
+      jobs_(context.jobs),
+      tiles_(context.jobs),
+      editor_(context.jobs, info),
+      player_(context.jobs, info.path) {
   describe();
+  connect(&editor_, &ImageEditor::changed, this, [this] { setUnsaved(editor_.isUnsaved()); });
+  connect(&editor_, &ImageEditor::saved, this, &Document::saved);
   connect(&player_, &FramePlayer::frameShown, this, [this](const QImage& frame) {
     tiles_.setSource(std::make_shared<const PictureSource>(frame, frame.size()));
   });
@@ -77,6 +83,7 @@ void ImageDocument::activate() {
 void ImageDocument::deactivate() {
   isActive_ = false;
   player_.stop();
+  editor_.refresh();
 }
 
 void ImageDocument::take(ImageStep step) {
@@ -86,6 +93,8 @@ void ImageDocument::take(ImageStep step) {
     describe();
     Q_EMIT sizeChanged();
   }
+  if (step.isFinal && !step.isAnimated && !step.isScalable)
+    editor_.setPossible(true, step.source != nullptr && step.source->hasAlpha());
   if (step.source) {
     if (step.bytes > 0) bytes_ = step.bytes;
     tiles_.setSource(std::move(step.source));

@@ -46,6 +46,7 @@ class RowProvider : public QObject {
   QML_ELEMENT
   QML_UNCREATABLE("Documents have them")
   Q_PROPERTY(double count READ countForQml NOTIFY countChanged)
+  Q_PROPERTY(double largestNumber READ largestNumberForQml NOTIFY countChanged)
 
  public:
   using QObject::QObject;
@@ -54,6 +55,8 @@ class RowProvider : public QObject {
 
   // What RowNumbers says next to a row. Nothing for 0.
   virtual qint64 numberOf(qint64 row) const { return row + 1; }
+
+  virtual qint64 largestNumber() const { return count(); }
 
   virtual void pieces(qint64 row, const RowMetrics& metrics, std::vector<RowPiece>& into) = 0;
 
@@ -67,6 +70,8 @@ class RowProvider : public QObject {
 
  private:
   double countForQml() const { return static_cast<double>(count()); }
+
+  double largestNumberForQml() const { return static_cast<double>(largestNumber()); }
 };
 
 }  // namespace peek

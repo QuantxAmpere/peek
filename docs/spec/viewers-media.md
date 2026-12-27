@@ -32,14 +32,20 @@ reset. All of them are one 4x5 color matrix, computed by `ColorAdjustments::matr
 saturation or gray, hue. The GPU uses it for the preview and the CPU for saving, so both give the same (a test compares them, at
 most 1 of 255 apart). Weights for gray: 0.2126, 0.7152, 0.0722.
 
-- Rotation and adjustments of an image are kept until the daemon forgets it (the newest 20 images), also when moving on without
+- Brightness doubles or halves the light at 100 and -100. Contrast makes the distance to the middle gray up to three times as large.
+  Hue is `hue-rotate()` of CSS.
+- Rotation and adjustments of an image are kept (`ImageEdits`, the newest 20 images), also when moving on without
   saving. The header shows a dot next to the name while something is not saved.
 - **Save** (`ctrl` + `s`) writes the original again, only if its format can be written; otherwise it does Save as. Work on the
   full image in a job, write with `QSaveFile` to the same folder, keep the permissions. JPEG with quality 95, WebP and AVIF 90.
-- **Save as** (`ctrl` + `shift` + `s`): the file dialog of the desktop, with `name-edited.ext` suggested.
+- **Save as** (`ctrl` + `shift` + `s`): the file dialog of the desktop, with `name-edited.ext` suggested. It is the one of the portal
+  (`org.freedesktop.portal.FileChooser`, `FileChooser` in `shell/`). Without a portal the panel shows a field for the path, which
+  never replaces a file. If the name has an ending that cannot be written, `.jpg` is suggested, or `.png` with transparent parts.
 - Copy EXIF, XMP, IPTC with Exiv2, set the orientation to normal, and drop the thumbnail inside, which would be the old one. The
-  image is saved in sRGB.
+  image is saved in sRGB, with 16 bits per color if it had them. JPEG has no transparent parts, they become white. If the new
+  format has no place for EXIF, a line says that it is gone.
 - If the file has changed on disk since it was opened, ask before overwriting it.
+- `Document::saved` tells the session about it. It opens the file again and keeps the old picture until the new one is complete.
 - Afterwards the preview shows the saved file, and a line says what was saved where. Errors say why and lose nothing.
 
 ## Video

@@ -71,8 +71,12 @@ and has nothing but text in its first 4 KB. The endings of copies (`.bak`, `.ori
 - **Files that are no text** open here as well if someone asks for that ([shell.md](shell.md#text-and-bytes)). They show up the way
   vim shows them: `^@` for a zero, `^A` for other control characters, `<ff>` for what is not UTF-8, in colors of their own. After
   4096 bytes without a line break, the next line begins.
-- **Showing:** `TextView`, on `codeBackground`: a `RowsView` with line numbers, tab width 4. Lines are not wrapped; they scroll
-  sideways and are cut after 20 000 characters. Of lines over 1000 characters only the visible part is laid out.
+- **Showing:** `TextView`, on `codeBackground`: a `RowsView` with line numbers, tab width 4. Lines scroll sideways and are cut after
+  20 000 characters. Of lines over 1000 characters only the visible part is laid out.
+- **Wrapping:** `w` turns it on and off for all texts, also those opened later (`wrapLines` in the settings). A line that is too long
+  goes on in the next row, below its own indentation; only its first row has a number. `LineRows` counts the rows of all lines,
+  within a frame up to 256 kB and in a job above, so rows stay equally high and nothing else has to know. The line at the top stays
+  there.
 - **Highlighting:** tree-sitter, in a job, up to 5 MB. The plain text shows first. The query runs for blocks of 128 lines when
   one of them comes into view.
 
