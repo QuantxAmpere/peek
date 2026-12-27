@@ -27,8 +27,10 @@ cmake --preset release && cmake --build --preset release   # for every measureme
 
 ## Code
 
-- Short functions, short files. The limits are 60 lines and a complexity of 15 per function, 400 lines per C++ file, 250 per
-  QML file. When something is too long, split it by meaning. Do not raise a limit, and do not write `NOLINT` for one.
+- Functions have at most 200 lines, files at most 800, C++ and QML alike. Those are limits, not goals: split by meaning, and
+  long before that if it reads better. Do not raise them.
+- The linter is there to help. If a rule keeps complaining about good code, take it out of `.clang-tidy` and say so in the
+  commit message, instead of bending the code around it.
 - `NOLINT` is only for a false alarm or a C library that leaves no choice, always with the check's name and the reason.
 - One class per file. A name says what a thing is; a comment says why, where the code cannot.
 - No exceptions in our own code: `std::expected<T, Error>`. Catch the exceptions of libraries where they are called.

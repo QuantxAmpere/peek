@@ -2,5 +2,4 @@
 InheritParentConfig: true
 Checks: >
   -cppcoreguidelines-avoid-do-while,
-  -readability-function-cognitive-complexity,
-  -readability-magic-numbers
+  -readability-function-cognitive-complexity

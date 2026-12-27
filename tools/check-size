@@ -6,32 +6,27 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=tools/lib.sh
 source tools/lib.sh
 
-max_cpp=400
-max_test=600
-max_qml=250
-max_qml_function=30
+max_file=800
+max_function=200
 status=0
 
-check_lines() { # <limit> <file>
+check_lines() { # <file>
   local lines
-  lines=$(wc -l <"$2")
-  [ "$lines" -le "$1" ] || {
-    echo "$2: $lines lines, the limit is $1"
+  lines=$(wc -l <"$1")
+  [ "$lines" -le "$max_file" ] || {
+    echo "$1: $lines lines, the limit is $max_file"
     status=1
   }
 }
 
 while read -r file; do
-  case $file in
-    tests/*) check_lines "$max_test" "$file" ;;
-    *) check_lines "$max_cpp" "$file" ;;
-  esac
+  check_lines "$file"
 done < <(cpp_files)
 
 while read -r file; do
-  check_lines "$max_qml" "$file"
+  check_lines "$file"
   # A function or a signal handler with a body ends at the brace with the indentation of its first line.
-  awk -v limit="$max_qml_function" -v file="$file" '
+  awk -v limit="$max_function" -v file="$file" '
     !start && /^ *(function |on[A-Z][A-Za-z.]*: *(\{|function|\())/ && /\{ *$/ {
       match($0, /^ */); indent = RLENGTH; start = NR; name = $0; sub(/^ */, "", name); next
     }

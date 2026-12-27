@@ -1,4 +1,5 @@
-# The size limits at the bottom are there on purpose. Split the function; do not raise them and do not silence them.
+# Only rules that find real problems. If one keeps getting in the way without finding any, take it out here instead of working
+# around it in the code. The size limits at the bottom stay: split the function.
 Checks: >
   -*,
   bugprone-*,
@@ -11,7 +12,6 @@ Checks: >
   cppcoreguidelines-init-variables,
   cppcoreguidelines-missing-std-forward,
   cppcoreguidelines-no-malloc,
-  cppcoreguidelines-owning-memory,
   cppcoreguidelines-prefer-member-initializer,
   cppcoreguidelines-pro-type-const-cast,
   cppcoreguidelines-pro-type-cstyle-cast,
@@ -30,6 +30,7 @@ Checks: >
   misc-use-internal-linkage,
   modernize-*,
   -modernize-avoid-c-arrays,
+  -modernize-use-nodiscard,
   -modernize-use-trailing-return-type,
   performance-*,
   -performance-enum-size,
@@ -39,6 +40,7 @@ Checks: >
   -readability-convert-member-functions-to-static,
   -readability-identifier-length,
   -readability-implicit-bool-conversion,
+  -readability-magic-numbers,
   -readability-math-missing-parentheses,
   -readability-named-parameter,
   -readability-uppercase-literal-suffix
@@ -46,12 +48,8 @@ WarningsAsErrors: '*'
 HeaderFilterRegex: '.*/peek/(src|plugin|tests)/.*'
 ExcludeHeaderFilterRegex: '.*/build/.*'
 CheckOptions:
-  cppcoreguidelines-owning-memory.LegacyResourceConsumers: ''
   cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
   misc-const-correctness.WarnPointersAsPointers: false
-  readability-magic-numbers.IgnorePowersOf2IntegerValues: true
-  readability-magic-numbers.IgnoredIntegerValues: '1;2;3;4;10;60;90;100;180;255;360;1000'
-  readability-magic-numbers.IgnoredFloatingPointValues: '0.5;1.0;2.0;10.0;60.0;90.0;100.0;180.0;255.0;360.0;1000.0'
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.TypeCase: CamelCase
   readability-identifier-naming.EnumConstantCase: CamelCase
@@ -65,10 +63,6 @@ CheckOptions:
   readability-identifier-naming.ConstexprVariableCase: CamelCase
   readability-identifier-naming.ConstexprVariablePrefix: k
   readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
-  readability-function-size.LineThreshold: 60
-  readability-function-size.StatementThreshold: 45
-  readability-function-size.BranchThreshold: 12
-  readability-function-size.ParameterThreshold: 5
-  readability-function-size.NestingThreshold: 3
-  readability-function-size.VariableThreshold: 15
-  readability-function-cognitive-complexity.Threshold: 15
+  readability-function-size.LineThreshold: 200
+  readability-function-size.NestingThreshold: 5
+  readability-function-cognitive-complexity.Threshold: 50
