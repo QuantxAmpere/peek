@@ -54,6 +54,9 @@ Tried out on the target machine on 2026-12-27 (RTX 3070 Mobile, driver 595.71, R
   (`focuswindow address:…`) is an error.
 - The address sanitizer takes over `dlopen()`, so NVIDIA's driver does not find its own parts and OpenGL does not start.
   `tools/headless` sets `LD_LIBRARY_PATH` for that. The program itself sets `protect_shadow_gap=0`.
+- `wtype` numbers its keys in the order of their first use, and GTK keeps the numbers of an earlier call. `press` in
+  `tests/e2e/lib.sh` names all keys every time, so that they stay the same.
+- `QGuiApplication::quit()` asks the window first, which never closes. Use `exit(0)`.
 - Hyprland cannot run invisibly on NVIDIA, so `tools/headless` uses sway. What only Hyprland does is behind an interface
   ([shell.md](shell.md#compositor)) and gets a short manual test by the user.
 
@@ -80,7 +83,7 @@ Done when:
 - Killing the daemon and pressing Space again works. Killing and restarting Thunar works.
 - `nix build` works and the user has been told how to install it ([packaging.md](packaging.md)).
 
-### 2. Images
+### 2. Images (done)
 
 Read: building-blocks (tiles, zoom), viewers-media (images). Images and SVG with zoom, pan and rotate, and the reveal
 animations. Filters and saving come in milestone 10.

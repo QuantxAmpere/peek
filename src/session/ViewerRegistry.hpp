@@ -32,6 +32,8 @@ struct ViewerType {
   std::unique_ptr<Document> (*create)(const FileInfo&, const Context&);
   Preload preload = Preload::kAlways;
   KeyGroup keys = KeyGroup::kDocument;
+  QByteArrayView warmUp =
+      {};  // a small file in the resources to prepare it with; else the program itself is used
 };
 
 // All viewers. One of them has to match every file.

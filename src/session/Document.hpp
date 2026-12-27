@@ -17,6 +17,8 @@ class Document : public QObject {
   QML_ELEMENT
   QML_UNCREATABLE("Documents come from the session")
   Q_PROPERTY(Stage stage READ stage NOTIFY stageChanged)
+  Q_PROPERTY(bool loading READ isLoading NOTIFY stageChanged)
+  Q_PROPERTY(bool ready READ isReady NOTIFY stageChanged)
   Q_PROPERTY(QString name READ name CONSTANT)
   Q_PROPERTY(QString mimeType READ mimeType CONSTANT)
   Q_PROPERTY(QString facts READ facts NOTIFY factsChanged)
@@ -48,6 +50,10 @@ class Document : public QObject {
   const FileInfo& info() const { return info_; }
 
   Stage stage() const { return stage_; }
+
+  bool isLoading() const { return stage_ == Stage::kLoading; }
+
+  bool isReady() const { return stage_ == Stage::kReady; }
 
   const std::optional<Error>& error() const { return error_; }
 

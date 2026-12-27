@@ -29,6 +29,7 @@
     libass # mpv.pc asks for it
     ffmpeg
     librsvg
+    libjpeg
     exiv2
     tree-sitter
     md4c

@@ -7,29 +7,43 @@ What more than one viewer needs, in `src/blocks/`. Build each one with its first
 Draws something large and zoomable out of small textures: PDF pages, images, SVG.
 
 ```cpp
-struct TileKey { int part; int level; int x; int y; };       // part = page; level = index into the scales in use
+struct TileKey { int generation; int part; double scale; int x; int y; };  // part = page; generation counts the sources
 
-class TileSource {                                           // called on worker threads, several at a time
+class TileSource {                                           // never changes; render() is called on several threads
  public:
-  virtual int partCount() const = 0;
+  virtual int partCount() const;
   virtual QSizeF partSize(int part) const = 0;               // in points or pixels, at 100 %
-  virtual QImage render(int part, double scale, QRect pixels, std::stop_token stop) = 0;
+  virtual QPointF partPosition(int part) const;
+  virtual double sharpScale(double zoom) const = 0;          // at most 1 for images: they have no more pixels
+  virtual QImage overview(int part) const = 0;               // the whole part, in memory already
+  virtual QImage render(int part, double scale, QRect pixels, const std::stop_token& stop) const = 0;
 };
 
-class TileSurface : public QQuickItem;                       // source, content position, zoom, colorMatrix
+class TileProvider : public QObject;                         // belongs to the document; its source gets replaced by better ones
+class TileSurface : public QQuickItem;                       // provider, center, zoom, angle, reveal
 ```
 
-- Tiles are 512x512 device pixels, aligned to whole device pixels when the view stands still.
-- Two layers. **Low:** each part as a whole, at most 512 pixels wide, for everything within 8 screens. **Sharp:** tiles in
+- Tiles are 512x512 device pixels, aligned to whole device pixels when the view stands still, and have one more pixel on every
+  side, so that no seams show when they are enlarged.
+- Two layers. **Overview:** the whole part, for images at most 2048 pixels large. It is in the first frame. **Sharp:** tiles in
   exactly the resolution of the screen, for the visible area plus 1.5 screens in the direction of movement and 0.5 behind.
-- Drawing: sharp tile if there is one, else the best tile of another zoom level, else low, else the outline.
+- Drawing: only the sharp tiles if all that are visible are there. Else the overview, tiles of other zoom levels and the sharp
+  ones that are there, on top of each other. Transparent content shows one layer only, or it would be too dark.
 - While zooming, existing tiles are scaled by the GPU. 80 ms after the zoom stands still, the sharp layer is drawn again.
   Old tiles stay until the new ones are there; a tile is swapped without a fade, because a fade looks blurry.
-- Order of the work, decided again on every scroll: visible low, visible sharp by distance from the middle, ahead low, ahead
-  sharp, behind. What has left the range is cancelled.
-- Memory: 384 MB of textures for sharp tiles, 64 MB for low, least recently seen goes first.
-- One `QSGMaterial` for all tiles, with a color matrix and opacity as uniforms. Image filters use it.
+- Order of the work, decided again on every scroll: visible by distance from the middle, ahead, behind. Only as many jobs as
+  there are threads are handed to the `JobPool`, the rest waits in the plan. What has left the range is cancelled.
+- Memory: 384 MB for sharp tiles, least recently seen goes first. Uploads: 4 MB per frame, which takes 1 to 2 ms.
 - Unit tests: which tiles for which view, the order, the memory limit, no seams between tiles.
+
+Still missing, for those who need it first: overviews that are drawn in jobs for everything within 8 screens (PDF, with a
+limit of 64 MB), and one `QSGMaterial` for all tiles with a color matrix (image filters, milestone 10). Until then
+`QSGImageNode` does the drawing.
+
+## ZoomPan
+
+The physics of looking at one flat thing, an image for example: zoom at a point, pan, turn, and fitting into the window. Like
+the `Scroller` driven by the frame clock. All lengths are pixels of the screen, so 100 % is one pixel for each pixel.
 
 ## Scroller
 

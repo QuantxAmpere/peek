@@ -8,15 +8,20 @@ AVIF, HEIC, JPEG XL, TIFF, PSD, EXR, XCF, camera RAW, …), and SVG. Shown with 
 - **First picture fast.** In this order, showing whatever comes first and replacing it by the better one:
   1. The thumbnail of the desktop: `$XDG_CACHE_HOME/thumbnails/{xx-large,x-large,large,normal}/<md5 of the URI>.png`, if its
      `Thumb::MTime` fits.
-  2. JPEG and others that can: decode small (`setScaledSize` to the window size; JPEG then skips most of its work).
-  3. The full image.
+     Else the one that the camera has put into the file (Exiv2). Only for images from 4 megapixels on.
+  2. JPEG: the rows as they are decoded, with libjpeg-turbo, because `QImageReader` only returns whole images. Decoding small
+     first does not help: most of the time goes into unpacking, which is the same for every size. The half, quarter, … sizes
+     grow row by row as well.
+  3. The full image. Files that end when the job is cancelled (`CancellableFile`) stop every decoder.
+- A selected image is loaded completely up to 50 megapixels, larger ones when they are shown.
 - `setAutoTransform(true)`, convert to sRGB if there is a profile, allocation limit 2 GB. From the full image, build half,
   quarter, … sizes in a job; `render` cuts tiles from the best one.
-- Opens so that all of it fits, never larger than 100 %. Zoom 5 % to 6400 %. Above 300 % show hard pixels. Transparent parts
-  have a quiet checkerboard. Double click: fit or 100 %.
+- Opens so that all of it fits, never larger than 100 %. Zoom 5 % to 6400 %; small drawings up to 64 times the size that
+  fits. Above 300 % show hard pixels. Transparent parts have a quiet checkerboard. Double click: fit or 100 %.
 - Rotating turns the view with an animation (`normal`).
 - Header: width × height, megapixels; camera, lens, exposure from EXIF if there are any.
-- Animated GIF, WebP and AVIF play (`AnimatedImage`), and cannot be edited.
+- Animated GIF, WebP and AVIF play (`FramePlayer`, which decodes a few frames ahead in jobs; `AnimatedImage` would do it on the
+  GUI thread), and cannot be edited.
 - **SVG:** librsvg, `rsvg_handle_render_document` with cairo into each tile. `RsvgHandle` is used by one thread at a time, so
   keep one per worker. Opens at the size of the window. `svgz` too.
 

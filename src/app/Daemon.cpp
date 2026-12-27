@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QMimeDatabase>
 #include <QQmlEngine>
 
 #include "core/FileUri.hpp"
@@ -10,6 +11,7 @@
 #include "shell/Launcher.hpp"
 #include "ui/LucideIconProvider.hpp"
 #include "ui/SettingsSingleton.hpp"
+#include "viewers/image/ImageDocument.hpp"
 #include "viewers/other/OtherDocument.hpp"
 
 namespace peek {
@@ -18,9 +20,11 @@ namespace {
 using Qt::StringLiterals::operator""_L1;
 using Qt::StringLiterals::operator""_s;
 
+const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
+
 // The one list of viewers. The last one fits everything.
 std::vector<ViewerType> viewerTypes() {
-  return {OtherDocument::kType};
+  return {ImageDocument::kType, OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -31,6 +35,20 @@ qint64 memoryInUse() {
     if (line.startsWith("Pss:")) return line.mid(4).trimmed().split(' ').first().toLongLong() * 1024;
   }
   return 0;
+}
+
+// A small file to prepare a viewer with.
+FileInfo warmUpFile(const QByteArray& resource) {
+  // The program itself is always there; its first bytes bring all the glyphs of a hex dump.
+  if (resource.isEmpty())
+    return probeFile(uriFromPath(QFile::encodeName(QCoreApplication::applicationFilePath())));
+  FileInfo info;
+  info.uri = "qrc" + resource;
+  info.path = resource;
+  info.exists = true;
+  info.stat.stx_mode = S_IFREG;
+  info.mime = QMimeDatabase().mimeTypeForFile(QFile::decodeName(resource));
+  return info;
 }
 
 }  // namespace
@@ -88,9 +106,13 @@ Daemon::~Daemon() {
 
 Result<void> Daemon::start() {
   if (auto listening = server_.listen(paths::socket()); !listening) return listening;
-  window_.load(QUrl(u"qrc:/qt/qml/Peek/Ui/Main.qml"_s));
+  window_.load(QUrl(kMain));
   warmUp_.start();
   return {};
+}
+
+void Daemon::startAlone() {
+  window_.load(QUrl(kMain));
 }
 
 void Daemon::connectServer() {
@@ -99,7 +121,9 @@ void Daemon::connectServer() {
   connect(&server_, &ipc::Server::previewRequested, this, &Daemon::preview);
   connect(&server_, &ipc::Server::viewGone, &session_, &Session::viewGone);
   connect(&server_, &ipc::Server::clientGone, &session_, &Session::clientGone);
-  connect(&server_, &ipc::Server::quitRequested, qApp, &QCoreApplication::quit, Qt::QueuedConnection);
+  // Not quit(): that asks the window first, which never closes.
+  connect(
+      &server_, &ipc::Server::quitRequested, qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 }
 
 void Daemon::connectWindow() {
@@ -116,12 +140,9 @@ void Daemon::prepareWarmUp() {
   warmUp_.add("window", [this] { window_.warmUp(); });
   for (const ViewerType& type : registry_.types()) {
     warmUp_.add(type.name.toByteArray() + " document", [this, &type] {
-      // The program itself is a file that is always there; its first bytes bring all the glyphs of a hex
-      // dump.
-      const QByteArray program = QFile::encodeName(QCoreApplication::applicationFilePath());
       loadingWarmUp_ = jobs_.run(
           JobPriority::kPreload, this,
-          [uri = uriFromPath(program)](const std::stop_token&) { return probeFile(uri); },
+          [resource = type.warmUp.toByteArray()](const std::stop_token&) { return warmUpFile(resource); },
           [this, &type](const FileInfo& info) {
             prepareIcons(info);
             warmUpDocument_ = type.create(info, store_.context());

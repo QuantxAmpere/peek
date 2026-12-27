@@ -29,17 +29,24 @@ class Daemon : public QObject {
   Q_DISABLE_COPY_MOVE(Daemon)
 
   Result<void> start();
+  // Without a socket, next to a daemon that runs already.
+  void startAlone();
+
+  PreviewWindow& window() { return window_; }
+
+  // Shows files: what the socket asks for.
+  void preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, qint64 timeNs);
+  // What `peek --state` prints.
+  QJsonObject state() const;
 
  private:
   void connectServer();
   void connectWindow();
   void prepareWarmUp();
   void prepareIcons(const FileInfo& info);
-  void preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, qint64 timeNs);
   void act(Action action, bool held);
   void openFile();
   void launch(const FileInfo& info);
-  QJsonObject state() const;
 
   JobPool jobs_;
   Settings settings_;

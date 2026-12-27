@@ -10,6 +10,7 @@ pkg_check_modules(MuPdf REQUIRED IMPORTED_TARGET mupdf)
 pkg_check_modules(Mpv REQUIRED IMPORTED_TARGET mpv)
 pkg_check_modules(FFmpeg REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswresample)
 pkg_check_modules(Rsvg REQUIRED IMPORTED_TARGET librsvg-2.0)
+pkg_check_modules(Jpeg REQUIRED IMPORTED_TARGET libjpeg) # row by row, which QImageReader cannot do
 pkg_check_modules(Exiv2 REQUIRED IMPORTED_TARGET exiv2)
 pkg_check_modules(TreeSitter REQUIRED IMPORTED_TARGET tree-sitter)
 pkg_check_modules(Md4c REQUIRED IMPORTED_TARGET md4c)

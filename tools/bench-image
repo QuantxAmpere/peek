@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Measures images in an invisible session, with the release build: how soon a large photo that was not preloaded shows
+# something, and whether zooming into a huge one misses frames.
+#
+#   tools/bench-image
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ -z "${PEEK_BENCH_INSIDE:-}" ]; then
+  [ -f build/release/build.ninja ] || cmake --preset release
+  cmake --build --preset release >/dev/null
+  mkdir -p build/bench
+  # Noise, because a smooth picture would be decoded much faster than a photo.
+  make_photo() { # <file> <size>
+    [ -f "$1" ] || magick -size 1500x1000 plasma:fractal -resize "$2!" -attenuate 0.15 +noise Gaussian -quality 90 "$1"
+  }
+  make_photo build/bench/24mp.jpg 6000x4000 &
+  make_photo build/bench/100mp.jpg 11585x8640 &
+  wait
+  PEEK_BENCH_INSIDE=1 exec tools/headless "$0"
+fi
+
+export PATH=$PWD/build/release/bin:$PATH PEEK_TRACE=$XDG_RUNTIME_DIR/trace.jsonl
+peek --daemon 2>"$XDG_RUNTIME_DIR/peek.log" &
+until peek --state 2>/dev/null | jq -e .warm >/dev/null; do sleep 0.05; done
+for run in {1..12}; do
+  # A new name every time, so that nothing knows it yet.
+  cp build/bench/24mp.jpg "$XDG_RUNTIME_DIR/$run.jpg"
+  sleep 0.2
+  peek "$XDG_RUNTIME_DIR/$run.jpg"
+  sleep 0.7
+  peek "$XDG_RUNTIME_DIR/$run.jpg" # closes it
+  rm "$XDG_RUNTIME_DIR/$run.jpg"
+done
+peek --quit
+jq -rs '
+  def percentile($p): sort | .[((length - 1) * $p) | ceil];
+  reduce .[] as $e ({times: []};
+    if $e.event == "key" then .key = $e.time
+    elif $e.event == "content" and .key then (.times += [($e.time - .key) / 1e6]) | del(.key)
+    else . end)
+  | .times
+  | "24 megapixels, not preloaded: something after \(percentile(0.5) | round) ms, 95 % \(percentile(0.95) | round) ms, \(length) times",
+    (if percentile(0.95) > 100 then "too slow\n" | halt_error(1) else empty end)
+' "$PEEK_TRACE"
+
+result=$(peek --bench image-zoom build/bench/100mp.jpg 2>>"$XDG_RUNTIME_DIR/peek.log")
+echo "zooming 100 megapixels: $result"
+jq -e '.missedPercent <= 0.5 and .missedInARow <= 3' <<<"$result" >/dev/null || {
+  echo "frames were missed"
+  exit 1
+}

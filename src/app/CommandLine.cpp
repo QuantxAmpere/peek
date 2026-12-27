@@ -23,27 +23,12 @@ constexpr auto kUsage = R"(usage: peek <file>...     preview files
        peek --daemon      run in the background and wait for files
        peek --state       print what the daemon shows, as JSON
        peek --quit        end the daemon
+       peek --bench image-zoom <image>
 )"_L1;
 
 int fail(const QString& text) {
   QTextStream(stderr) << "peek: "_L1 << text << '\n';
   return 1;
-}
-
-// Works on bytes all the way, because names of files need not be text.
-QByteArray uriOf(const QByteArray& argument) {
-  const qsizetype scheme = argument.indexOf("://");
-  const bool isUri =
-      scheme > 0 && std::ranges::all_of(argument.first(scheme), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
-      });
-  if (isUri) return argument;
-  std::error_code ignored;
-  const std::filesystem::path path =
-      std::filesystem::absolute(argument.toStdString(), ignored).lexically_normal();
-  QByteArray bytes = QByteArray::fromStdString(path.string());
-  if (bytes.size() > 1 && bytes.endsWith('/')) bytes.chop(1);
-  return uriFromPath(bytes);
 }
 
 int preview(const QByteArrayList& files) {
@@ -58,6 +43,21 @@ int preview(const QByteArrayList& files) {
 }
 
 }  // namespace
+
+QByteArray uriOf(const QByteArray& argument) {
+  const qsizetype scheme = argument.indexOf("://");
+  const bool isUri =
+      scheme > 0 && std::ranges::all_of(argument.first(scheme), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
+      });
+  if (isUri) return argument;
+  std::error_code ignored;
+  const std::filesystem::path path =
+      std::filesystem::absolute(argument.toStdString(), ignored).lexically_normal();
+  QByteArray bytes = QByteArray::fromStdString(path.string());
+  if (bytes.size() > 1 && bytes.endsWith('/')) bytes.chop(1);
+  return uriFromPath(bytes);
+}
 
 int runCommandLine(const QByteArrayList& arguments) {
   const QByteArray first = arguments.value(0);

@@ -26,8 +26,9 @@ peek_test(session_test LIBRARIES peek_session SOURCES session/FakeDocument.hpp s
 peek_test(shell_test LIBRARIES peek_shell
   SOURCES shell/HyprlandCompositorTest.cpp shell/KeyMapTest.cpp shell/LauncherTest.cpp)
 peek_test(theme_test LIBRARIES peek_theme SOURCES theme/PaletteTest.cpp)
-peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/ScrollerTest.cpp)
-peek_test(viewers_test LIBRARIES peek_viewer_other SOURCES viewers/HexDumpTest.cpp)
+peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
+peek_test(viewers_test LIBRARIES peek_viewer_image peek_viewer_other
+  SOURCES viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp)
 
 # The parts of the plugin that do not need Thunar.
 peek_test(plugin_test
@@ -35,7 +36,7 @@ peek_test(plugin_test
 target_include_directories(plugin_test PRIVATE ${PROJECT_SOURCE_DIR}/plugin)
 
 # With Thunar, in invisible sessions of their own.
-foreach(name follow open panes settings typing)
+foreach(name follow images open panes settings typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

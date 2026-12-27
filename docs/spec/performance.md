@@ -34,6 +34,14 @@ Measured with `peek --bench pdf-scroll <file>` on the test set below.
 Test set: MuPDF makes it itself (`tests/data/make-pdfs`): 300 pages of text, 40 pages with large photos, 20 pages with 20 000
 vector paths each, 3000 short pages, one A0 poster, pages of different sizes. The user's own files are the final test.
 
+### Images
+
+Measured with `tools/bench-image`, on photos that it makes itself.
+
+- A JPEG of 24 megapixels that was not preloaded shows something within 100 ms. (Its first rows. Progressive JPEGs only have
+  rows after the whole file was unpacked.)
+- Zooming an image of 100 megapixels misses no frame (`peek --bench image-zoom <file>`).
+
 ## Preloading
 
 `Session` starts loading when a file is selected, before Space. `Preload` of the type decides:

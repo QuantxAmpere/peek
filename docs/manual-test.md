@@ -17,3 +17,6 @@ Open Thunar in a folder with a few files.
    Thunar has the focus afterwards, also once the new window is there.
 7. **Theme.** Leave a preview open and change the theme with themez. The colors follow without closing the preview.
 8. **Moving.** Drag the preview by its header, and make it larger at its edges. The next preview has the new size.
+9. **Images with the mouse.** Open a photo. The wheel zooms at the pointer, dragging moves it and letting go lets it glide,
+   a double click switches between all of it and 100 %. The buttons at the bottom appear when the mouse moves and leave when it
+   rests; each one shows its key. On a touchpad, two fingers zoom by pinching.
