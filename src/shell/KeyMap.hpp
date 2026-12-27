@@ -42,6 +42,8 @@ enum class Action : std::uint8_t {
   kLouder,
   kQuieter,
   kWaveform,
+  kColors,
+  kTravels,
   kFit,
   kWireframe,
   kPanLeft,

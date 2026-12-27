@@ -31,8 +31,9 @@ bool Ground::create(QRhi* rhi, QRhiRenderTarget* target, int samples, QRhiShader
   pipeline_->setDepthTest(true);
   pipeline_->setDepthWrite(false);
   pipeline_->setSampleCount(samples);
-  pipeline_->setShaderStages({{QRhiShaderStage::Vertex, readShader(u"ground.vert"_s)},
-                              {QRhiShaderStage::Fragment, readShader(u"ground.frag"_s)}});
+  pipeline_->setShaderStages(
+      {{QRhiShaderStage::Vertex, readShader(u":/peek/scene/shaders/ground.vert.qsb"_s)},
+       {QRhiShaderStage::Fragment, readShader(u":/peek/scene/shaders/ground.frag.qsb"_s)}});
   QRhiVertexInputLayout layout;
   layout.setBindings({{2 * sizeof(float)}});
   layout.setAttributes({{0, 0, QRhiVertexInputAttribute::Float2, 0}});

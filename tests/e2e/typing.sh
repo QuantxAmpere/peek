@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: code
 # Thunar stays Thunar: a space is a space wherever text is typed. Also several files, and the command line.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

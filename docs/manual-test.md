@@ -33,3 +33,5 @@ Open Thunar in a folder with a few files.
     anything stuttering, and match `du -s --apparent-size` and `du -s` roughly.
 14. **Models of your own:** an STL file, a project of OrcaSlicer (`.3mf`) and, if you have one, a `.glb`. Drag, `shift` and drag, wheel,
     `w`, `f`. The size on the left should be the one that the slicer shows.
+15. **G-code of your own**, best of all of something that you have printed. It prints itself when it opens. Drag the handles on the
+    right, press `s` and turn it while it prints, try `c` and `t`, and click a type in the list. Compare the time with the slicer.

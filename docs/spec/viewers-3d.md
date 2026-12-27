@@ -85,8 +85,11 @@ Overlay in addition: number of parts and faces, and for cylinders under the poin
 
 ### Parsing
 
-A job over the mapped file, 100 MB per second or more, in one pass, publishing after each layer. The result is kept as separate
-arrays: end position, width, height, type, layer, tool, speed, fan, extruded volume, time.
+A job over the whole file in memory (not mapped, because a slicer that writes it again would crash us), 200 MB per second, in one
+pass, publishing about every 30 ms. The result is a list of chunks with some thousand lines each, which go to the graphics card as they
+are: `GcodeLine` (both ends, width, height, start, duration) is what the shader reads, `GcodeLineFacts` (type, tool, fan, speed, flow,
+layer) is what the colors are made of, travel moves are separate. Where the print is going to be, and so the camera, comes from 64
+samples of the file before it is read.
 
 - Moves `G0 G1`, arcs `G2 G3` (`I J` or `R`, split with an error of 0.02 mm), `G90 G91 M82 M83 G92 G20 G21`, tools `T0…`, fan
   `M106 M107`, acceleration `M204`. Everything else is skipped. Lines with a missing or broken number are skipped, not fatal.
@@ -95,9 +98,11 @@ arrays: end position, width, height, type, layer, tool, speed, fan, extruded vol
 - Width and height: `;WIDTH:` `;HEIGHT:`, Bambu `; LINE_WIDTH:` `; LAYER_HEIGHT:`; otherwise height from the Z of the layers and
   width from the extruded volume.
 - Time per move: distance with acceleration, then scaled so that the total fits the slicer's own estimate
-  (`; estimated printing time (normal mode) = 2h 51m 32s`, Bambu `; total estimated time:`, Cura `;TIME:`).
-- Facts from comments: filament in g and m, cost, layers, slicer, thumbnails (`; thumbnail begin 300x300 …`, base64 PNG; shown
-  until the first layers are there).
+  (`; estimated printing time (normal mode) = 2h 51m 32s`, Bambu `; total estimated time:`, Cura `;TIME:`). Ours is 3 % off for
+  OrcaSlicer.
+- Facts from comments: filament in g and m, cost, slicer, bed, colors of the filaments. Thumbnails are not used: the first layers
+  are there before a picture could be decoded.
+- Without any plastic it is for a mill or a laser: then every `G1 G2 G3` is a line.
 
 Types, one list for all slicers:
 
@@ -119,14 +124,19 @@ Types, one list for all slicers:
 
 ### Drawing
 
-Instanced: one tube piece per line, a template of 8 vertices with a rhombic cross-section whose normals make it look round, 32 bytes
-per instance (start, end, packed width, height, type, layer). Only the instances of the chosen layers are drawn, which is
-one range of the buffer because they are in printing order. For more than 1.5 million visible lines while the camera moves, draw
-flat ribbons instead; switch back when it stands.
+Instanced, 36 bytes per line. A line has a rhombic cross-section whose normals make it look round. Of its sides only the two that
+face the eye are drawn, and the nearer end: 7 vertices, picked in the vertex shader. Chunks that are out of view are skipped, and in the
+others only the range between the lowest layer and now is drawn, because lines are in printing order.
 
-- Lighting so that single lines can be seen: soft shine along the line, darker between lines.
+For more than 1.5 million lines there is a sketch: the same chunks with short lines joined that go almost straight on. A chunk is drawn
+from it while anything moves, and always when the difference is smaller than a pixel.
+
+- Lighting so that single lines can be seen: soft shine along the line, darker between lines. Lines smaller than a pixel are lit like
+  a smooth surface, otherwise they shimmer.
+- All of it on `codeBackground`, because the colors come from `code[]`.
 - Colors (`c`): type (from `code[]`), speed, height, width, flow (mm³/s), fan, tool, time per layer. All but type and tool are a
-  gradient with a legend and its real range. The change of colors fades.
+  gradient with a legend and its real range. The change of colors fades: each line has its old and its new place in a palette of 256
+  colors, computed by a job, and the shader mixes the two.
 - Layers: a vertical slider on the right with two handles. Layers above the upper one are gone, layers below the current one
   dimmed to 55 %. The label shows layer, height and time.
 - Moves: a slider at the bottom for the moves in the top layer. The nozzle, a small cone, sits at the end.

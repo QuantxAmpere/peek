@@ -24,13 +24,15 @@ struct SceneUniforms {
   Vector center{};
   Vector ground{};
   Vector look{};
+  Vector bed{};
+  Vector drawn{};
 
   static Vector vector(QVector3D value, float last = 0) { return {value.x(), value.y(), value.z(), last}; }
 
   static Vector color(const QColor& value) { return {value.redF(), value.greenF(), value.blueF(), 1}; }
 };
 
-static_assert(sizeof(SceneUniforms) == 208);
+static_assert(sizeof(SceneUniforms) == 240);
 
 // Everything about the view that is the same for all kinds of models.
 struct SceneState {
@@ -44,6 +46,8 @@ struct SceneState {
   QColor accent;
   QColor line;
   float groundOpacity = 1;
+  std::array<float, 4> bed{};  // of a printer: left, front, right, back; all 0 without one
+  float bedDrawn = 1;
   float sweep = -1;  // 0 to 1 while something is being read
 
   // Without `look`, which is up to the model.
@@ -53,6 +57,6 @@ struct SceneState {
 // The distance between two lines of the ground, in millimeters: 1, 10, 100, …
 float gridStep(const Bounds& bounds);
 
-QShader readShader(const QString& name);
+QShader readShader(const QString& path);
 
 }  // namespace peek

@@ -20,6 +20,8 @@ layout(std140, binding = 0) uniform Scene {
   vec4 center;  // of the model, and its radius
   vec4 ground;  // height, distance of the lines, sweep, opacity
   vec4 look;    // height of the reveal, its band, how much wireframe
+  vec4 bed;     // left, front, right, back of a printer's bed, or all 0
+  vec4 drawn;   // how much of the bed is there already
 }
 scene;
 

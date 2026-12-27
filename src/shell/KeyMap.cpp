@@ -73,6 +73,15 @@ constexpr std::array kBindings = {
     in(KeyGroup::kMedia, typed(u'm', Action::kMute)),
     in(KeyGroup::kMedia, typed(u'w', Action::kWaveform)),
 
+    in(KeyGroup::kGcode, typed(u's', Action::kPlay)),
+    in(KeyGroup::kGcode, typed(u'c', Action::kColors)),
+    in(KeyGroup::kGcode, typed(u't', Action::kTravels)),
+    in(KeyGroup::kGcode, typed(u'f', Action::kFit)),
+    in(KeyGroup::kGcode, pressed(Qt::Key_PageUp, Action::kPageUp)),
+    in(KeyGroup::kGcode, pressed(Qt::Key_PageDown, Action::kPageDown)),
+    in(KeyGroup::kGcode, pressed(Qt::Key_Home, Action::kStart)),
+    in(KeyGroup::kGcode, pressed(Qt::Key_End, Action::kEnd)),
+
     in(KeyGroup::kModel, typed(u'f', Action::kFit)),
     in(KeyGroup::kModel, typed(u'w', Action::kWireframe)),
     in(KeyGroup::kModel, typed(u'H', Action::kPanLeft)),
@@ -137,6 +146,10 @@ QString actionName(Action action) {
       return u"quieter"_s;
     case Action::kWaveform:
       return u"waveform"_s;
+    case Action::kColors:
+      return u"colors"_s;
+    case Action::kTravels:
+      return u"travels"_s;
     case Action::kFit:
       return u"fit"_s;
     case Action::kWireframe:

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: image
 # Looking at images: zoom, pan, turn, and what happens to broken ones.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

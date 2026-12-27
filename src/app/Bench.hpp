@@ -29,7 +29,7 @@ class Bench : public QObject {
   void measure();
   void watchSurface();
   void step();
-  void drag(QPoint distance);
+  void drag(const BenchStep& step);
   void letGo();
   void rest();
   void finish();

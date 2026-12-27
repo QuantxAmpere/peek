@@ -8,8 +8,6 @@
 namespace peek {
 namespace {
 
-using Qt::StringLiterals::operator""_s;
-
 float brightness(const QColor& color) {
   return (0.2126F * color.redF()) + (0.7152F * color.greenF()) + (0.0722F * color.blueF());
 }
@@ -36,11 +34,13 @@ SceneUniforms SceneState::uniforms(const QMatrix4x4& correction) const {
   uniforms.line = SceneUniforms::color(line);
   uniforms.center = SceneUniforms::vector(bounds.center(), std::max(1e-6F, bounds.radius()));
   uniforms.ground = {bounds.isEmpty() ? 0 : bounds.low.z(), gridStep(bounds), sweep, groundOpacity};
+  uniforms.bed = bed;
+  uniforms.drawn = {bedDrawn, 0, 0, 0};
   return uniforms;
 }
 
-QShader readShader(const QString& name) {
-  QFile file(u":/peek/scene/shaders/%1.qsb"_s.arg(name));
+QShader readShader(const QString& path) {
+  QFile file(path);
   return file.open(QIODevice::ReadOnly) ? QShader::fromSerialized(file.readAll()) : QShader();
 }
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: code
 # Opening, moving and closing in all three views.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

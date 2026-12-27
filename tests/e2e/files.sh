@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: archive code folder font
 # Folders, archives and fonts.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

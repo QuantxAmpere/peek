@@ -133,10 +133,14 @@ frame rate and a 20 MB STL is visible within 150 ms.
 
 *Built; both are met (`tools/bench-models`).*
 
-### 8. G-code
+### 8. G-code (done)
 
 Read: viewers-3d (G-code). Done when: a file with 5 million moves turns at the full frame rate, the layer slider follows the
 mouse, the simulation plays, **and the user finds it crazy cool**.
+
+*Built; the first three are met (`tools/bench-gcode`). Whether it is crazy cool is for the user to say. Tried with the output of
+OrcaSlicer 2.3.2 for a Voron; the words of Bambu Studio, PrusaSlicer and Cura are only tested with small pieces, a real file of each
+would be a good test.*
 
 ### 9. STEP and Office
 

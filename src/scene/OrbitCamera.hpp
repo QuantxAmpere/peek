@@ -46,6 +46,13 @@ class OrbitCamera : public QObject {
   // Another model starts from the beginning.
   void setBounds(const Bounds& bounds);
 
+  // The same model turned out to be a little larger or smaller. If all of it was in the view, it stays that
+  // way.
+  void adjustBounds(const Bounds& bounds);
+
+  // How far from the model there may be something else to see.
+  void setSurroundings(double distance) { surroundings_ = distance; }
+
   double yaw() const { return yaw_; }
 
   double pitch() const { return pitch_; }
@@ -91,6 +98,7 @@ class OrbitCamera : public QObject {
 
   FrameClock clock_;
   Bounds bounds_;
+  double surroundings_ = 0;
   QSizeF view_;
   bool isAnimated_ = true;
 

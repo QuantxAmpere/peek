@@ -16,6 +16,7 @@
 #include "viewers/csv/CsvDocument.hpp"
 #include "viewers/folder/FolderDocument.hpp"
 #include "viewers/font/FontDocument.hpp"
+#include "viewers/gcode/GcodeDocument.hpp"
 #include "viewers/image/ImageDocument.hpp"
 #include "viewers/json/JsonDocument.hpp"
 #include "viewers/markdown/MarkdownDocument.hpp"
@@ -36,7 +37,8 @@ const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
 std::vector<ViewerType> viewerTypes() {
   return {ImageDocument::kType,   PdfDocument::kType,      JsonDocument::kType, CsvDocument::kType,
           MediaDocument::kType,   MarkdownDocument::kType, CodeDocument::kType, FolderDocument::kType,
-          ArchiveDocument::kType, FontDocument::kType,     MeshDocument::kType, OtherDocument::kType};
+          ArchiveDocument::kType, FontDocument::kType,     MeshDocument::kType, GcodeDocument::kType,
+          OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.

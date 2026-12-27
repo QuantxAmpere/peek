@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: media
 # Playing a video and a sound. Nothing of it is heard: tools/headless has no sound.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

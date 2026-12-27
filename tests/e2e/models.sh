@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: mesh
 # Models that can be turned.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

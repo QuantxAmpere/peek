@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: pdf
 # Reading a PDF: scrolling, zooming, coming back to the same place, and files that cannot be shown.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

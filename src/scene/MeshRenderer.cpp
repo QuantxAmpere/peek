@@ -55,8 +55,9 @@ std::unique_ptr<QRhiGraphicsPipeline> MeshRenderer::makePipeline(bool hasColors)
   pipeline->setDepthTest(true);
   pipeline->setDepthWrite(true);
   pipeline->setSampleCount(renderTarget()->sampleCount());
-  pipeline->setShaderStages({{QRhiShaderStage::Vertex, readShader(u"mesh.vert"_s)},
-                             {QRhiShaderStage::Fragment, readShader(u"mesh.frag"_s)}});
+  pipeline->setShaderStages(
+      {{QRhiShaderStage::Vertex, readShader(u":/peek/scene/shaders/mesh.vert.qsb"_s)},
+       {QRhiShaderStage::Fragment, readShader(u":/peek/scene/shaders/mesh.frag.qsb"_s)}});
   QRhiVertexInputLayout layout;
   // Without colors, all vertices get the same one.
   layout.setBindings(

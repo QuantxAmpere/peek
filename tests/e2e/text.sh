@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: code csv json markdown
 # Reading texts: code, a table, a tree and a page of Markdown.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

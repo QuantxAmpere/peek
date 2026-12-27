@@ -102,10 +102,18 @@ void Bench::step() {
   if (done_ < step.times) {
     ++done_;
     if (!step.drag.isNull()) {
-      drag(step.drag);
+      drag(step);
       return;
     }
     PreviewWindow& window = daemon_.window();
+    if (step.key != 0) {
+      const QChar letter = QLatin1Char(step.key);
+      QKeyEvent press(QEvent::KeyPress, letter.toUpper().unicode(), Qt::NoModifier, letter);
+      QCoreApplication::sendEvent(&window, &press);
+      QKeyEvent release(QEvent::KeyRelease, letter.toUpper().unicode(), Qt::NoModifier, letter);
+      QCoreApplication::sendEvent(&window, &release);
+    }
+    if (step.wheel.isNull()) return;
     // Not the middle, so that the picture moves as well when it is zoomed.
     const QPointF at(window.width() * 0.4, window.height() * 0.6);
     QWheelEvent event(at, window.mapToGlobal(at), {}, step.wheel, Qt::NoButton, step.modifiers,
@@ -126,16 +134,18 @@ void Bench::step() {
 }
 
 // The mouse may leave the window: while a button is held, it still gets the events.
-void Bench::drag(QPoint distance) {
+void Bench::drag(const BenchStep& step) {
   PreviewWindow& window = daemon_.window();
   if (!isDragging_) {
-    draggedTo_ = QPointF(window.width() * 0.5, window.height() * 0.5);
+    const int x = step.from.x();
+    draggedTo_ = step.from.isNull() ? QPointF(window.width() * 0.5, window.height() * 0.5)
+                                    : QPointF(x < 0 ? window.width() + x : x, step.from.y());
     QMouseEvent press(QEvent::MouseButtonPress, draggedTo_, window.mapToGlobal(draggedTo_), Qt::LeftButton,
                       Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(&window, &press);
     isDragging_ = true;
   }
-  draggedTo_ += distance;
+  draggedTo_ += step.drag;
   QMouseEvent move(QEvent::MouseMove, draggedTo_, window.mapToGlobal(draggedTo_), Qt::NoButton,
                    Qt::LeftButton, Qt::NoModifier);
   QCoreApplication::sendEvent(&window, &move);

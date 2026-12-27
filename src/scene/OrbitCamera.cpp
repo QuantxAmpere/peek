@@ -79,6 +79,21 @@ void OrbitCamera::setBounds(const Bounds& bounds) {
   Q_EMIT changed();
 }
 
+void OrbitCamera::adjustBounds(const Bounds& bounds) {
+  if (bounds_ == bounds) return;
+  bounds_ = bounds;
+  if (fits_) {
+    const double yaw = isReturning_ ? yawTarget_ : yaw_;
+    const double pitch = isReturning_ ? pitchTarget_ : pitch_;
+    fit();
+    yawTarget_ = yaw;
+    pitchTarget_ = pitch;
+    distanceTarget_ = fitDistance(yaw, pitch);
+    wake();
+  }
+  Q_EMIT changed();
+}
+
 QVector3D OrbitCamera::eye() const {
   return target_ + outward(yaw_, pitch_) * static_cast<float>(distance_);
 }
@@ -93,7 +108,8 @@ QVector3D OrbitCamera::up() const {
 
 QMatrix4x4 OrbitCamera::matrix() const {
   const double radius = std::max(1e-6, static_cast<double>(bounds_.radius()));
-  const double reach = (radius * 7) + static_cast<double>((target_ - bounds_.center()).length());
+  const double reach =
+      std::max(radius * 7, surroundings_) + static_cast<double>((target_ - bounds_.center()).length());
   QMatrix4x4 matrix;
   const double aspect = view_.isEmpty() ? 1 : view_.width() / view_.height();
   matrix.perspective(static_cast<float>(kFieldOfView), static_cast<float>(aspect),

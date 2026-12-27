@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: code
 # The split view, and a selection that changes in Thunar itself while the preview is open.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

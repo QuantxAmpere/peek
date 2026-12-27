@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: code
 # The settings dialog, with the keyboard alone.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

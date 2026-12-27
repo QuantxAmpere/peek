@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# viewers: code
 # Return, and what happens when a part of peek goes away.
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$0")/lib.sh"

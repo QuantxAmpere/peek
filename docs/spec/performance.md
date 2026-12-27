@@ -75,6 +75,12 @@ after 30 ms.
 Measured on 2026-12-27 with `tools/bench-models`: turning a model with 2 million triangles misses 0.1 % of the frames, and an STL
 file of 20 MB is there after 18 ms. One with 100 MB takes 61 ms.
 
+## G-code
+
+Measured on 2026-12-27 with `tools/bench-gcode`: with 5 million moves, turning, dragging the layers and playing each miss 0 to 0.2 % of
+the frames. Reading runs at 220 to 260 MB per second: the 137 MB of that file take 0.6 seconds, and the first layers are there long
+before. Such a print takes 450 MB of memory while it is shown. 11 MB of G-code are there after 2 ms, 55 ms at most.
+
 ## Memory
 
 glibc keeps freed memory per thread and raises its own limits for that, so `main.cpp` sets them: four arenas, at most 4 MB unused at
@@ -122,12 +128,13 @@ When a preview is requested in the middle of it, the warm-up pauses after the cu
 
 - `tools/bench-open [files...]` starts Thunar, the plugin and the daemon in `tools/headless`, presses Space 20 times per file,
   cold and preloaded, and prints the median, the 95th percentile and the maximum of the times above.
-- `peek --bench <pdf-scroll|text-scroll|image-zoom|video-scrub|model-turn> <file>` plays a fixed script of input
+- `peek --bench <pdf-scroll|text-scroll|image-zoom|video-scrub|model-turn|layer-drag|print> <file>` plays a fixed script of input
   for 10 seconds and prints JSON: frames, missed, longest gap, 95th percentile, and what applies of `blank_ms`, `sharp_after_ms`,
   `pictures_per_second`.
 - The script always asks for the next frame, because a pause would look like a missed one.
-- `tools/bench-all` runs every benchmark against the budgets and fails if one is not met. Run it before each milestone's last
-  commit and put the numbers into the commit message.
+- `tools/bench-all` runs every benchmark against the budgets and fails if one is not met. It takes minutes, so run it
+  before a release. Before a commit, run only the benchmarks of what it changes (`tools/bench-gcode`), and put their numbers into the
+  commit message.
 
 Frame times come from `QQuickWindow::frameSwapped`; the headless screen runs at 165 Hz too. Before believing a bad number, run
 it three times (`tools/bench-pdf` does that by itself), and look at it with `samply record`. The first run of a file is the

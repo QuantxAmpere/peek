@@ -37,7 +37,7 @@ Letters are matched by the character they type, not by their position.
 | Images | Pan, when larger than the window | Zoom at the pointer | `r` / `shift` + `r` rotate, `e` edit |
 | Video, audio | ← → 5 seconds, ↑ ↓ 1 minute | Scrub | `s` play or pause, `m` mute, `shift` + ↑ ↓ volume, `w` waveform |
 | 3D | Rotate; with `shift` pan | Zoom at the pointer | `f` fit, `w` wireframe |
-| G-code | ↑ ↓ layers, ← → moves | Zoom at the pointer | `s` play, `c` colors, `t` travel moves, `f` fit |
+| G-code | ↑ ↓ layers, ← → moves | Zoom at the pointer | `s` play, `c` colors, `t` travel moves, `f` fit, Page Up / Down ten layers, Home / End |
 
 Scrolling with a held key is one continuous movement, not steps. The wheel over the volume button changes the volume.
 

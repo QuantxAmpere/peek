@@ -53,7 +53,7 @@ class SceneItem : public QQuickRhiItem {
   void setSweep(double sweep);
 
   // For the renderer, while the GUI thread waits.
-  SceneState scene() const;
+  virtual SceneState scene() const;
 
  Q_SIGNALS:
   void cameraChanged();
