@@ -130,6 +130,15 @@ void PreviewWindow::keyPressEvent(QKeyEvent* event) {
     }
     return;
   }
+  // Somebody writes into a field of the viewer.
+  if (QQuickItem* item = activeFocusItem();
+      item != nullptr && item->flags().testFlag(QQuickItem::ItemAcceptsInputMethod)) {
+    if (event->key() == Qt::Key_Escape)
+      item->setFocus(false);
+    else
+      QQuickView::keyPressEvent(event);
+    return;
+  }
   const auto action = KeyMap::find(keys_, *event);
   if (!action) {
     QQuickView::keyPressEvent(event);

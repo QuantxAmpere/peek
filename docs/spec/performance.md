@@ -64,6 +64,12 @@ Measured on 2026-12-27 with `tools/bench-video`, on a video of 4K at 60 pictures
 - The waveform starts after 18 ms.
 - Memory half a minute after closing: 25 MB more than before. While a 4K video is open, 610 MB.
 
+## Folders, archives, fonts
+
+Measured on 2026-12-27 with `tools/bench-files`, on a folder with 500 000 files, 125 000 of them in 250 folders: it is listed
+after 350 ms, and scrolling while the files are counted misses 0.3 % of the frames. Its name, permissions and file system are there
+after 30 ms.
+
 ## Memory
 
 glibc keeps freed memory per thread and raises its own limits for that, so `main.cpp` sets them: four arenas, at most 4 MB unused at

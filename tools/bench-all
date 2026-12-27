@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 failed=0
-for bench in open image pdf text video; do
+for bench in open image pdf text video files; do
   echo "== $bench"
   "tools/bench-$bench" || failed=1
 done

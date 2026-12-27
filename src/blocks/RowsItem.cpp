@@ -2,9 +2,11 @@
 
 #include <QFontMetricsF>
 #include <QQuickWindow>
+#include <QSGImageNode>
 #include <QSGNode>
 #include <QSGRectangleNode>
 #include <QSGTextNode>
+#include <QSGTexture>
 #include <algorithm>
 #include <cmath>
 
@@ -28,7 +30,14 @@ struct RowsItem::Layout {
 // Lives on the render thread.
 class RowsItem::Node : public QSGTransformNode {
  public:
-  std::map<qint64, std::unique_ptr<QSGTransformNode>> rows;
+  std::map<qint64, std::weak_ptr<QSGTexture>> pictures;  // by the key of the image; many rows have the same
+
+  struct Drawn {
+    std::vector<std::shared_ptr<QSGTexture>> pictures;  // the nodes need them
+    std::unique_ptr<QSGTransformNode> node;
+  };
+
+  std::map<qint64, Drawn> rows;
   qint64 base = 0;  // the row that is at zero: floats are too coarse for places far down
 };
 
@@ -189,9 +198,7 @@ QList<QRectF> RowsItem::boxes() {
   const qint64 last = std::min(rows_->count(), static_cast<qint64>((down_ + height()) / rowHeight_) + 1);
   for (qint64 index = first; index < last; ++index) {
     pieces_.clear();
-    rows_->pieces(
-        index, {.character = character_, .fontSize = fontSize_, .left = across_, .right = across_ + width()},
-        pieces_);
+    rows_->pieces(index, metrics(0), pieces_);
     for (const RowPiece& piece : pieces_) {
       qsizetype indent = 0;
       while (indent < piece.text.size() && piece.text[indent] == u' ')
@@ -219,12 +226,19 @@ QTextCharFormat RowsItem::formatOf(const TextStyle& style) const {
   return format;
 }
 
+RowMetrics RowsItem::metrics(double around) const {
+  return {.character = character_,
+          .fontSize = fontSize_,
+          .left = across_ - around,
+          .right = across_ + width() + around,
+          .pixels = window() != nullptr ? window()->effectiveDevicePixelRatio() : 1};
+}
+
 void RowsItem::build(qint64 index) {
-  const double around = width() * kColumnsAround;
-  const Row row{.left = across_ - around, .right = across_ + width() + around};
+  const RowMetrics range = metrics(width() * kColumnsAround);
+  const Row row{.left = range.left, .right = range.right};
   pieces_.clear();
-  rows_->pieces(index, {.character = character_, .fontSize = fontSize_, .left = row.left, .right = row.right},
-                pieces_);
+  rows_->pieces(index, range, pieces_);
   Built& built = built_[index];
   built = {};
   for (RowPiece& piece : pieces_) {
@@ -235,6 +249,10 @@ void RowsItem::build(qint64 index) {
       built.swatches.emplace_back(QRectF(x, std::round((rowHeight_ - size) / 2), size, size), piece.swatch);
       x += size + 6;
       room = std::max(1.0, room - size - 6);
+    }
+    if (!piece.picture.isNull()) {
+      const QSizeF size = QSizeF(piece.picture.size()) / range.pixels;
+      built.pictures.emplace_back(QRectF({x, (rowHeight_ - size.height()) / 2}, size), piece.picture);
     }
     if (piece.text.isEmpty()) continue;
     const QFont& font = piece.font == RowFont::kMono ? mono_ : ui_;
@@ -287,7 +305,10 @@ QSGNode* RowsItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
     root = new Node;
     isAllNew_ = false;
   }
-  if (std::exchange(isAllNew_, false)) root->rows.clear();
+  if (std::exchange(isAllNew_, false)) {
+    root->rows.clear();
+    root->pictures.clear();
+  }
   std::erase_if(root->rows, [this](const auto& row) { return !known_.contains(row.first); });
 
   const auto place = [&](QSGTransformNode& row, qint64 index) {
@@ -299,12 +320,15 @@ QSGNode* RowsItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
   if (base != root->base) {
     root->base = base;
     for (const auto& [index, row] : root->rows)
-      place(*row, index);
+      place(*row.node, index);
   }
 
+  const double ratio = window()->effectiveDevicePixelRatio();
+  const auto onPixels = [ratio](double value) { return std::round(value * ratio) / ratio; };
   const Theme* theme = Theme::instance();
   for (auto& [index, built] : built_) {
     auto row = std::make_unique<QSGTransformNode>();
+    std::vector<std::shared_ptr<QSGTexture>> pictures;
     row->setFlag(QSGNode::OwnedByParent, false);
     const auto addRectangle = [&](const QRectF& area, const QColor& color) {
       QSGRectangleNode* rectangle = window()->createRectangleNode();
@@ -318,6 +342,19 @@ QSGNode* RowsItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
     }
     for (const auto& [area, color] : built.swatches)
       addRectangle(area, color);
+    for (const auto& [area, image] : built.pictures) {
+      std::shared_ptr<QSGTexture> texture = root->pictures[image.cacheKey()].lock();
+      if (!texture) {
+        texture.reset(window()->createTextureFromImage(image));
+        root->pictures[image.cacheKey()] = texture;
+      }
+      pictures.push_back(texture);
+      QSGImageNode* picture = window()->createImageNode();
+      picture->setTexture(texture.get());
+      picture->setFiltering(QSGTexture::Linear);
+      picture->setRect({{onPixels(area.x()), onPixels(area.y())}, area.size()});
+      row->appendChildNode(picture);
+    }
     if (!built.layouts.empty()) {
       QSGTextNode* text = window()->createTextNode();
       text->setRenderType(static_cast<QSGTextNode::RenderType>(QQuickWindow::textRenderType()));
@@ -327,12 +364,11 @@ QSGNode* RowsItem::updatePaintNode(QSGNode* node, UpdatePaintNodeData* /*data*/)
     }
     place(*row, index);
     root->appendChildNode(row.get());
-    root->rows[index] = std::move(row);
+    root->rows[index] = {.pictures = std::move(pictures), .node = std::move(row)};
   }
   built_.clear();
+  std::erase_if(root->pictures, [](const auto& picture) { return picture.second.expired(); });
 
-  const double ratio = window()->effectiveDevicePixelRatio();
-  const auto onPixels = [ratio](double value) { return std::round(value * ratio) / ratio; };
   QMatrix4x4 matrix;
   matrix.translate(static_cast<float>(onPixels(-across_)),
                    static_cast<float>(onPixels((static_cast<double>(base) * rowHeight_) - down_)));

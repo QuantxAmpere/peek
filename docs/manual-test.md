@@ -29,3 +29,5 @@ Open Thunar in a folder with a few files.
 12. **Your own videos and music.** Sound is what the tests cannot hear: it starts with the picture, stops at once when the
     preview closes, and stays in step with the picture. The volume is remembered. Try a video from a phone, held upright, and one
     in HDR.
+13. **A folder, an archive and a font of your own.** The numbers of a large folder (your home, for example) should count up without
+    anything stuttering, and match `du -s --apparent-size` and `du -s` roughly.

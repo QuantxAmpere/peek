@@ -17,6 +17,8 @@ pkg_check_modules(Md4c REQUIRED IMPORTED_TARGET md4c)
 
 pkg_check_modules(Archive REQUIRED IMPORTED_TARGET libarchive)
 pkg_check_modules(FreeType REQUIRED IMPORTED_TARGET freetype2 fontconfig)
+pkg_check_modules(HarfBuzz REQUIRED IMPORTED_TARGET harfbuzz) # shapes the text of fonts that are shown
+pkg_check_modules(Icu REQUIRED IMPORTED_TARGET icu-uc) # the names of characters
 
 pkg_check_modules(Gio REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0) # default programs, and where remote files are mounted
 

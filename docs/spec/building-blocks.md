@@ -98,6 +98,9 @@ hundred million rows cost as much as a hundred. `RowsView.qml` adds scrolling, z
 reveal. `ListView` and `TableView` are not used: they know places only as floats in one item, which breaks after some
 hundred thousand rows, and need an item per cell.
 
+`EntriesView` with `EntryRows` in `src/ui/` is for files and folders, as a list or a tree: arrow, icon, name, and columns on the
+right. A row can hold pictures (`RowPiece::picture`), which share their textures.
+
 ## Table
 
 `TableContent` (a `RowProvider`: titles, cells, alignment) and `TableView.qml`: header, row numbers, stripes, and column widths

@@ -11,8 +11,11 @@
 #include "shell/Launcher.hpp"
 #include "ui/LucideIconProvider.hpp"
 #include "ui/SettingsSingleton.hpp"
+#include "viewers/archive/ArchiveDocument.hpp"
 #include "viewers/code/CodeDocument.hpp"
 #include "viewers/csv/CsvDocument.hpp"
+#include "viewers/folder/FolderDocument.hpp"
+#include "viewers/font/FontDocument.hpp"
 #include "viewers/image/ImageDocument.hpp"
 #include "viewers/json/JsonDocument.hpp"
 #include "viewers/markdown/MarkdownDocument.hpp"
@@ -30,8 +33,9 @@ const QString kMain = u"qrc:/qt/qml/Peek/Ui/Main.qml"_s;
 
 // The one list of viewers. The last one fits everything.
 std::vector<ViewerType> viewerTypes() {
-  return {ImageDocument::kType, PdfDocument::kType,      JsonDocument::kType, CsvDocument::kType,
-          MediaDocument::kType, MarkdownDocument::kType, CodeDocument::kType, OtherDocument::kType};
+  return {ImageDocument::kType,   PdfDocument::kType,      JsonDocument::kType, CsvDocument::kType,
+          MediaDocument::kType,   MarkdownDocument::kType, CodeDocument::kType, FolderDocument::kType,
+          ArchiveDocument::kType, FontDocument::kType,     OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -49,6 +53,8 @@ FileInfo warmUpFile(const QByteArray& resource) {
   // The program itself is always there; its first bytes bring all the glyphs of a hex dump.
   if (resource.isEmpty())
     return probeFile(uriFromPath(QFile::encodeName(QCoreApplication::applicationFilePath())));
+  if (resource == ".")  // a folder that is always there
+    return probeFile(uriFromPath(QFile::encodeName(QCoreApplication::applicationDirPath())));
   FileInfo info;
   info.uri = "qrc" + resource;
   info.path = resource;

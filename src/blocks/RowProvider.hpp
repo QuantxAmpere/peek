@@ -2,6 +2,7 @@
 
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <QColor>
+#include <QImage>
 #include <QObject>
 #include <QString>
 #include <cstdint>
@@ -23,6 +24,7 @@ struct RowPiece {
   RowFont font = RowFont::kMono;
   bool isRight = false;  // aligned; needs a width
   QColor swatch = {};    // a small square of this color in front of the text
+  QImage picture = {};   // at x, in the size that it has on the screen
 };
 
 // What a provider needs to know to place its pieces. In pixels of the interface.
@@ -31,6 +33,7 @@ struct RowMetrics {
   double fontSize = 13;
   double left = 0;  // what is seen of the row, with some room on both sides
   double right = 0;
+  double pixels = 1;  // of the screen, per pixel of the interface
 };
 
 // Something with rows of the same height, however many: lines of a text, a tree, a table. Lives on the GUI

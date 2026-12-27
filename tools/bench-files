@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Scrolls through a folder with 500,000 files in an invisible session while they are being counted, with the release build,
+# and measures how soon they are listed.
+#
+#   tools/bench-files [folder]     default: the folder of tests/data/make-folder
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ -z "${PEEK_BENCH_INSIDE:-}" ]; then
+  [ -f build/release/build.ninja ] || cmake --preset release
+  cmake --build --preset release >/dev/null
+  tests/data/make-folder build/bench/folder
+  PEEK_BENCH_INSIDE=1 exec tools/headless "$0" "$@"
+fi
+
+folder=${1:-build/bench/folder}
+export PATH=$PWD/build/release/bin:$PATH
+failed=0
+result=$(peek --bench text-scroll "$folder" 2>>"$XDG_RUNTIME_DIR/peek.log")
+jq -r '"scrolling while files are counted: \(.missedPercent) % of \(.frames) frames missed, \(.missedInARow) in a row; \(.memory / 1e6 | round) MB"' <<<"$result"
+jq -e '.missedPercent <= 0.5 and .missedInARow <= 3' <<<"$result" >/dev/null || failed=1
+
+peek --daemon 2>>"$XDG_RUNTIME_DIR/peek.log" &
+until peek --state 2>/dev/null | jq -e .warm >/dev/null; do sleep 0.05; done
+start=$(date +%s%N)
+peek "$folder"
+until peek --state | jq -e '.stage == "ready"' >/dev/null; do :; done
+listed=$((($(date +%s%N) - start) / 1000000))
+peek --quit
+echo "listed after $listed ms"
+[ "$listed" -le 1000 ] || failed=1
+exit "$failed"

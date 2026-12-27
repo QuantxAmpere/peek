@@ -118,10 +118,13 @@ or more, waveforms appear within 100 ms and fill in, and memory is back to idle 
 *Built; all of it is met (`tools/bench-video`). "Back to idle" means within the 50 MB of the budget, because the graphics driver
 keeps some of it.*
 
-### 6. Folders, archives, fonts
+### 6. Folders, archives, fonts (done)
 
 Read: viewers-files, viewers-media (fonts). Done when: a folder with 500 000 files keeps the interface smooth while it is
 being counted, and a 10 GB tar.gz can be closed at any moment.
+
+*Built; both are met (`tools/bench-files`). The tar.gz was tried by hand, because it takes too much room to be made for every
+benchmark: nothing of the reading was left in the second after closing.*
 
 ### 7. Meshes
 

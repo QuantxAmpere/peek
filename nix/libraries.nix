@@ -38,6 +38,8 @@
     assimp
     opencascade-occt
     freetype
+    harfbuzz
+    icu
     fontconfig
 
     catch2_3

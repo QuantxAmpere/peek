@@ -68,6 +68,7 @@ class RowsItem : public QQuickItem {
   struct Built {
     std::vector<Layout> layouts;
     std::vector<std::pair<QRectF, QColor>> swatches;
+    std::vector<std::pair<QRectF, QImage>> pictures;
   };
 
   // What is known about a row that has a node.
@@ -80,6 +81,7 @@ class RowsItem : public QQuickItem {
   void readFonts();
   void rebuildAll();
   bool covers(const Row& row) const;
+  RowMetrics metrics(double around) const;
   void build(qint64 index);
   QTextCharFormat formatOf(const TextStyle& style) const;
 

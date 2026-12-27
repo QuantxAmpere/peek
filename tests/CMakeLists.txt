@@ -20,7 +20,7 @@ function(peek_test name)
 endfunction()
 
 peek_test(core_test LIBRARIES peek_core
-  SOURCES core/DiskCacheTest.cpp core/FileInfoTest.cpp core/FileUriTest.cpp core/FormatTest.cpp core/JobPoolTest.cpp core/PositionsTest.cpp
+  SOURCES core/DiskCacheTest.cpp core/FileInfoTest.cpp core/FileUriTest.cpp core/FormatTest.cpp core/JobPoolTest.cpp core/NaturalOrderTest.cpp core/PositionsTest.cpp
     core/SettingsTest.cpp)
 peek_test(ipc_test LIBRARIES peek_ipc SOURCES ipc/ProtocolTest.cpp ipc/ServerTest.cpp)
 peek_test(session_test LIBRARIES peek_session SOURCES session/FakeDocument.hpp session/DocumentStoreTest.cpp session/SessionTest.cpp)
@@ -31,8 +31,8 @@ peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/FlowLayoutTest.cpp bl
 peek_test(text_test LIBRARIES peek_text
   SOURCES text/HighlighterTest.cpp text/LanguagesTest.cpp text/LineTextTest.cpp text/LuaPatternTest.cpp text/TextFileTest.cpp)
 peek_test(viewers_test
-  LIBRARIES peek_viewer_csv peek_viewer_image peek_viewer_json peek_viewer_markdown peek_viewer_media peek_viewer_other peek_viewer_pdf
-  SOURCES viewers/CsvFileTest.cpp viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp viewers/MediaTest.cpp
+  LIBRARIES PkgConfig::Archive peek_viewer_archive peek_viewer_csv peek_viewer_folder peek_viewer_font peek_viewer_image peek_viewer_json peek_viewer_markdown peek_viewer_media peek_viewer_other peek_viewer_pdf
+  SOURCES viewers/ArchiveTest.cpp viewers/CsvFileTest.cpp viewers/FolderTest.cpp viewers/FontTest.cpp viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp viewers/MediaTest.cpp
     viewers/PdfTest.cpp)
 
 # The parts of the plugin that do not need Thunar.
@@ -56,7 +56,7 @@ if(WaylandClient_FOUND AND wlr_protocols AND wayland_scanner)
 endif()
 
 # With Thunar, in invisible sessions of their own.
-foreach(name follow images media open panes pdf settings text typing)
+foreach(name files follow images media open panes pdf settings text typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

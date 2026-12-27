@@ -89,12 +89,13 @@ grow from the middle in `normal`.
 
 ## Fonts
 
-`ttf otf ttc otc woff woff2`. FreeType for the facts, `QFontDatabase::addApplicationFont` for showing (removed again on closing).
+`ttf otf ttc otc woff woff2`. FreeType reads and draws them, HarfBuzz shapes the samples (`FontFace`), all in jobs, as pictures.
+`QFontDatabase::addApplicationFont` would be less work, but removing a font again makes Qt forget all fonts of the interface.
 
-- Top: "Ag" at 160 pixels, with family, style, version, designer, license, number of glyphs.
-- "The quick brown fox…" in 12, 16, 24, 36, 48, 72 pixels. If the font lacks Latin letters, use its own sample text (name ID 19)
-  or its first letters.
-- All glyphs in a grid (virtual, 56 pixels each) with headings per Unicode block; hovering shows code point and name large.
-- Variable fonts: a slider for each axis (`QFont::setVariableAxis`), and buttons for the named instances.
-- Collections: tabs for each font inside.
-- The text of the samples can be edited with a click.
+- Left: "Ag" at 160 pixels, whose outline draws itself first; family, style, version, designer, license, number of glyphs.
+- Right: "The quick brown fox…" in 12, 16, 24, 36, 48, 72 pixels. If the font lacks Latin letters, use its own sample text (name
+  ID 19) or its first letters. A click on it lets one write something else.
+- Below, all glyphs in a grid (`GlyphRows`, a picture per row, 56 pixels each) with headings per Unicode block. The one under the
+  pointer is shown large in place of "Ag", with code point and name (ICU, which Qt has loaded anyway).
+- Variable fonts: a slider for each axis, and buttons for the named instances. They begin with "Regular" if there is one.
+- Collections: buttons for each font inside.

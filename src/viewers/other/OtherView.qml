@@ -82,25 +82,9 @@ Viewer {
             color: Theme.textDim
             text: root.file?.kind ?? ""
           }
-          Repeater {
-            model: root.file?.details ?? []
-
-            Row {
-              id: detail
-
-              required property var modelData
-
-              Label {
-                color: Theme.textDim
-                text: detail.modelData.label
-                width: 104
-              }
-              Label {
-                text: detail.modelData.value
-                width: column.width - 160 - 104
-                wrapMode: Text.WrapAnywhere
-              }
-            }
+          Details {
+            rows: root.file?.details ?? []
+            width: parent.width
           }
           Label {
             color: Theme.textDim

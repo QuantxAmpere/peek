@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Makes a folder with 500,000 files, for measuring how folders are read and counted.
+#
+#   tests/data/make-folder <folder>
+set -euo pipefail
+
+folder=${1:?where to put it}
+[ "$(find "$folder" -name 'folder 249' 2>/dev/null)" ] && exit 0
+mkdir -p "$folder"
+cd "$folder"
+for i in {0..249}; do
+  mkdir -p "folder $i"
+  (cd "folder $i" && printf 'file %s.jpg\0' {1..500} | xargs -0 touch)
+done
+printf 'file %s.txt\0' {1..375000} | xargs -0 touch

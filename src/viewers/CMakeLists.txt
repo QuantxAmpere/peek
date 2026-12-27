@@ -1,5 +1,8 @@
+add_subdirectory(archive)
 add_subdirectory(code)
 add_subdirectory(csv)
+add_subdirectory(folder)
+add_subdirectory(font)
 add_subdirectory(image)
 add_subdirectory(json)
 add_subdirectory(markdown)
