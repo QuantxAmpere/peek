@@ -70,6 +70,11 @@ Measured on 2026-12-27 with `tools/bench-files`, on a folder with 500 000 files,
 after 350 ms, and scrolling while the files are counted misses 0.3 % of the frames. Its name, permissions and file system are there
 after 30 ms.
 
+## Models
+
+Measured on 2026-12-27 with `tools/bench-models`: turning a model with 2 million triangles misses 0.1 % of the frames, and an STL
+file of 20 MB is there after 18 ms. One with 100 MB takes 61 ms.
+
 ## Memory
 
 glibc keeps freed memory per thread and raises its own limits for that, so `main.cpp` sets them: four arenas, at most 4 MB unused at
@@ -117,7 +122,7 @@ When a preview is requested in the middle of it, the warm-up pauses after the cu
 
 - `tools/bench-open [files...]` starts Thunar, the plugin and the daemon in `tools/headless`, presses Space 20 times per file,
   cold and preloaded, and prints the median, the 95th percentile and the maximum of the times above.
-- `peek --bench <pdf-scroll|text-scroll|image-zoom|video-scrub|mesh-orbit|gcode-orbit> <file>` plays a fixed script of input
+- `peek --bench <pdf-scroll|text-scroll|image-zoom|video-scrub|model-turn> <file>` plays a fixed script of input
   for 10 seconds and prints JSON: frames, missed, longest gap, 95th percentile, and what applies of `blank_ms`, `sharp_after_ms`,
   `pictures_per_second`.
 - The script always asks for the next frame, because a pause would look like a missed one.

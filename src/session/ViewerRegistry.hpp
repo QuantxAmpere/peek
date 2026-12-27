@@ -31,7 +31,7 @@ enum class Preload : std::uint8_t {
 };
 
 // Which keys a viewer gets besides those that work everywhere.
-enum class KeyGroup : std::uint8_t { kDocument, kImage, kMedia };
+enum class KeyGroup : std::uint8_t { kDocument, kImage, kMedia, kModel };
 
 struct ViewerType {
   QByteArrayView name;

@@ -22,6 +22,9 @@ endfunction()
 peek_test(core_test LIBRARIES peek_core
   SOURCES core/DiskCacheTest.cpp core/FileInfoTest.cpp core/FileUriTest.cpp core/FormatTest.cpp core/JobPoolTest.cpp core/NaturalOrderTest.cpp core/PositionsTest.cpp
     core/SettingsTest.cpp)
+peek_test(mesh_test LIBRARIES peek_mesh SOURCES mesh/MeshTest.cpp)
+peek_test(scene_test LIBRARIES peek_scene SOURCES scene/OrbitCameraTest.cpp)
+peek_test(worker_test LIBRARIES peek_conversion SOURCES worker/ConversionTest.cpp)
 peek_test(ipc_test LIBRARIES peek_ipc SOURCES ipc/ProtocolTest.cpp ipc/ServerTest.cpp)
 peek_test(session_test LIBRARIES peek_session SOURCES session/FakeDocument.hpp session/DocumentStoreTest.cpp session/SessionTest.cpp)
 peek_test(shell_test LIBRARIES peek_shell
@@ -56,7 +59,7 @@ if(WaylandClient_FOUND AND wlr_protocols AND wayland_scanner)
 endif()
 
 # With Thunar, in invisible sessions of their own.
-foreach(name files follow images media open panes pdf settings text typing)
+foreach(name files follow images media models open panes pdf settings text typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

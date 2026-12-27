@@ -42,6 +42,12 @@ enum class Action : std::uint8_t {
   kLouder,
   kQuieter,
   kWaveform,
+  kFit,
+  kWireframe,
+  kPanLeft,
+  kPanDown,
+  kPanUp,
+  kPanRight,
 };
 
 // What a viewer's QML gets as the name of an action: "zoomIn", "left".

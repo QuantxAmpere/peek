@@ -31,3 +31,5 @@ Open Thunar in a folder with a few files.
     in HDR.
 13. **A folder, an archive and a font of your own.** The numbers of a large folder (your home, for example) should count up without
     anything stuttering, and match `du -s --apparent-size` and `du -s` roughly.
+14. **Models of your own:** an STL file, a project of OrcaSlicer (`.3mf`) and, if you have one, a `.glb`. Drag, `shift` and drag, wheel,
+    `w`, `f`. The size on the left should be the one that the slicer shows.

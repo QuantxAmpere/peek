@@ -126,10 +126,12 @@ being counted, and a 10 GB tar.gz can be closed at any moment.
 *Built; both are met (`tools/bench-files`). The tar.gz was tried by hand, because it takes too much room to be made for every
 benchmark: nothing of the reading was left in the second after closing.*
 
-### 7. Meshes
+### 7. Meshes (done)
 
 Read: viewers-3d. STL first, then the other mesh formats. Done when: an STL with 2 million triangles turns at the full
 frame rate and a 20 MB STL is visible within 150 ms.
+
+*Built; both are met (`tools/bench-models`).*
 
 ### 8. G-code
 

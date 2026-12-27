@@ -29,6 +29,8 @@ class Bench : public QObject {
   void measure();
   void watchSurface();
   void step();
+  void drag(QPoint distance);
+  void letGo();
   void rest();
   void finish();
   void addFrameTimes(QJsonObject& result);
@@ -40,6 +42,8 @@ class Bench : public QObject {
   std::vector<BenchStep> script_;
   std::size_t at_ = 0;
   int done_ = 0;  // of the step
+  bool isDragging_ = false;
+  QPointF draggedTo_;
   QTimer timer_;
   QElapsedTimer sinceStart_;
   double loadedAfter_ = 0;

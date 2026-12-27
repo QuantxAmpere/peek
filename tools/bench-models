@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Turns a model with 2 million triangles in an invisible session, with the release build, and measures how soon an STL file
+# of 20 MB is there.
+#
+#   tools/bench-models
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+data=build/bench/models
+if [ -z "${PEEK_BENCH_MODELS_INSIDE:-}" ]; then
+  [ -f build/release/build.ninja ] || cmake --preset release
+  cmake --build --preset release >/dev/null
+  tests/data/make-models "$data"
+  failed=0
+  PEEK_BENCH_MODELS_INSIDE=1 tools/headless "$0" || failed=1
+  echo "opening an STL file of 20 MB"
+  PEEK_BENCH_RUNS=${PEEK_BENCH_RUNS:-8} PEEK_BENCH_CONTENT="150 150" tools/bench-open "$data/one.stl" "$data/two.stl" || failed=1
+  exit "$failed"
+fi
+
+result=$(build/release/bin/peek --bench model-turn "$data/large.stl" 2>/dev/null)
+jq -r '"turning 2 million triangles: \(.missedPercent) % of \(.frames) frames missed, \(.missedInARow) in a row; \(.memory / 1e6 | round) MB"' <<<"$result"
+jq -e '.missedPercent <= 0.5 and .missedInARow <= 3' <<<"$result" >/dev/null || {
+  echo "  over the budget"
+  exit 1
+}

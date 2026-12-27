@@ -17,6 +17,7 @@ struct BenchStep {
   Qt::KeyboardModifiers modifiers;
   // Lets everything come to rest afterwards, and measures how long it takes until the picture is sharp.
   bool rests = true;
+  QPoint drag = {};  // instead of the wheel: how far the mouse moves with its button held
 };
 
 QByteArrayList benchNames();

@@ -1,41 +1,59 @@
 # Viewers: 3D
 
+What they share is in `src/mesh` (the data, without anything that shows it; `peek-worker` uses it too) and `src/scene` (camera,
+ground, light, mouse and keys).
+
 ## Meshes
 
-`stl`; through `peek-worker` and assimp: `obj ply 3mf gltf glb fbx dae off amf`. All become the same **mesh**:
+`stl`; through `peek-worker`: `3mf` with our own reader, and `obj ply gltf glb fbx dae off amf` with assimp. All become the same
+**mesh**:
 
 ```cpp
 struct Mesh {
-  std::vector<Vertex> vertices;       // position (3 floats), normal (packed 10-10-10-2)
-  std::vector<uint32_t> indices;      // empty for STL: three vertices per triangle
-  std::vector<QVector3D> edges;       // pairs; STEP only
-  std::vector<Part> parts;            // index range, color, name
-  QVector3D low, high;
+  std::shared_ptr<const void> memory;    // what the spans point to: arrays, or a mapped file
+  std::span<const MeshVertex> vertices;  // three for every triangle: position (3 floats), normal (32 bits)
+  std::span<const QRgb> colors;          // one for every vertex, or none at all
+  std::span<const QVector3D> edges;      // pairs; STEP only
+  Bounds bounds;
+  double surface, volume;
+  bool isClosed;
+  int64_t parts;
 };
 ```
 
-- STL: `mmap`. It is binary if the size is `84 + 50 * count`, whatever the first bytes say; otherwise ASCII with
-  `std::from_chars`. Normals in the file are often wrong, so compute them. Over 1 million triangles split over the threads.
-- Formats without a unit: millimeters. 3MF and glTF say theirs.
+No indices: with three corners of its own for every triangle, the shader can draw the wireframe without help.
+
+- STL: read in parts on up to 8 threads. Not mapped into memory, because a program that exports the file again would crash peek. It
+  is binary if the size is `84 + 50 * count`, whatever the first bytes say; otherwise ASCII with `std::from_chars`. Normals in the
+  file are often wrong, so compute them.
+- `MeshMeasure` adds up bounds, surface and volume. It finds open edges without a table: every edge has a random-looking number
+  that depends on its two ends, and all of them together are 0 with XOR if each edge occurs an even number of times.
+- 3MF: `ThreeMfReader`, because assimp does not know objects in files of their own, which OrcaSlicer and Bambu Studio write. The
+  colors of the filaments are used, parts that only change settings (modifiers, support blockers) are left out.
+- Formats without a unit: millimeters. 3MF, AMF, glTF, FBX and Collada say theirs; the last three have Y up and are turned.
+- Colors of vertices and materials are used. Textures only give each corner its color; real textures would be a next step.
 - The worker writes a **mesh file**: magic `PKMESH1\n`, sizes, then the arrays as they are in memory, each aligned to 16. The
-  daemon maps it and checks sizes and index ranges once before using it.
+  daemon maps it and checks the sizes before using it. It stays in the cache.
 
 ### Drawing
 
-`MeshItem` (`QQuickRhiItem`, 4 samples per pixel, `D32F`).
+`MeshItem` (`QQuickRhiItem`, 4 samples per pixel).
 
-- Light: hemisphere from `background` and `text`, one key light that moves with the camera, a thin rim in `accent`. Both sides
-  are lit. The model has a neutral color from the theme, unless it brings its own.
-- Edges in `accent` for STEP. Wireframe (`w`) from barycentric coordinates in the fragment shader, constant width on the screen.
-- Floor: grid with 10 mm lines, thicker every 100 mm, fading out with distance. The model stands on it.
-- Camera: perspective, 35°, starts at three quarters from the front, fitted to the bounding sphere. Drag rotates like a
-  turntable (Z is up, never upside down), `shift` or middle button pans, the wheel zooms toward the point under the pointer. After
-  letting go it turns on and comes to rest within 400 ms. Double click or `f`: fit, animated.
-- Overlay: size X × Y × Z in mm, triangles, volume and surface; "not closed" if the mesh has open edges (computed in a job, up to
-  5 million triangles).
-- 2 million triangles must turn at the full frame rate. Upload in chunks of 16 MB per frame; the reveal covers it.
+- Light: hemisphere, one key light that moves with the camera, a thin rim in `accent`. Every shade of a model without colors lies
+  between `background` and `text`. Both sides are lit.
+- Edges in `accent` for STEP. Wireframe (`w`) from barycentric coordinates in the fragment shader, constant width on the screen; it
+  fades where triangles are only a few pixels large.
+- Ground: grid with 10 mm lines, thicker every 100 mm, fading out with distance; for small and large models 1 mm, 100 mm and so
+  on, which a label says. The model stands on it.
+- Camera (`OrbitCamera`): perspective, 35°, starts at three quarters from the front, so near that the box around the model just
+  fits. Drag rotates like a turntable (Z is up, never upside down), `shift` or middle button pans, the wheel zooms toward the
+  point under the pointer. After letting go it turns on and comes to rest within 400 ms. Double click or `f`: fit; `0`: back to
+  the beginning, both animated.
+- Overlay: size X × Y × Z in mm, volume, surface, triangles, parts; "Not closed" instead of the volume if the mesh has open edges.
+- 2 million triangles must turn at the full frame rate. Upload in chunks of 8 MB per frame; the reveal covers it.
 
 Reveal: a plane rises through the model; below it the mesh is solid, in a band around it wireframe and bright. One uniform.
+While something large is being converted, a ring runs outward over the ground again and again.
 
 ## STEP
 

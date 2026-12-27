@@ -77,7 +77,7 @@ A change of the theme fades over 160 ms and must not load the document again.
 | PDF, Office | Page frames in their real size, then a thin box around every block of the page | Boxes fill with the page |
 | Images | Frame with the real proportions and corner marks; in it the thumbnail if there is one, and the rows that are decoded | Sharpens (blur to none) if it was ready at once |
 | Video, audio | Frame; waveform bars grow as they are computed | Picture fades in |
-| STL and other meshes | Bounding box with dimension lines | A scan plane rises: wireframe below it, solid behind |
+| STL and other meshes | The ground, with a ring that runs outward over it | A scan plane rises: wireframe below it, solid behind |
 | STEP | Cloud of points from the file, then edges, then faces ([viewers-3d.md](viewers-3d.md#step)) | |
 | G-code | Print bed draws itself | The part prints itself in 1.2 seconds |
 | Folders | Numbers count up while the folder is being read | |

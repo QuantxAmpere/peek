@@ -29,6 +29,12 @@ const std::map<QByteArray, std::vector<BenchStep>>& scripts() {
         {.times = 20, .every = 50ms, .wheel = kDown, .modifiers = {}},
         {.times = 16, .every = 40ms, .wheel = kOut, .modifiers = Qt::ControlModifier},
         {.times = 60, .every = 15ms, .wheel = kDown, .modifiers = {}}}},
+      // Around it twice, then closer and around it again.
+      {"model-turn",
+       {{.times = 400, .every = 4ms, .wheel = {}, .modifiers = {}, .rests = true, .drag = {5, 1}},
+        {.times = 200, .every = 4ms, .wheel = {}, .modifiers = {}, .rests = true, .drag = {-8, -1}},
+        {.times = 10, .every = 40ms, .wheel = kIn, .modifiers = {}},
+        {.times = 400, .every = 4ms, .wheel = {}, .modifiers = {}, .rests = true, .drag = {5, 0}}}},
       // Every step of the wheel is two seconds.
       {"video-scrub",
        {{.times = 25, .every = 40ms, .wheel = kDown, .modifiers = {}},

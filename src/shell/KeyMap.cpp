@@ -26,6 +26,10 @@ constexpr std::array kBindings = {
     // Before the arrows without Shift, which do not care about it.
     in(KeyGroup::kMedia, pressed(Qt::Key_Up, Action::kLouder, Qt::ShiftModifier)),
     in(KeyGroup::kMedia, pressed(Qt::Key_Down, Action::kQuieter, Qt::ShiftModifier)),
+    in(KeyGroup::kModel, pressed(Qt::Key_Left, Action::kPanLeft, Qt::ShiftModifier)),
+    in(KeyGroup::kModel, pressed(Qt::Key_Down, Action::kPanDown, Qt::ShiftModifier)),
+    in(KeyGroup::kModel, pressed(Qt::Key_Up, Action::kPanUp, Qt::ShiftModifier)),
+    in(KeyGroup::kModel, pressed(Qt::Key_Right, Action::kPanRight, Qt::ShiftModifier)),
 
     pressed(Qt::Key_Escape, Action::kClose),
     pressed(Qt::Key_Space, Action::kClose),
@@ -68,6 +72,13 @@ constexpr std::array kBindings = {
     in(KeyGroup::kMedia, typed(u's', Action::kPlay)),
     in(KeyGroup::kMedia, typed(u'm', Action::kMute)),
     in(KeyGroup::kMedia, typed(u'w', Action::kWaveform)),
+
+    in(KeyGroup::kModel, typed(u'f', Action::kFit)),
+    in(KeyGroup::kModel, typed(u'w', Action::kWireframe)),
+    in(KeyGroup::kModel, typed(u'H', Action::kPanLeft)),
+    in(KeyGroup::kModel, typed(u'J', Action::kPanDown)),
+    in(KeyGroup::kModel, typed(u'K', Action::kPanUp)),
+    in(KeyGroup::kModel, typed(u'L', Action::kPanRight)),
 };
 
 bool matches(const Binding& binding, const QKeyEvent& event) {
@@ -126,6 +137,18 @@ QString actionName(Action action) {
       return u"quieter"_s;
     case Action::kWaveform:
       return u"waveform"_s;
+    case Action::kFit:
+      return u"fit"_s;
+    case Action::kWireframe:
+      return u"wireframe"_s;
+    case Action::kPanLeft:
+      return u"panLeft"_s;
+    case Action::kPanDown:
+      return u"panDown"_s;
+    case Action::kPanUp:
+      return u"panUp"_s;
+    case Action::kPanRight:
+      return u"panRight"_s;
     case Action::kClose:
     case Action::kOpen:
     case Action::kPreviousColumn:

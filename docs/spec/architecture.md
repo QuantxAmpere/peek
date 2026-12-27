@@ -24,11 +24,13 @@ speed matters more there. If the daemon crashes anyway, systemd restarts it and 
 ```
 src/core/       Result, Error, JobPool, FileInfo, Trace, Settings, DiskCache. No Qt Quick.
 src/ipc/        Protocol, Server, Client
+src/mesh/       Mesh, MeshFile, StlReader. No Qt Quick
 src/session/    Session, DocumentStore, ViewerRegistry, WarmUp
 src/shell/      PreviewWindow, KeyMap, Compositor, Launcher
 src/theme/      Theme, KittyColors, Motion
 src/ui/         Main.qml, Header.qml, SettingsDialog.qml, and other shared QML
 src/blocks/     TileSurface, Scroller, FlowItem, RowsItem, … (building-blocks.md)
+src/scene/      Views of 3D models: camera, ground, MeshItem
 src/text/       Reading, highlighting and showing text; what the viewers for code, CSV, JSON and Markdown share
 src/viewers/    one folder per viewer: C++, QML, shaders
 src/app/        main.cpp and the wiring
@@ -39,7 +41,7 @@ tests/          mirrors src/; tests/e2e for the ones in tools/headless; tests/da
 
 Each folder in `src/` is a static library (`peek_core`, `peek_viewer_pdf`, …) and, if it has QML, a QML module
 (`Peek.Ui`, `Peek.Viewers.Pdf`). Dependencies only go up this list: `core` knows nobody, `app` knows everybody, viewers do
-not know each other. The one exception: Office uses the PDF viewer, spreadsheets use the table of CSV from `blocks`.
+not know each other. `WorkerProcess` in `core` runs `peek-worker`. The one exception: Office uses the PDF viewer, spreadsheets use the table of CSV from `blocks`.
 
 ## Documents and viewers
 
