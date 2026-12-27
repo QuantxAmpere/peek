@@ -2,7 +2,7 @@
 # Everything that has to pass before a commit: format, file sizes, scripts, build, tests, clang-tidy and qmllint.
 #
 #   tools/check         everything
-#   tools/check --fast  only format, file sizes and scripts; the commit hook runs this
+#   tools/check --fast  only format, file sizes and scripts
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=tools/lib.sh

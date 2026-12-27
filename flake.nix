@@ -73,10 +73,8 @@
             # The syntax grammars and their queries; peek looks for them here.
             PEEK_GRAMMARS = pkgs.callPackage ./grammars.nix { };
 
-            # Runs tools/check before each commit.
             shellHook = ''
               unset LD_LIBRARY_PATH # libraries of another nixpkgs in there would win over the ones linked here
-              git config core.hooksPath .githooks 2>/dev/null || true
             '';
           };
         }

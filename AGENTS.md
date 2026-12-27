@@ -14,7 +14,7 @@ cmake --preset dev && cmake --build --preset dev   # debug build with address an
 tools/test                                         # unit tests that are affected; name end-to-end tests to run them too
 tools/format                                       # format everything
 tools/check                                        # all of it: format, sizes, build, tests, clang-tidy, qmllint
-tools/check --fast                                 # format, sizes and scripts; the commit hook runs this
+tools/check --fast                                 # format, sizes and scripts
 tools/tidy                                         # the rules of .clang-tidy for what has changed since it last passed
 tools/bench-all                                    # every benchmark against its budget, in some minutes; tools/bench-<kind> for one
 tools/headless <command>                           # run something in an invisible session of its own

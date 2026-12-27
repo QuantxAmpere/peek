@@ -67,7 +67,7 @@ next one with a "done when" still open; if one cannot be met, write down why, he
 
 ### 0. Development environment (done)
 
-Dev shell, build, linters, formatter, size limits, commit hook, `tools/headless`.
+Dev shell, build, linters, formatter, size limits, `tools/headless`.
 
 ### 1. Space opens a window (done)
 
