@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Keeps files short. clang-tidy does the same for C++ functions (see .clang-tidy); this also covers functions in QML.
+# Split what is too long. The limits stay as they are.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source=tools/lib.sh
+source tools/lib.sh
+
+max_cpp=400
+max_test=600
+max_qml=250
+max_qml_function=30
+status=0
+
+check_lines() { # <limit> <file>
+  local lines
+  lines=$(wc -l <"$2")
+  [ "$lines" -le "$1" ] || {
+    echo "$2: $lines lines, the limit is $1"
+    status=1
+  }
+}
+
+while read -r file; do
+  case $file in
+    tests/*) check_lines "$max_test" "$file" ;;
+    *) check_lines "$max_cpp" "$file" ;;
+  esac
+done < <(cpp_files)
+
+while read -r file; do
+  check_lines "$max_qml" "$file"
+  # A function or a signal handler with a body ends at the brace with the indentation of its first line.
+  awk -v limit="$max_qml_function" -v file="$file" '
+    !start && /^ *(function |on[A-Z][A-Za-z.]*: *(\{|function|\())/ && /\{ *$/ {
+      match($0, /^ */); indent = RLENGTH; start = NR; name = $0; sub(/^ */, "", name); next
+    }
+    start && match($0, /^ *\}/) && RLENGTH - 1 == indent {
+      if (NR - start + 1 > limit) { printf "%s:%d: %d lines, the limit is %d: %s\n", file, start, NR - start + 1, limit, name; bad = 1 }
+      start = 0
+    }
+    END { exit bad }' "$file" || status=1
+done < <(qml_files)
+
+exit "$status"

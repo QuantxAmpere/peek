@@ -1,0 +1,85 @@
+# Performance
+
+"Buttery smooth" is a requirement with numbers. They count for the `release` preset, on the 2560x1600 screen at 165 Hz, where
+a frame has 6 ms.
+
+## Budgets
+
+| What | 95th percentile | Never above |
+|---|---|---|
+| Space to first frame of the window | 60 ms | 150 ms |
+| Space to content, preloaded | 80 ms | 150 ms |
+| Space to content, not preloaded: images, text, PDF up to 50 MB, folders, STL up to 20 MB | 150 ms | 300 ms |
+| Move key to content, preloaded or small | 50 ms | 150 ms |
+| Frames that miss their time while scrolling, zooming, rotating, scrubbing | 0.5 % | 3 in a row |
+| Daemon idle: CPU | 0, no timers running | |
+| Daemon idle: memory (PSS) | 350 MB | 450 MB |
+| Memory 60 seconds after closing a large file | idle + 50 MB | |
+| Warm-up after login | 5 s of CPU time at nice 10 | |
+
+"Content" is the first frame with something real from the file, not an outline.
+
+### PDF
+
+Measured with `peek --bench pdf-scroll <file>` on the test set below.
+
+- No frame does any rasterization. Uploading textures takes at most 2 ms per frame.
+- While scrolling at up to 6000 px/s, every visible part of a page shows at least the low-resolution picture, always, after
+  the first 300 ms.
+- Within 120 ms after scrolling or zooming stops, everything visible is sharp (95th percentile; 300 ms for pages that take
+  longer than 150 ms to draw).
+- Zooming with the wheel changes the picture in the next frame.
+- Reopening a PDF lands on the same place in the first content frame.
+
+Test set: MuPDF makes it itself (`tests/data/make-pdfs`): 300 pages of text, 40 pages with large photos, 20 pages with 20 000
+vector paths each, 3000 short pages, one A0 poster, pages of different sizes. The user's own files are the final test.
+
+## Preloading
+
+`Session` starts loading when a file is selected, before Space. `Preload` of the type decides:
+
+| Rule | Types |
+|---|---|
+| `kAlways` | Images, PDF, text and everything made of it, fonts, folder (details, not the counting), archives, video and audio (opened, paused at the first picture, silent) |
+| `kAfterPause`: selected for 150 ms | STL and other meshes, G-code, STEP, Office |
+| `kNever` | Files that are not local |
+
+Preloading reads at most 256 MB, uses only the two preload threads (except the worker process and LibreOffice, which get nice
+10), and is cancelled when the selection changes. Finished caches (mesh, Office) stay.
+
+## Warm-up
+
+2 seconds after the daemon has started, one step at a time and only while nothing is shown:
+
+1. Create the window and call `grabWindow()` while it is hidden. That creates the OpenGL context and compiles the shaders.
+   *Verified: brings the first opening from 142 ms to 23 ms.*
+2. For each viewer: create its QML, give it a tiny built-in document (`src/viewers/<name>/warmup.*`, a few KB), grab a frame.
+3. Create the mpv handle and its render context.
+4. Run `peek-worker` and `soffice --version` once, so that their files are in the page cache.
+
+When a preview is requested in the middle of it, the warm-up pauses after the current step (none may take over 150 ms).
+
+## Rules for smooth frames
+
+- Create textures in the `BGRA8` premultiplied format, off the render thread as `QImage`, and hand over at most 2 ms worth of
+  uploads per frame. The rest waits for the next frame.
+- `updatePaintNode` reuses nodes and allocates nothing while scrolling.
+- No `ShaderEffectSource`, `layer.enabled` or `clip` with rounded corners on large content.
+- Only ask for a new frame when something changes. A still preview draws nothing.
+- Data that jobs hand over is moved, not copied.
+
+## Measuring
+
+`PEEK_TRACE=<file>` writes one line of JSON per event with its `CLOCK_MONOTONIC` time: `key` (the plugin's `time`),
+`request`, `show`, `first_frame`, `content`, `ready`, `job`, `slow_event`, `missed_frame`. It costs nothing when off.
+
+- `tools/bench-open [files...]` starts Thunar, the plugin and the daemon in `tools/headless`, presses Space 20 times per file,
+  cold and preloaded, and prints the median, the 95th percentile and the maximum of the times above.
+- `peek --bench <pdf-scroll|text-scroll|image-zoom|mesh-orbit|gcode-orbit|video-scrub> <file>` plays a fixed script of input
+  for 10 seconds and prints JSON: frames, missed, longest gap, 95th percentile, and what applies of `blank_ms`, `sharp_after_ms`,
+  `pictures_per_second`.
+- `tools/bench-all` runs every benchmark against the budgets and fails if one is not met. Run it before each milestone's last
+  commit and put the numbers into the commit message.
+
+Frame times come from `QQuickWindow::frameSwapped`; the headless screen runs at 165 Hz too. Before believing a bad number, run
+it three times, and look at it with `samply record`.

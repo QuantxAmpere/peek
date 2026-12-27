@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Formats every file of the project, or with --check only says which ones are not formatted.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source=tools/lib.sh
+source tools/lib.sh
+
+status=0
+
+if [ "${1:-}" = --check ]; then
+  cpp_files | xargs -r clang-format --dry-run --Werror || status=1
+  while read -r file; do
+    qmlformat "$file" | cmp -s - "$file" || {
+      echo "$file: not formatted"
+      status=1
+    }
+  done < <(qml_files)
+  shell_files | xargs -r shfmt -i 2 -ci -d || status=1
+  nix_files | xargs -r nixfmt --check || status=1
+  [ "$status" = 0 ] || echo "Run tools/format." >&2
+else
+  cpp_files | xargs -r clang-format -i
+  qml_files | xargs -r qmlformat -i
+  shell_files | xargs -r shfmt -i 2 -ci -w
+  nix_files | xargs -r nixfmt
+fi
+exit "$status"

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the quick checks. The dev shell turns this hook on (core.hooksPath).
+set -euo pipefail
+if ! command -v clang-format >/dev/null; then
+  exec nix develop --command tools/check --fast
+fi
+exec tools/check --fast

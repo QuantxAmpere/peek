@@ -1,0 +1,7 @@
+CompileFlags:
+  CompilationDatabase: build/dev
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: Strict
+Index:
+  StandardLibrary: true

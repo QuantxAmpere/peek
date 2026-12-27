@@ -1,0 +1,101 @@
+# Shell: window, keys, opening, settings
+
+## Window
+
+One `QQuickWindow` for the whole life of the daemon, with application id `peek`, without its own frame
+(`Qt::FramelessWindowHint`; Hyprland draws border, shadow and rounding). It is hidden and shown, never destroyed, with
+`setPersistentGraphics(true)` and `setPersistentSceneGraph(true)`.
+
+- Size: the one from last time, otherwise 72 % of the monitor's width and height, at most 1800x1200, at least 640x420. It does
+  not change when moving between files.
+- The compositor centers it and puts it on the current workspace (window rule in [packaging.md](packaging.md)).
+- Moving: dragging the header calls `startSystemMove()`. Resizing: `startSystemResize()` at the edges, 6 pixels wide.
+- When the compositor closes the window, that is the same as Escape.
+
+## Keys
+
+`KeyMap` is one table, checked by a test for conflicts. A dialog that is open gets the keys first, and Escape closes it.
+Letters are matched by the character they type, not by their position.
+
+| Key | Everywhere |
+|---|---|
+| Escape, Space | Close |
+| Return | Open in the default program |
+| `u` `i` `o` `p` | Previous column, next row, previous row, next column in Thunar, like `h` `j` `k` `l` one row up |
+| `+` `-`, with or without Shift, `ctrl` + wheel | Zoom; in text-based viewers the text size |
+| `0` | Back to the normal zoom |
+| `,` | Settings |
+
+`h` `j` `k` `l` and the arrows always do the same as each other:
+
+| Viewer | Arrows, `hjkl` | Wheel | Others |
+|---|---|---|---|
+| Documents, tables, lists | Scroll | Scroll | Page Up / Down, `ctrl` + `u` / `d`, Home / End, `g` / `G` |
+| Markdown, JSON | Scroll | Scroll | `s` source |
+| Code | Scroll | Scroll | `w` wrap lines |
+| Spreadsheets | Scroll | Scroll | Tab and `shift` + Tab change the sheet |
+| Images | Pan, when larger than the window | Zoom at the pointer | `r` / `shift` + `r` rotate, `e` edit |
+| Video, audio | ← → 5 seconds, ↑ ↓ 1 minute | Scrub | `s` play or pause, `m` mute, `shift` + ↑ ↓ volume, `w` waveform |
+| 3D | Rotate; with `shift` pan | Zoom at the pointer | `f` fit, `w` wireframe, `e` edges |
+| G-code | ↑ ↓ layers, ← → moves | Zoom at the pointer | `s` play, `c` colors, `t` travel moves, `f` fit |
+
+Scrolling with a held key is one continuous movement, not steps. The wheel over the volume button changes the volume.
+
+## Opening
+
+Return closes the preview at once and opens the file:
+
+1. Folder, opened from Thunar: send `enter`, and give Thunar the focus.
+2. `g_file_query_default_handler()` finds the program. If there is none and the MIME type inherits `text/plain`, use the
+   editor: `$VISUAL`, `$EDITOR`, then `nvim`, in a terminal.
+3. Programs with `Terminal=true` (Neovim, for example) run in the terminal from the settings. GLib only knows a fixed list of
+   terminals without kitty, so build the command from the desktop file's `Exec` line yourself.
+4. Start it with `systemd-run --user --scope --collect --quiet --`, otherwise it would be killed whenever the daemon
+   restarts. Without systemd, start it directly.
+
+No program found: the preview stays and a line at the bottom says so.
+
+## Focus
+
+The preview takes the focus when it opens. When it closes without opening anything, the focus goes back to the Thunar window
+that it came from.
+
+After Return, `focusAfterOpen` decides:
+
+- `program`: a new window gets the focus from the compositor by itself. If the program was running already and only shows an
+  `urgent` event within 3 seconds, focus that window.
+- `thunar`: focus Thunar at once, and again after the first `openwindow` event of the next 10 seconds that is not from peek.
+
+## Compositor
+
+```cpp
+class Compositor {  // HyprlandCompositor, and NullCompositor for everything else
+ public:
+  virtual std::optional<QSize> currentMonitorSize() const = 0;  // kept up to date by events, never asks
+  virtual void rememberOrigin() = 0;                            // the active window when Space was pressed
+  virtual void focusOrigin() = 0;
+  virtual void focusNextWindow(Target target) = 0;              // the rules under "Focus"
+};
+```
+
+Hyprland: requests go to `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock` (one connection per request, for
+example `j/activewindow`), events come from `.socket2.sock` as lines like `openwindow>>address,workspace,class,title`,
+`urgent>>address`, `activewindowv2>>address`, `focusedmonv2>>name,workspace`. All asynchronous. Focus with
+`dispatch hl.dsp.focus({ window = "address:0x…" })`; if the answer is not `ok`, use `dispatch focuswindow address:0x…` from
+then on (configuration not in Lua).
+
+## Settings
+
+`settings.json`. Missing or broken values fall back to the default, and unknown ones survive saving. Changes from outside
+are picked up while running.
+
+| Key | Default | In the dialog |
+|---|---|---|
+| `focusAfterOpen`: `program` or `thunar` | `program` | "After opening a file, focus: the program / Thunar" |
+| `autoplay` | `true` | "Play video and audio right away" |
+| `videoWaveform` | `false` | "Show the waveform in videos" |
+| `animations` | `true` | "Animations" |
+| `terminal` | `kitty --single-instance` | "Terminal for programs that need one" |
+
+The gear in the header opens the dialog: a panel in the middle over the dimmed preview, every change applies and saves at
+once, Escape or a click outside closes it. It can be used with Tab, arrows and Return alone.

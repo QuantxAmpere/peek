@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Everything that has to pass before a commit: format, file sizes, scripts, build, tests, clang-tidy and qmllint.
+#
+#   tools/check         everything
+#   tools/check --fast  only format, file sizes and scripts; the commit hook runs this
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source=tools/lib.sh
+source tools/lib.sh
+
+step() { printf '\n== %s\n' "$*"; }
+
+step format
+tools/format --check
+step file sizes
+tools/check-size
+step shellcheck
+shell_files | xargs -r shellcheck -x
+[ "${1:-}" != --fast ] || exit 0
+
+step build
+[ -f build/dev/build.ninja ] || cmake --preset dev
+cmake --build --preset dev
+
+step tests
+ctest --preset dev
+
+step clang-tidy
+# Warnings of the compiler are the build's job; the sanitizers only slow this down.
+cpp_files | grep '\.cpp$' | xargs -r run-clang-tidy -quiet -p build/dev -j "$(nproc)"
+
+if [ -n "$(qml_files)" ]; then
+  step qmllint
+  cmake --build --preset dev --target all_qmllint
+fi
+
+printf '\nAll checks passed.\n'

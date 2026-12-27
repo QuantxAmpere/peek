@@ -1,0 +1,84 @@
+# Viewers: images, video, audio, fonts
+
+## Images
+
+Everything that `QImageReader` can read with the plugins in the dev shell (`qtimageformats`, `kimageformats`: JPEG, PNG, WebP,
+AVIF, HEIC, JPEG XL, TIFF, PSD, EXR, XCF, camera RAW, …), and SVG. Shown with `TileSurface`.
+
+- **First picture fast.** In this order, showing whatever comes first and replacing it by the better one:
+  1. The thumbnail of the desktop: `$XDG_CACHE_HOME/thumbnails/{xx-large,x-large,large,normal}/<md5 of the URI>.png`, if its
+     `Thumb::MTime` fits.
+  2. JPEG and others that can: decode small (`setScaledSize` to the window size; JPEG then skips most of its work).
+  3. The full image.
+- `setAutoTransform(true)`, convert to sRGB if there is a profile, allocation limit 2 GB. From the full image, build half,
+  quarter, … sizes in a job; `render` cuts tiles from the best one.
+- Opens so that all of it fits, never larger than 100 %. Zoom 5 % to 6400 %. Above 300 % show hard pixels. Transparent parts
+  have a quiet checkerboard. Double click: fit or 100 %.
+- Rotating turns the view with an animation (`normal`).
+- Header: width × height, megapixels; camera, lens, exposure from EXIF if there are any.
+- Animated GIF, WebP and AVIF play (`AnimatedImage`), and cannot be edited.
+- **SVG:** librsvg, `rsvg_handle_render_document` with cairo into each tile. `RsvgHandle` is used by one thread at a time, so
+  keep one per worker. Opens at the size of the window. `svgz` too.
+
+### Editing
+
+`e` opens a panel on the right: black and white (switch), brightness, contrast, saturation (-100 to 100), hue (-180° to 180°),
+reset. All of them are one 4x5 color matrix, computed by `ColorAdjustments::matrix()` in the order brightness, contrast,
+saturation or gray, hue. The GPU uses it for the preview and the CPU for saving, so both give the same (a test compares them, at
+most 1 of 255 apart). Weights for gray: 0.2126, 0.7152, 0.0722.
+
+- Rotation and adjustments of an image are kept until the daemon forgets it (the newest 20 images), also when moving on without
+  saving. The header shows a dot next to the name while something is not saved.
+- **Save** (`ctrl` + `s`) writes the original again, only if its format can be written; otherwise it does Save as. Work on the
+  full image in a job, write with `QSaveFile` to the same folder, keep the permissions. JPEG with quality 95, WebP and AVIF 90.
+- **Save as** (`ctrl` + `shift` + `s`): the file dialog of the desktop, with `name-edited.ext` suggested.
+- Copy EXIF, XMP, IPTC with Exiv2, set the orientation to normal, and drop the thumbnail inside, which would be the old one. The
+  image is saved in sRGB.
+- If the file has changed on disk since it was opened, ask before overwriting it.
+- Afterwards the preview shows the saved file, and a line says what was saved where. Errors say why and lose nothing.
+
+## Video
+
+libmpv with its OpenGL render API in a `QQuickFramebufferObject`. One mpv handle for the life of the daemon, created in the
+warm-up.
+
+- Options: `config=no`, `vo=libmpv`, `hwdec=auto-safe`, `keep-open=yes`, `ytdl=no`, `load-scripts=no`, `osc=no`,
+  `input-default-bindings=no`, `audio-display=no`, `sub-auto=fuzzy`. `MPV_RENDER_PARAM_ADVANCED_CONTROL` on. The update callback
+  only posts an event; mpv is never called from inside it.
+- Preloading: `loadfile` with `pause=yes`; the first picture is decoded when Space comes. Then `pause=no`, if `autoplay` is on.
+- Closing: `stop`, which frees the decoder. Nothing may be heard after the window is gone.
+- **Scrubbing:** on press, remember whether it plays, and pause. While dragging: `seek <t> absolute+keyframes`, only one at a
+  time; the next one goes out with the newest position after `MPV_EVENT_PLAYBACK_RESTART`. When the pointer rests for 60 ms, and
+  on release: `seek <t> absolute+exact`. The handle follows the pointer, not mpv.
+- The wheel scrubs too: 2 seconds per step, by touchpad 1 second per 40 pixels, same way of seeking.
+- Controls: a bar at the bottom with play, time, scrubber, length, volume with mute; hides after 1.5 seconds without mouse
+  movement while playing. A click on the picture plays or pauses. Zoom scales the picture (`0` resets).
+- Volume and mute are remembered (`state.json`), start at 70 %.
+- Header: size, frame rate, codec, length.
+- `w` or the setting shows the waveform above the scrubber, 56 pixels high; it is the scrubber then.
+
+## Audio
+
+The same player without a picture. In the middle the waveform, large, over the whole width; above it title, artist and album
+from the tags, and the cover (FFmpeg: stream with `AV_DISPOSITION_ATTACHED_PIC`) with its colors toned to the theme behind.
+
+### Waveform
+
+A job with FFmpeg: decode the first audio stream, mix to mono float, and keep minimum, maximum and RMS for 4096 pieces of the
+whole length. Publish every 16 ms, cache the result as `waveform`. If the length is unknown, double the size of the pieces when
+they run out.
+
+Drawn as one node with a shader: bars 2 pixels wide with 1 pixel between them, peaks in `accent` at 45 %, RMS full, the played part
+brighter, a line at the pointer with its time. New bars grow from the middle in `normal`.
+
+## Fonts
+
+`ttf otf ttc otc woff woff2`. FreeType for the facts, `QFontDatabase::addApplicationFont` for showing (removed again on closing).
+
+- Top: "Ag" at 160 pixels, with family, style, version, designer, license, number of glyphs.
+- "The quick brown fox…" in 12, 16, 24, 36, 48, 72 pixels. If the font lacks Latin letters, use its own sample text (name ID 19)
+  or its first letters.
+- All glyphs in a grid (virtual, 56 pixels each) with headings per Unicode block; hovering shows code point and name large.
+- Variable fonts: a slider for each axis (`QFont::setVariableAxis`), and buttons for the named instances.
+- Collections: tabs for each font inside.
+- The text of the samples can be edited with a click.

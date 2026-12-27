@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Runs a command in its own invisible Wayland session, with a private D-Bus, runtime directory and configuration.
+# Nothing shows up on the real desktop, and the running Thunar and peek are not touched.
+#
+#   tools/headless <command> [args...]
+#
+# In the session: `grim out.png` takes a screenshot, `wtype` presses keys, `swaymsg -t get_tree` lists the windows.
+# The compositor is sway, because Hyprland cannot create a screen without a monitor on NVIDIA. It draws on the real GPU.
+#
+# PEEK_HEADLESS_SIZE  size of the screen (default 2560x1600@165Hz)
+# PEEK_HEADLESS_LOGS  directory to keep the logs in
+set -euo pipefail
+
+[ $# -gt 0 ] || {
+  echo "usage: tools/headless <command> [args...]" >&2
+  exit 2
+}
+
+size=${PEEK_HEADLESS_SIZE:-2560x1600@165Hz}
+logs=${PEEK_HEADLESS_LOGS:-}
+work=$(mktemp -d /tmp/peek-headless.XXXXXX) # short, because socket paths may not be longer than 107 characters
+mkdir -p "$work"/{run,config,cache,state,data}
+chmod 700 "$work/run"
+pids=()
+
+cleanup() {
+  kill "${pids[@]}" 2>/dev/null || true
+  wait 2>/dev/null || true
+  [ -z "$logs" ] || { mkdir -p "$logs" && cp "$work"/*.log "$logs"/; }
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+wait_for_socket() { # <path>
+  local end=$((SECONDS + 10))
+  until [ -S "$1" ]; do
+    [ "$SECONDS" -lt "$end" ] || {
+      echo "headless: timed out waiting for $1" >&2
+      tail -n 20 "$work"/*.log >&2
+      exit 1
+    }
+    sleep 0.02
+  done
+}
+
+export XDG_RUNTIME_DIR=$work/run XDG_CONFIG_HOME=$work/config XDG_CACHE_HOME=$work/cache XDG_STATE_HOME=$work/state
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+unset DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE HYPRLAND_CMD
+
+dbus-daemon --session --nofork --nopidfile --address="$DBUS_SESSION_BUS_ADDRESS" >"$work/dbus.log" 2>&1 &
+pids+=($!)
+wait_for_socket "$XDG_RUNTIME_DIR/bus"
+
+cat >"$work/sway.conf" <<END
+output HEADLESS-1 mode --custom $size position 0 0 scale 1
+default_border none
+default_floating_border none
+for_window [app_id="(?i)thunar"] floating enable, resize set 1200 800, move position center
+for_window [app_id="^peek$"] floating enable, move position center
+END
+WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 SWAYSOCK=$XDG_RUNTIME_DIR/sway.sock \
+  sway --unsupported-gpu --config "$work/sway.conf" >"$work/sway.log" 2>&1 &
+pids+=($!)
+wait_for_socket "$XDG_RUNTIME_DIR/sway.sock"
+wait_for_socket "$XDG_RUNTIME_DIR/wayland-1"
+
+export SWAYSOCK=$XDG_RUNTIME_DIR/sway.sock WAYLAND_DISPLAY=wayland-1
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland
+
+# Holds a keyboard, so that windows listen for keys from the start and none that wtype presses later get lost.
+wtype -s 86400000 -k Shift_L &
+pids+=($!)
+
+"$@"

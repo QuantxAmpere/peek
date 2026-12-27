@@ -1,0 +1,6 @@
+# Same rules as everywhere else, apart from what the test macros set off themselves.
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-avoid-do-while,
+  -readability-function-cognitive-complexity,
+  -readability-magic-numbers

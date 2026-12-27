@@ -1,0 +1,74 @@
+# The size limits at the bottom are there on purpose. Split the function; do not raise them and do not silence them.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  clang-analyzer-*,
+  concurrency-*,
+  -concurrency-mt-unsafe,
+  cppcoreguidelines-avoid-goto,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-missing-std-forward,
+  cppcoreguidelines-no-malloc,
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-prefer-member-initializer,
+  cppcoreguidelines-pro-type-const-cast,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-slicing,
+  cppcoreguidelines-special-member-functions,
+  cppcoreguidelines-virtual-class-destructor,
+  google-build-using-namespace,
+  google-explicit-constructor,
+  misc-const-correctness,
+  misc-definitions-in-headers,
+  misc-header-include-cycle,
+  misc-redundant-expression,
+  misc-unused-parameters,
+  misc-use-anonymous-namespace,
+  misc-use-internal-linkage,
+  modernize-*,
+  -modernize-avoid-c-arrays,
+  -modernize-use-trailing-return-type,
+  performance-*,
+  -performance-enum-size,
+  readability-*,
+  -readability-avoid-unconditional-preprocessor-if,
+  -readability-braces-around-statements,
+  -readability-convert-member-functions-to-static,
+  -readability-identifier-length,
+  -readability-implicit-bool-conversion,
+  -readability-math-missing-parentheses,
+  -readability-named-parameter,
+  -readability-uppercase-literal-suffix
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/peek/(src|plugin|tests)/.*'
+ExcludeHeaderFilterRegex: '.*/build/.*'
+CheckOptions:
+  cppcoreguidelines-owning-memory.LegacyResourceConsumers: ''
+  cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
+  misc-const-correctness.WarnPointersAsPointers: false
+  readability-magic-numbers.IgnorePowersOf2IntegerValues: true
+  readability-magic-numbers.IgnoredIntegerValues: '1;2;3;4;10;60;90;100;180;255;360;1000'
+  readability-magic-numbers.IgnoredFloatingPointValues: '0.5;1.0;2.0;10.0;60.0;90.0;100.0;180.0;255.0;360.0;1000.0'
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.TypeCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: k
+  readability-identifier-naming.FunctionCase: camelBack
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.MemberCase: camelBack
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.ProtectedMemberSuffix: _
+  readability-identifier-naming.ConstexprVariableCase: CamelCase
+  readability-identifier-naming.ConstexprVariablePrefix: k
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-function-size.LineThreshold: 60
+  readability-function-size.StatementThreshold: 45
+  readability-function-size.BranchThreshold: 12
+  readability-function-size.ParameterThreshold: 5
+  readability-function-size.NestingThreshold: 3
+  readability-function-size.VariableThreshold: 15
+  readability-function-cognitive-complexity.Threshold: 15
