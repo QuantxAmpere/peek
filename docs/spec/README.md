@@ -86,7 +86,7 @@ Done when:
 ### 2. Images (done)
 
 Read: building-blocks (tiles, zoom), viewers-media (images). Images and SVG with zoom, pan and rotate, and the reveal
-animations. Filters and saving come in milestone 10.
+animations. Filters and saving come in milestone 11.
 
 Done when: a 100-megapixel image zooms without a dropped frame, a 24-megapixel JPEG shows something within 100 ms of the
 key press without having been preloaded, and SVG stays sharp at every zoom.
@@ -138,16 +138,38 @@ frame rate and a 20 MB STL is visible within 150 ms.
 Read: viewers-3d (G-code). Done when: a file with 5 million moves turns at the full frame rate, the layer slider follows the
 mouse, the simulation plays, **and the user finds it crazy cool**.
 
-*Built; the first three are met (`tools/bench-gcode`). Whether it is crazy cool is for the user to say. Tried with the output of
+*Built; the first three are met (`tools/bench-gcode`), and the user is in love with it. Tried with the output of
 OrcaSlicer 2.3.2 for a Voron; the words of Bambu Studio, PrusaSlicer and Cura are only tested with small pieces, a real file of each
 would be a good test.*
 
-### 9. STEP and Office
+### 9. Sizes that stay, and both sides of a file (done)
+
+Read: shell (window, keys, settings), viewers-files ("Everything else"), viewers-documents (code). Asked for by the user on
+2026-12-27, after trying out milestone 8.
+
+Done when:
+- A window that someone resized has that size again after a restart, also if it was opened on a smaller monitor in between.
+- The settings have the text size, an independent one for bytes, and whether zooming is remembered. Zooming works in the byte
+  view as well, and a zoomed size survives other files, other formats and a restart, unless that is switched off.
+- Tab and a click in the header switch between text and bytes, for text files and for unknown ones, and `code.py.bak` opens as
+  Python.
+
+*Built; all of it is an automated test (`tests/e2e/sizes.sh`).*
+
+### 10. STEP and Office
 
 Read: viewers-3d (STEP), viewers-documents (Office, spreadsheets). Done when: the point cloud shows within 150 ms, a second
 opening of the same STEP or Office file takes no longer than any other file, and a crash of the worker shows an error card
 while everything else keeps working.
 
-### 10. Image editing and polish
+### 11. Image editing and polish
 
 Read: viewers-media (editing). Filters, save, save as. Then go through `goal.md` line by line with the user.
+
+### 12. Hiding Thunar
+
+Read: shell (opening, focus, settings, compositor). Asked for by the user on 2026-12-27.
+
+Done when: with "Hide Thunar after opening a file", Return makes the Thunar window go away once the program's window is there, and
+with "Bring Thunar back when that window closes", closing it brings Thunar back to the same folder with the same file selected.
+The second can only be chosen together with the first. Both are off by default.

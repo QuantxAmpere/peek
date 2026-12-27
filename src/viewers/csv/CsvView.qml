@@ -12,7 +12,7 @@ Viewer {
 
   scrollX: table.view.sideways.position
   scrollY: table.view.scroller.position
-  zoom: table.view.fontSize / table.view.defaultSize
+  zoom: table.view.size.zoom
 
   onDocumentChanged: {
     if (document)

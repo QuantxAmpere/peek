@@ -57,4 +57,48 @@ LineText showLine(QByteArrayView line, const std::vector<ByteSpan>& spans) {
   return shown;
 }
 
+LineText showBytes(QByteArrayView line) {
+  // In colors, because a text may have a ^ or a < itself.
+  constexpr TextStyle kZero{.ink = codeInk(8)};
+  constexpr TextStyle kByte{.ink = codeInk(4)};
+  LineText shown;
+  const auto spell = [&shown](const QString& name, const TextStyle& style) {
+    const int start = static_cast<int>(shown.text.size());
+    const int length = static_cast<int>(name.size());
+    shown.text += name;
+    if (!shown.spans.empty() && shown.spans.back().style == style &&
+        shown.spans.back().start + shown.spans.back().length == start) {
+      shown.spans.back().length += length;
+    } else {
+      shown.spans.push_back({.start = start, .length = length, .style = style});
+    }
+  };
+  for (qsizetype at = 0; at < line.size() && shown.text.size() < LineText::kMost;) {
+    const auto first = static_cast<unsigned char>(line[at]);
+    if (first < 0x80) {
+      ++at;
+      if (first == '\t') {
+        shown.text.append(QString(kTab - (shown.text.size() % kTab), u' '));
+      } else if (first < ' ' || first == 0x7f) {
+        // ^@ is a zero, ^A a one, and ^? comes before all of them.
+        spell(QString(u'^') + QChar(first ^ 0x40U), first == 0 ? kZero : kByte);
+      } else {
+        shown.text.append(QLatin1Char(static_cast<char>(first)));
+      }
+      continue;
+    }
+    const qsizetype bytes = std::min<qsizetype>(lengthOf(first), line.size() - at);
+    const QByteArrayView character = line.sliced(at, bytes);
+    const bool isControl = first == 0xC2 && bytes == 2 && static_cast<unsigned char>(character[1]) < 0xA0;
+    if (bytes > 1 && !isControl && QUtf8StringView(character).isValidUtf8()) {
+      shown.text.append(QString::fromUtf8(character));
+      at += bytes;
+    } else {
+      spell(u'<' + QString::number(first, 16) + u'>', kByte);
+      ++at;
+    }
+  }
+  return shown;
+}
+
 }  // namespace peek

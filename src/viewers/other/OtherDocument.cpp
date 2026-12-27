@@ -17,10 +17,11 @@ const ViewerType OtherDocument::kType = {
     },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
+    .side = Side::kBinary,
 };
 
 OtherDocument::OtherDocument(const FileInfo& info, const Context& context)
-    : Document(info), jobs_(context.jobs) {
+    : Document(info), jobs_(context.jobs), bytes_(context.jobs, info) {
   QString facts = kind();
   if (info.isRegular()) facts += u" · "_s + formatSize(info.stat.stx_size);
   setFacts(facts);
@@ -28,12 +29,9 @@ OtherDocument::OtherDocument(const FileInfo& info, const Context& context)
 
 void OtherDocument::load(JobPriority priority) {
   reading_ = jobs_.run(
-      priority, this,
-      [info = info()](const std::stop_token&) {
-        return Data{.details = describeFile(info), .hex = HexDump::make(info.head)};
-      },
-      [this](Data data) {
-        data_ = std::move(data);
+      priority, this, [info = info()](const std::stop_token&) { return describeFile(info); },
+      [this](QVariantList details) {
+        details_ = std::move(details);
         Q_EMIT loaded();
         setStage(Stage::kReady);
       });

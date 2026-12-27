@@ -137,6 +137,39 @@ FocusScope {
           onEdited: value => Settings.terminal = value
         }
       }
+      Setting {
+        text: "Text size"
+
+        Stepper {
+          largest: 48
+          smallest: 6
+          unit: "px"
+          value: Settings.textSize
+
+          onChosen: value => Settings.textSize = value
+        }
+      }
+      Setting {
+        text: "Text size of the binary view"
+
+        Stepper {
+          largest: 48
+          smallest: 6
+          unit: "px"
+          value: Settings.binaryTextSize
+
+          onChosen: value => Settings.binaryTextSize = value
+        }
+      }
+      Setting {
+        text: "Remember the text size after zooming"
+
+        Switch {
+          checked: Settings.rememberZoom
+
+          onToggled: checked => Settings.rememberZoom = checked
+        }
+      }
     }
   }
 
@@ -146,7 +179,8 @@ FocusScope {
     default property alias control: slot.data
     required property string text
 
-    height: 48
+    // Lower in a small window, so that all of them fit.
+    height: Math.max(36, Math.min(48, (root.height - 112) / 8))
     width: parent.width
 
     Label {

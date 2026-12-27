@@ -29,3 +29,12 @@ TEST_CASE("The language of a code block in Markdown") {
   CHECK(languageCalled(QStringLiteral("whatever")).isEmpty());
   CHECK(languageCalled({}).isEmpty());
 }
+
+TEST_CASE("The language of a copy is that of the original") {
+  CHECK(languageOf(QStringLiteral("code.py.bak"), {}) == "python");
+  CHECK(languageOf(QStringLiteral("CMakeLists.txt.orig"), {}) == "cmake");
+  CHECK(languageOf(QStringLiteral("main.cpp~"), {}) == "cpp");
+  CHECK(languageOf(QStringLiteral("a.rs.old.bak"), {}) == "rust");
+  CHECK(languageOf(QStringLiteral("~"), {}).isEmpty());
+  CHECK(languageOf(QStringLiteral(".bak"), {}).isEmpty());
+}

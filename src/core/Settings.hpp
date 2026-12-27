@@ -15,8 +15,14 @@ class Settings : public QObject {
   Q_PROPERTY(bool videoWaveform READ videoWaveform WRITE setVideoWaveform NOTIFY changed)
   Q_PROPERTY(bool animations READ animations WRITE setAnimations NOTIFY changed)
   Q_PROPERTY(QString terminal READ terminal WRITE setTerminal NOTIFY changed)
+  Q_PROPERTY(int textSize READ textSize WRITE setTextSize NOTIFY changed)
+  Q_PROPERTY(int binaryTextSize READ binaryTextSize WRITE setBinaryTextSize NOTIFY changed)
+  Q_PROPERTY(bool rememberZoom READ rememberZoom WRITE setRememberZoom NOTIFY changed)
 
  public:
+  static constexpr int kSmallestText = 6;  // pixels
+  static constexpr int kLargestText = 48;
+
   Settings(JobPool& jobs, const QString& path, QObject* parent = nullptr);
 
   QString focusAfterOpen() const;  // "program" or "thunar"
@@ -24,18 +30,25 @@ class Settings : public QObject {
   bool videoWaveform() const;
   bool animations() const;
   QString terminal() const;
+  int textSize() const;        // of everything that is made of text, in pixels
+  int binaryTextSize() const;  // of bytes
+  bool rememberZoom() const;   // whether a text size that someone zoomed to stays
 
   void setFocusAfterOpen(const QString& target);
   void setAutoplay(bool enabled);
   void setVideoWaveform(bool enabled);
   void setAnimations(bool enabled);
   void setTerminal(const QString& command);
+  void setTextSize(int pixels);
+  void setBinaryTextSize(int pixels);
+  void setRememberZoom(bool enabled);
 
  Q_SIGNALS:
   void changed();
 
  private:
   void set(QLatin1StringView key, const QJsonValue& value);
+  int size(QLatin1StringView key) const;
 
   JsonFile file_;
 };

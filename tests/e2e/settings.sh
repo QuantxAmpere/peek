@@ -30,7 +30,18 @@ saved "Space switches" '.autoplay == false'
 expect "Space does not close the preview" '.visible and .settingsOpen'
 press Tab Tab Return
 saved "Return switches" '.animations == false'
+press Tab Tab Right Right
+saved "the arrow keys change a number" '.textSize == 15'
+press Tab minus
+saved "and so do plus and minus" '.binaryTextSize == 12'
+press Tab space
+saved "zooming can be forgotten" '.rememberZoom == false'
+shot settings-changed
 press Escape
 expect "Escape closes only the dialog" '.visible and (.settingsOpen | not)'
+press plus
+expect "plus makes the text larger" '.zoom > 1.05'
+press Tab Tab
+expect "only for as long as it is there" '.zoom == 1 and .viewer == "code"'
 press Escape
 expect_closed "Escape closes the preview"

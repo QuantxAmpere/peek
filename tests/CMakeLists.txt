@@ -32,11 +32,12 @@ peek_test(shell_test LIBRARIES peek_shell
   SOURCES shell/HyprlandCompositorTest.cpp shell/KeyMapTest.cpp shell/LauncherTest.cpp)
 peek_test(theme_test LIBRARIES peek_theme SOURCES theme/PaletteTest.cpp)
 peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/FlowLayoutTest.cpp blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
+peek_test(ui_test LIBRARIES peek_ui SOURCES ui/TextSizeTest.cpp)
 peek_test(text_test LIBRARIES peek_text
   SOURCES text/HighlighterTest.cpp text/LanguagesTest.cpp text/LineTextTest.cpp text/LuaPatternTest.cpp text/TextFileTest.cpp)
 peek_test(viewers_test
   LIBRARIES PkgConfig::Archive peek_viewer_archive peek_viewer_csv peek_viewer_folder peek_viewer_font peek_viewer_gcode peek_viewer_image peek_viewer_json peek_viewer_markdown peek_viewer_media peek_viewer_other peek_viewer_pdf
-  SOURCES viewers/ArchiveTest.cpp viewers/CsvFileTest.cpp viewers/FolderTest.cpp viewers/FontTest.cpp viewers/GcodePlayerTest.cpp viewers/GcodeTest.cpp viewers/HexDumpTest.cpp viewers/ImageLoaderTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp viewers/MediaTest.cpp
+  SOURCES viewers/ArchiveTest.cpp viewers/CsvFileTest.cpp viewers/FolderTest.cpp viewers/FontTest.cpp viewers/GcodePlayerTest.cpp viewers/GcodeTest.cpp viewers/HexRowsTest.cpp viewers/ImageLoaderTest.cpp viewers/JsonTest.cpp viewers/MarkdownTest.cpp viewers/MediaTest.cpp
     viewers/PdfTest.cpp)
 
 # The parts of the plugin that do not need Thunar.

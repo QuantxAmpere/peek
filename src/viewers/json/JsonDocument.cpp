@@ -39,6 +39,7 @@ const ViewerType JsonDocument::kType = {
     },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
+    .side = Side::kText,
     .warmUp = ":/qt/qml/Peek/Viewers/Json/warmup.json",
 };
 

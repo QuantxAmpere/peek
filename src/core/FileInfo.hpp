@@ -30,7 +30,8 @@ struct FileInfo {
   bool isSymlink = false;
   QByteArray linkTarget;
   QMimeType mime;
-  QByteArray head;  // the first 4 KB of a regular file
+  QByteArray head;      // the first 4 KB of a regular file
+  bool isText = false;  // whether the head is nothing but text, whatever the name says
 
   QString name() const;
   FileKey key() const;
@@ -43,6 +44,10 @@ struct FileInfo {
 
   bool isRegular() const { return exists && S_ISREG(stat.stx_mode); }
 };
+
+// Whether these are the first bytes of a text: valid UTF-8 or marked as UTF-16, without control characters
+// that no text has.
+bool looksLikeText(QByteArrayView head);
 
 // Reads the information. Touches the disk, so only call it in a job.
 FileInfo probeFile(const QByteArray& uri);

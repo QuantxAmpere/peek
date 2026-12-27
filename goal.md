@@ -24,7 +24,11 @@ This file says what peek should do and how it should feel. It does not say how t
 - The mouse wheel and Page Up / Page Down scroll PDFs and other long files.
 - The mouse wheel also scrubs audio and video.
 - The arrow keys and `h` `j` `k` `l` move inside the file, and scrub audio and video.
-- `shift` with `+` / `-` zooms in and out: PDF, video, images and so on. In text-based previews it zooms the text.
+- `shift` with `+` / `-` zooms in and out: PDF, video, images and so on. In text-based previews it zooms the text, and in binary
+  files the bytes. So does `ctrl` with the mouse wheel. The new text size stays, also after a restart.
+- The window keeps the size that I gave it until I change my mind, also after a restart.
+- Tab, or a click in the top row, switches between text and binary: a file with a strange name can be read as text, and a text file
+  can be looked at as bytes.
 
 ## Opening a file for real
 
@@ -103,6 +107,9 @@ This file says what peek should do and how it should feel. It does not say how t
 
 - A gear button on the preview opens the settings in a modal.
 - First setting: where the focus goes after opening a file with Return.
+- The default text size, one for text and an independent one for binary files, and whether a zoomed text size is remembered.
+- Hide Thunar after opening a file with Return, and, only if that is on, bring it back at the same place when the window of that
+  program is closed.
 
 ## Later
 

@@ -34,6 +34,7 @@ TEST_CASE("Letters count by what they type") {
   CHECK(press(Qt::Key_Plus, u"+"_s, Qt::ShiftModifier) == Action::kZoomIn);
   CHECK(press(Qt::Key_G, u"G"_s, Qt::ShiftModifier) == Action::kEnd);
   CHECK(press(Qt::Key_Escape, u"\x1b"_s) == Action::kClose);
+  CHECK(press(Qt::Key_Tab, u"\t"_s) == Action::kSwitchSide);
   CHECK_FALSE(press(Qt::Key_Space, u" "_s, Qt::AltModifier));
 }
 

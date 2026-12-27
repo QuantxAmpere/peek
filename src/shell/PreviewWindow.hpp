@@ -64,6 +64,7 @@ class PreviewWindow : public QQuickView, public PreviewSurface {
   QQuickItem* current_ = nullptr;
   KeyGroup keys_ = KeyGroup::kDocument;
   QHash<int, Action> pressed_;  // by key code
+  QSize offered_;               // the size it was opened with, until someone changes it
   bool awaitsFirstFrame_ = false;
   bool awaitsContent_ = false;
 };

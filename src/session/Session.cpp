@@ -126,6 +126,14 @@ void Session::move(int dx, int dy, bool held) {
   }
 }
 
+void Session::switchSide() {
+  if (!visible_ || shown_ == nullptr || incoming_ != nullptr) return;
+  const ViewerType* other = otherSide(shown_, explanation_ ? &store_.registry().fallback() : shownType_);
+  if (other == nullptr) return;
+  fade_ = true;
+  show(store_.open(shown_->info(), other));
+}
+
 void Session::close() {
   if (!visible_ && !openTimer_.isActive()) return;
   for (QTimer* timer : {&openTimer_, &settleTimer_, &switchTimer_, &moveTimer_})
@@ -163,7 +171,10 @@ void Session::openFile(const QByteArray& uri) {
 }
 
 void Session::probed(const FileInfo& info) {
-  const DocumentStore::Entry& entry = store_.open(info);
+  show(store_.open(info));
+}
+
+void Session::show(const DocumentStore::Entry& entry) {
   Document* document = entry.document.get();
   if (document == shown_ && visible_) return;  // back at the file that is still there
   incoming_ = &entry;
@@ -224,7 +235,7 @@ void Session::documentStageChanged(const Document* document) {
   if (incoming_ != nullptr && incoming_->document.get() == document) {
     present();
   } else if (shown_ == document && document->stage() == Document::Stage::kFailed) {
-    const DocumentStore::Entry& entry = store_.open(document->info());
+    const DocumentStore::Entry& entry = store_.open(document->info(), shownType_);
     if (entry.document.get() != document) return;
     incoming_ = &entry;
     if (visible_) present();
@@ -288,12 +299,18 @@ void Session::forget() {
   Q_EMIT forgotten();
 }
 
+const ViewerType* Session::otherSide(const Document* document, const ViewerType* viewer) const {
+  if (document == nullptr || viewer == nullptr) return nullptr;
+  return store_.registry().otherSide(document->info(), *viewer, viewer != shownType_);
+}
+
 PreviewSurface::Content Session::content(Document* document, const ViewerType* viewer) const {
   return {.document = document,
           .viewer = viewer,
           .name = displayName(wanted_),
           .index = index_,
           .count = files_.size(),
+          .side = otherSide(document, viewer) == nullptr ? Side::kNone : viewer->side,
           .fade = fade_ && visible_};
 }
 

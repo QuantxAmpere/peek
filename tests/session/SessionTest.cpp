@@ -57,7 +57,17 @@ struct Fixture {
       test::fakeType(
           "slow", [](const FileInfo& info) { return info.uri.startsWith("slow") ? 5 : 0; },
           Preload::kAfterPause),
-      test::fakeType("any", [](const FileInfo&) { return 1; }),
+      test::fakeType(
+          "markdown", [](const FileInfo& info) { return info.uri.endsWith(".md") ? 5 : 0; }, Preload::kAlways,
+          Side::kText),
+      test::fakeType(
+          "code", [](const FileInfo& info) { return info.uri.endsWith(".txt") ? 5 : 0; }, Preload::kAlways,
+          Side::kText),
+      test::fakeType("image", [](const FileInfo& info) { return info.uri.endsWith(".png") ? 5 : 0; }),
+      test::fakeType(
+          "binary", [](const FileInfo&) { return 0; }, Preload::kNever, Side::kBinary),
+      test::fakeType(
+          "any", [](const FileInfo&) { return 1; }, Preload::kAlways, Side::kBinary),
   }};
   DocumentStore store{registry, surroundings.context()};
   Session session{
@@ -237,4 +247,51 @@ TEST_CASE("Memory is given back some time after closing") {
   CHECK(FakeDocument::all().contains("a"));
   CHECK(test::waitFor([] { return FakeDocument::all().isEmpty(); }));
   fixture.open("a");
+}
+
+TEST_CASE("Text can be seen as bytes, and bytes as text") {
+  Fixture f;
+  const auto viewer = [&f] { return f.surface.last.viewer->name; };
+  const auto side = [&f] { return f.surface.last.side; };
+
+  f.open("a.md");
+  CHECK((viewer() == "markdown" && side() == Side::kText));
+  f.session.switchSide();
+  CHECK((viewer() == "binary" && side() == Side::kBinary));
+  CHECK(f.shows("a.md"));
+  f.session.switchSide();
+  CHECK((viewer() == "markdown" && side() == Side::kText));
+
+  f.session.switchSide();
+  f.session.selectionChanged(kView, {"b.txt"});  // only this file was meant
+  REQUIRE(test::waitFor([&] { return f.shows("b.txt"); }));
+  CHECK((viewer() == "code" && side() == Side::kText));
+
+  f.session.selectionChanged(kView, {"c.bin"});
+  REQUIRE(test::waitFor([&] { return f.shows("c.bin"); }));
+  CHECK((viewer() == "any" && side() == Side::kBinary));
+  f.session.switchSide();
+  CHECK((viewer() == "code" && side() == Side::kText));
+  f.session.switchSide();
+  CHECK(viewer() == "any");
+
+  f.session.selectionChanged(kView, {"d.png"});
+  REQUIRE(test::waitFor([&] { return f.shows("d.png"); }));
+  CHECK(side() == Side::kNone);
+  f.session.switchSide();
+  CHECK(viewer() == "image");
+}
+
+TEST_CASE("A broken file can still be seen as text") {
+  Fixture f;
+  FakeDocument::instant = false;
+  f.session.preview(kView, {"a.md"});
+  REQUIRE(test::waitFor([&] { return FakeDocument::all().contains("a.md"); }));
+  FakeDocument::instant = true;  // for what explains it
+  FakeDocument::all()["a.md"]->breakDown();
+  REQUIRE(test::waitFor(
+      [&] { return f.surface.last.viewer != nullptr && f.surface.last.viewer->name == "any"; }));
+  CHECK(f.surface.last.side == Side::kBinary);
+  f.session.switchSide();
+  CHECK(f.surface.last.viewer->name == "code");
 }

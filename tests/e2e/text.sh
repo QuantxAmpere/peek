@@ -31,7 +31,7 @@ press End
 expect "End goes to the end" '.scroll[1] > 30000'
 press p
 expect_file "p goes on" b.csv
-expect "to a table" '.viewer == "csv" and .stage == "ready" and .zoom == 1 and .scroll[1] == 0'
+expect "to a table" '.viewer == "csv" and .stage == "ready" and .zoom > 1.05 and .scroll[1] == 0'
 shot text-csv
 press End
 expect "End goes to the end" '.scroll[1] > 30000'
@@ -68,7 +68,7 @@ expect "a link leads to its heading" '.scroll[1] > 5000'
 mouse "wheel -3"
 press End
 expect "that scrolls" '.scroll[1] > 5000'
-press minus
+press minus minus
 expect "minus makes it smaller" '.zoom < 0.95'
 press space
 expect_closed "Space closes"

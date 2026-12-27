@@ -23,6 +23,7 @@ class PreviewSurface {
     QString name;
     qsizetype index = 0;
     qsizetype count = 1;
+    Side side = Side::kNone;  // what is seen of the file, if there is another side
     bool fade = true;
   };
 
@@ -69,6 +70,7 @@ class Session : public QObject {
 
   // From the window
   void move(int dx, int dy, bool held);
+  void switchSide();  // from the text of the file to its bytes, or back
   void close();
 
   bool isVisible() const { return visible_; }
@@ -89,6 +91,7 @@ class Session : public QObject {
  private:
   void openFile(const QByteArray& uri);
   void probed(const FileInfo& info);
+  void show(const DocumentStore::Entry& entry);
   void present();
   void presentUnknown();
   void showWindow();
@@ -98,6 +101,7 @@ class Session : public QObject {
   void sendMove(int dx, int dy);
   void moveAnswered();
   void forget();
+  const ViewerType* otherSide(const Document* document, const ViewerType* viewer) const;
   PreviewSurface::Content content(Document* document, const ViewerType* viewer) const;
 
   DocumentStore& store_;

@@ -22,6 +22,7 @@
 #include "viewers/markdown/MarkdownDocument.hpp"
 #include "viewers/media/MediaDocument.hpp"
 #include "viewers/mesh/MeshDocument.hpp"
+#include "viewers/other/BinaryDocument.hpp"
 #include "viewers/other/OtherDocument.hpp"
 #include "viewers/pdf/PdfDocument.hpp"
 
@@ -38,7 +39,7 @@ std::vector<ViewerType> viewerTypes() {
   return {ImageDocument::kType,   PdfDocument::kType,      JsonDocument::kType, CsvDocument::kType,
           MediaDocument::kType,   MarkdownDocument::kType, CodeDocument::kType, FolderDocument::kType,
           ArchiveDocument::kType, FontDocument::kType,     MeshDocument::kType, GcodeDocument::kType,
-          OtherDocument::kType};
+          BinaryDocument::kType,  OtherDocument::kType};
 }
 
 // Memory that is only peek's plus its part of what is shared, in bytes.
@@ -79,6 +80,7 @@ Daemon::Daemon()
       theme_(jobs_),
       motion_(nullptr),
       previewState_(nullptr),
+      textSizes_(settings_, memory_),
       fileIcons_(jobs_),
       registry_(viewerTypes()),
       compositor_(Compositor::create()),
@@ -112,6 +114,7 @@ Daemon::Daemon()
   Motion::setInstance(&motion_);
   SettingsSingleton::setInstance(&settings_);
   PreviewState::setInstance(&previewState_);
+  TextSizes::setInstance(&textSizes_);
   const auto applySettings = [this] {
     motion_.setEnabled(settings_.animations());
     theme_.setFadeDuration(motion_.normal());
@@ -172,6 +175,8 @@ void Daemon::connectWindow() {
     compositor_->focusOrigin();
   };
   connect(&window_, &PreviewWindow::closeRequested, this, close);
+  connect(&previewState_, &PreviewState::sideSwitched, &session_, &Session::switchSide);
+  connect(&previewState_, &PreviewState::contentChanged, &textSizes_, &TextSizes::nextFile);
   connect(&previewState_, &PreviewState::linkOpened, this, &Daemon::openLink);
 }
 
@@ -236,6 +241,9 @@ void Daemon::act(Action action, bool held) {
       return;
     case Action::kSettings:
       previewState_.setSettingsOpen(true);
+      return;
+    case Action::kSwitchSide:
+      if (!held) session_.switchSide();
       return;
     default:
       return;

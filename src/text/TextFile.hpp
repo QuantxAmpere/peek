@@ -13,17 +13,23 @@
 
 namespace peek {
 
-// The text of a file, as UTF-8, and where its lines begin. Never changes, so that jobs can use it. It is read
-// into memory and not mapped: a log that gets shorter while it is shown would crash the whole program.
+// The text of a file, as UTF-8, and where its lines begin. Of a file that is no text, the bytes as they are,
+// which showBytes() makes readable. Never changes, so that jobs can use it. It is read into memory and not
+// mapped: a log that gets shorter while it is shown would crash the whole program.
 class TextFile {
  public:
   static constexpr qint64 kMost = qint64{256} * 1024 * 1024;
 
-  explicit TextFile(QByteArray utf8, QString encoding = {}, bool isCut = false);
+  enum class Content : std::uint8_t { kText, kBytes };
+
+  explicit TextFile(QByteArray utf8, QString encoding = {}, bool isCut = false,
+                    Content content = Content::kText);
 
   const QByteArray& data() const { return data_; }
 
   qint64 lineCount() const { return static_cast<qint64>(starts_.size()); }
+
+  bool isBinary() const { return content_ == Content::kBytes; }
 
   // Without the line break.
   QByteArrayView line(qint64 index) const;
@@ -44,18 +50,21 @@ class TextFile {
   qint64 longest_ = 0;
   QString encoding_;
   bool isCut_;
+  Content content_;
 };
 
 struct TextRequest {
   QByteArray path;
   qint64 most = TextFile::kMost;  // bytes to read
+  bool takesBytes = false;        // also what is no text, instead of an error
 };
 
 // The bytes of a text file, turned into UTF-8.
 struct RawText {
   QByteArray utf8;
   QString encoding;
-  bool isCut = false;  // whether the file goes on, after a whole line
+  bool isCut = false;     // whether the file goes on, after a whole line
+  bool isBinary = false;  // then it is not UTF-8, but what is in the file
 };
 
 // Reads a file. Publishes its beginning as soon as that is there, if it is a long one.

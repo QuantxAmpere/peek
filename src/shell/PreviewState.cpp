@@ -19,10 +19,12 @@ void PreviewState::setInstance(PreviewState* instance) {
   instanceSlot() = instance;
 }
 
-void PreviewState::setContent(Document* document, const QString& name, const QString& position) {
+void PreviewState::setContent(Document* document, const QString& name, const QString& position,
+                              const QString& side) {
   document_ = document;
   name_ = name;
   position_ = position;
+  side_ = side;
   Q_EMIT contentChanged();
 }
 

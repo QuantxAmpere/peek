@@ -57,6 +57,36 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     spacing: 12
 
+    Choice {
+      anchors.verticalCenter: parent.verticalCenter
+      options: [
+        {
+          "value": "text",
+          "label": "Text"
+        },
+        {
+          "value": "binary",
+          "label": "Binary"
+        }
+      ]
+      takesFocus: false
+      value: Preview.side
+      visible: Preview.side !== ""
+
+      onChosen: value => {
+        if (value !== Preview.side)
+          Preview.sideSwitched();
+      }
+
+      HoverHandler {
+        id: sideHover
+      }
+      ToolTip {
+        key: "Tab"
+        shown: sideHover.hovered
+        text: "Text or bytes"
+      }
+    }
     Label {
       anchors.verticalCenter: parent.verticalCenter
       color: Theme.textDim

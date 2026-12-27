@@ -36,12 +36,27 @@ TEST_CASE("Missing and broken settings are the defaults") {
     write(path, "{broken");
   }
   SECTION("wrong types") {
-    write(path, R"({"focusAfterOpen": 3, "animations": "no", "terminal": ""})");
+    write(
+        path,
+        R"({"focusAfterOpen": 3, "animations": "no", "terminal": "", "textSize": "large", "binaryTextSize": null, "rememberZoom": 1})");
   }
   const Settings settings(jobs, path);
   CHECK(settings.focusAfterOpen() == u"program"_s);
   CHECK(settings.animations());
   CHECK(settings.terminal() == u"kitty --single-instance"_s);
+  CHECK(settings.textSize() == 13);
+  CHECK(settings.binaryTextSize() == 13);
+  CHECK(settings.rememberZoom());
+}
+
+TEST_CASE("Text sizes have limits") {
+  const QTemporaryDir folder;
+  const QString path = folder.filePath(u"settings.json"_s);
+  write(path, R"({"textSize": 1000, "binaryTextSize": -3})");
+  JobPool jobs;
+  const Settings settings(jobs, path);
+  CHECK(settings.textSize() == 48);
+  CHECK(settings.binaryTextSize() == 6);
 }
 
 TEST_CASE("Saving keeps what peek does not know") {

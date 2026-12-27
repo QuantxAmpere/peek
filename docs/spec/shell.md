@@ -6,8 +6,9 @@ One `QQuickWindow` for the whole life of the daemon, with application id `peek`,
 (`Qt::FramelessWindowHint`; Hyprland draws border, shadow and rounding). It is hidden and shown, never destroyed, with
 `setPersistentGraphics(true)` and `setPersistentSceneGraph(true)`.
 
-- Size: the one from last time, otherwise 72 % of the monitor's width and height, at most 1800x1200, at least 640x420. It does
-  not change when moving between files.
+- Size: the one that someone last gave it, otherwise 72 % of the monitor's width and height, at most 1800x1200, at least 640x420. It
+  does not change when moving between files. It is kept in `state.json`, so it survives a restart. On a monitor that is too small
+  for it, the window is smaller for as long as it is there, and the size is not forgotten.
 - The compositor centers it and puts it on the current workspace (window rule in [packaging.md](packaging.md)).
 - Moving: dragging the header calls `startSystemMove()`. Resizing: `startSystemResize()` at the edges, 6 pixels wide.
 - When the compositor closes the window, that is the same as Escape.
@@ -25,6 +26,7 @@ Letters are matched by the character they type, not by their position.
 | `+` `-`, with or without Shift, `ctrl` + wheel | Zoom; in text-based viewers the text size |
 | `0` | Back to the normal zoom |
 | `,` | Settings |
+| Tab | Text or bytes, for files that can be seen as both; see below |
 
 `h` `j` `k` `l` and the arrows always do the same as each other:
 
@@ -40,6 +42,17 @@ Letters are matched by the character they type, not by their position.
 | G-code | ↑ ↓ layers, ← → moves | Zoom at the pointer | `s` play, `c` colors, `t` travel moves, `f` fit, Page Up / Down ten layers, Home / End |
 
 Scrolling with a held key is one continuous movement, not steps. The wheel over the volume button changes the volume.
+
+## Text and bytes
+
+Everything that is text (code, Markdown, JSON, CSV) can also be seen as bytes, and everything unknown also as text. Whoever teaches
+what a file is needs the first, and a file with a strange name the second. The header shows a switch with the two sides, "Text" and
+"Binary"; a click on it or Tab changes the side. That counts for this file: the next one opens the way that fits it best.
+
+- `ViewerType::side` says how a viewer shows a file. The other side of text is the viewer `binary` (all bytes, nothing else), the
+  other side of everything unknown is the viewer `code`, and back leads to the viewer that the file would get anyway.
+- Files with a viewer for something else (images, PDF, 3D, …) have no switch.
+- A file that could not be opened shows the error card with its bytes, and can be read as text from there.
 
 ## Opening
 
@@ -96,6 +109,14 @@ are picked up while running.
 | `videoWaveform` | `false` | "Show the waveform in videos" |
 | `animations` | `true` | "Animations" |
 | `terminal` | `kitty --single-instance` | "Terminal for programs that need one" |
+| `textSize`: pixels, 6 to 48 | 13 | "Text size" |
+| `binaryTextSize`: pixels, 6 to 48 | 13 | "Text size of the binary view" |
+| `rememberZoom` | `true` | "Remember the text size after zooming" |
+
+**Text sizes.** `TextSizes` in `ui/` has two of them, one for everything that is rows of text (code, Markdown, JSON, tables, lists of
+files) and one for bytes. Each begins with the size from the settings; `+`, `-` and `ctrl` + wheel change it for all viewers of its
+kind, and `0` goes back. With `rememberZoom`, the zoomed size is kept in `state.json`; without, the next file starts with the size
+from the settings. A new size in the settings counts at once. The first row that is seen stays where it is.
 
 The gear in the header opens the dialog: a panel in the middle over the dimmed preview, every change applies and saves at
 once, Escape or a click outside closes it. It can be used with Tab, arrows and Return alone.

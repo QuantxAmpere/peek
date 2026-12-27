@@ -1,5 +1,7 @@
 #include "core/Settings.hpp"
 
+#include <algorithm>
+
 namespace peek {
 namespace {
 
@@ -11,6 +13,11 @@ constexpr auto kAutoplay = "autoplay"_L1;
 constexpr auto kVideoWaveform = "videoWaveform"_L1;
 constexpr auto kAnimations = "animations"_L1;
 constexpr auto kTerminal = "terminal"_L1;
+constexpr auto kTextSize = "textSize"_L1;
+constexpr auto kBinaryTextSize = "binaryTextSize"_L1;
+constexpr auto kRememberZoom = "rememberZoom"_L1;
+
+constexpr int kDefaultTextSize = 13;
 
 }  // namespace
 
@@ -40,6 +47,18 @@ QString Settings::terminal() const {
   return command.isEmpty() ? u"kitty --single-instance"_s : command;
 }
 
+int Settings::textSize() const {
+  return size(kTextSize);
+}
+
+int Settings::binaryTextSize() const {
+  return size(kBinaryTextSize);
+}
+
+bool Settings::rememberZoom() const {
+  return file_.value(kRememberZoom).toBool(true);
+}
+
 void Settings::setFocusAfterOpen(const QString& target) {
   set(kFocusAfterOpen, target);
 }
@@ -58,6 +77,22 @@ void Settings::setAnimations(bool enabled) {
 
 void Settings::setTerminal(const QString& command) {
   set(kTerminal, command);
+}
+
+void Settings::setTextSize(int pixels) {
+  set(kTextSize, std::clamp(pixels, kSmallestText, kLargestText));
+}
+
+void Settings::setBinaryTextSize(int pixels) {
+  set(kBinaryTextSize, std::clamp(pixels, kSmallestText, kLargestText));
+}
+
+void Settings::setRememberZoom(bool enabled) {
+  set(kRememberZoom, enabled);
+}
+
+int Settings::size(QLatin1StringView key) const {
+  return std::clamp(file_.value(key).toInt(kDefaultTextSize), kSmallestText, kLargestText);
 }
 
 void Settings::set(QLatin1StringView key, const QJsonValue& value) {

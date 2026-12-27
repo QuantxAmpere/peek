@@ -20,7 +20,7 @@ void TextContent::setFile(std::shared_ptr<const TextFile> file) {
 }
 
 void TextContent::setLanguage(const QByteArray& language, JobPriority priority) {
-  if (language.isEmpty() || !file_) return;
+  if (language.isEmpty() || !file_ || file_->isBinary()) return;
   parsing_ = jobs_.run(
       priority, this,
       [file = file_, language](const std::stop_token& stop) {
@@ -43,7 +43,10 @@ void TextContent::setPriority(JobPriority priority) {
 }
 
 double TextContent::longestLine() const {
-  return file_ ? static_cast<double>(std::min<qint64>(file_->longestLine(), LineText::kMost)) : 0;
+  if (!file_) return 0;
+  constexpr qint64 kPerByte = 4;  // <ff>
+  const qint64 longest = file_->longestLine() * (file_->isBinary() ? kPerByte : 1);
+  return static_cast<double>(std::min<qint64>(longest, LineText::kMost));
 }
 
 void TextContent::askFor(qint64 block) {
@@ -72,7 +75,8 @@ void TextContent::pieces(qint64 row, const RowMetrics& metrics, std::vector<RowP
   if (colors == colors_.end()) askFor(row / kBlock);
   const auto inBlock = static_cast<std::size_t>(row % kBlock);
   const bool isColored = colors != colors_.end() && inBlock < colors->second.size();
-  LineText line = showLine(file_->line(row), isColored ? colors->second[inBlock] : kNone);
+  LineText line = file_->isBinary() ? showBytes(file_->line(row))
+                                    : showLine(file_->line(row), isColored ? colors->second[inBlock] : kNone);
   const TextStyle plain{.ink = Ink::kCodeText};
   if (line.text.size() <= kWide) {
     into.push_back(

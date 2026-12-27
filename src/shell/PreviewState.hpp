@@ -17,6 +17,8 @@ class PreviewState : public QObject {
   Q_PROPERTY(peek::Document* document READ document NOTIFY contentChanged)
   Q_PROPERTY(QString name READ name NOTIFY contentChanged)
   Q_PROPERTY(QString position READ position NOTIFY contentChanged)
+  // "text" or "binary" for files that can be switched between the two, else empty.
+  Q_PROPERTY(QString side READ side NOTIFY contentChanged)
   Q_PROPERTY(bool open READ isOpen NOTIFY openChanged)
   Q_PROPERTY(bool settingsOpen READ settingsOpen WRITE setSettingsOpen NOTIFY settingsOpenChanged)
 
@@ -34,11 +36,13 @@ class PreviewState : public QObject {
 
   QString position() const { return position_; }
 
+  QString side() const { return side_; }
+
   bool isOpen() const { return open_; }
 
   bool settingsOpen() const { return settingsOpen_; }
 
-  void setContent(Document* document, const QString& name, const QString& position);
+  void setContent(Document* document, const QString& name, const QString& position, const QString& side);
   void setOpen(bool open);
   void setSettingsOpen(bool open);
 
@@ -51,6 +55,7 @@ class PreviewState : public QObject {
 
   // From the interface
   void closeRequested();
+  void sideSwitched();
   void moveRequested();
   void resizeRequested(int edges);
   void linkOpened(const QUrl& url);
@@ -59,6 +64,7 @@ class PreviewState : public QObject {
   Document* document_ = nullptr;
   QString name_;
   QString position_;
+  QString side_;
   bool open_ = false;
   bool settingsOpen_ = false;
 };

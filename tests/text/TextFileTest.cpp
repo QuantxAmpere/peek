@@ -86,3 +86,26 @@ TEST_CASE("Files that are no texts") {
   CHECK_FALSE(loadText({.path = folder.write(QByteArray("a\0b", 3))}, {}, [](const auto& /*beginning*/) {}));
   CHECK_FALSE(loadText({.path = "/nothing/here"}, {}, [](const auto& /*beginning*/) {}));
 }
+
+TEST_CASE("Bytes that are no text are an error, or stay what they are") {
+  const Folder folder;
+  const QByteArray content = QByteArray(
+                                 "\x7f"
+                                 "ELF\0\r\n\xff",
+                                 8) +
+                             QByteArray(10'000, 'x');
+  const QByteArray path = folder.write(content);
+  CHECK_FALSE(loadText({.path = path}, {}, [](const auto&) {}));
+  const auto file = loadText({.path = path, .takesBytes = true}, {}, [](const auto&) {});
+  REQUIRE(file);
+  CHECK((*file)->isBinary());
+  CHECK((*file)->data() == content);
+  // A line that is very long goes on in the next one, and nothing of it is lost.
+  REQUIRE((*file)->lineCount() == 4);
+  CHECK((*file)->line(0) == QByteArrayView("\x7f"
+                                           "ELF\0\r",
+                                           6));
+  CHECK((*file)->line(1).size() == 4096);
+  CHECK((*file)->line(2).size() == 4096);
+  CHECK((*file)->line(3).size() == 1809);
+}

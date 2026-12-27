@@ -20,6 +20,7 @@ enum class Action : std::uint8_t {
   kPreviousRow,
   kNextColumn,
   kSettings,
+  kSwitchSide,
   // For the viewer
   kZoomIn,
   kZoomOut,

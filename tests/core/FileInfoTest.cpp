@@ -90,3 +90,23 @@ TEST_CASE("A file that may not be read is still described") {
   REQUIRE(info.problem);
   CHECK(info.problem->kind == Error::Kind::kNoPermission);
 }
+
+TEST_CASE("Text is recognized by what is in the file") {
+  const Folder folder;
+  CHECK(folder.write("code.py.bak", "print('hello')\n").isText);
+  CHECK(folder.write("log", "\x1b[31mred\x1b[0m\tgr\xc3\xbc\xc3\x9f\r\n").isText);
+  CHECK(folder.write("cut", QByteArray(4095, 'x') + "\xc3\xbc").isText);
+  CHECK(folder
+            .write("utf16", QByteArray("\xff\xfe"
+                                       "a\0",
+                                       4))
+            .isText);
+  CHECK_FALSE(folder.write("zero", QByteArray("a\0", 2)).isText);
+  CHECK_FALSE(folder
+                  .write("bytes",
+                         "abc\xff\xfe"
+                         "abcdef")
+                  .isText);
+  CHECK_FALSE(folder.write("control", "\x01\x02 text").isText);
+  CHECK_FALSE(folder.write("empty", "").isText);
+}

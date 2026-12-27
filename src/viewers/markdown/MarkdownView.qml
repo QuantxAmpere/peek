@@ -12,7 +12,8 @@ Viewer {
 
   readonly property real column: Math.min(820, width - 64)
   readonly property MarkdownDocument markdown: document as MarkdownDocument
-  property real size: 1
+  // Its text is 16 pixels large where other text is 13.
+  readonly property real size: TextSizes.text.pixels / 13
   property bool wantsSource: false
 
   function act(name: string, pressed: bool, held: bool) {
@@ -27,11 +28,11 @@ Viewer {
       return;
     }
     if (pressed && name === "zoomIn")
-      resize(size * 1.1);
+      TextSizes.text.zoomBy(1);
     else if (pressed && name === "zoomOut")
-      resize(size / 1.1);
+      TextSizes.text.zoomBy(-1);
     else if (pressed && name === "zoomReset")
-      resize(1);
+      TextSizes.text.reset();
     else
       scroller.act(name, pressed, held);
   }
@@ -46,20 +47,16 @@ Viewer {
     if (url.toString() !== "")
       Preview.linkOpened(url);
   }
-  function resize(to: real) {
-    size = Math.max(0.5, Math.min(3, to));
-  }
   function updateView() {
     markdown?.setView(column * Math.max(1, size), size);
   }
 
   scrollY: wantsSource ? source.scroller.position : scroller.position
-  zoom: size
+  zoom: TextSizes.text.zoom
 
   onColumnChanged: updateView()
   onDocumentChanged: {
     wantsSource = false;
-    size = 1;
     if (!document)
       return;
     updateView();
@@ -156,7 +153,7 @@ Viewer {
         reveal.finish();
         if (event.modifiers & Qt.ControlModifier) {
           const steps = event.pixelDelta.y !== 0 ? event.pixelDelta.y / 40 : event.angleDelta.y / 120;
-          root.resize(root.size * Math.pow(1.1, steps));
+          TextSizes.text.zoomBy(steps);
           return;
         }
         scroller.wheel(event.angleDelta.y, event.pixelDelta.y, event.phase);

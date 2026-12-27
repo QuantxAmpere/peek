@@ -15,6 +15,8 @@ constexpr qint64 kFirst = qint64{256} * 1024;
 constexpr qint64 kPiece = qint64{8} * 1024 * 1024;
 constexpr qint64 kRoom = 16;  // for those who want to put something behind the text
 constexpr qint64 kLooksBinary = qint64{8} * 1024;
+// Bytes may go on for a long time without a line break. This many can be shown in a line, whatever they are.
+constexpr qint64 kLongestOfBytes = 4096;
 
 // What Windows-1252 has where Latin-1 has control characters.
 constexpr std::array<char16_t, 32> kWindows = {
@@ -38,8 +40,8 @@ qsizetype wholeLines(QByteArrayView bytes) {
 
 }  // namespace
 
-TextFile::TextFile(QByteArray utf8, QString encoding, bool isCut)
-    : data_(std::move(utf8)), encoding_(std::move(encoding)), isCut_(isCut) {
+TextFile::TextFile(QByteArray utf8, QString encoding, bool isCut, Content content)
+    : data_(std::move(utf8)), encoding_(std::move(encoding)), isCut_(isCut), content_(content) {
   const char* const begin = data_.constData();
   const char* const end = begin + data_.size();
   starts_.reserve(static_cast<std::size_t>((data_.size() / 40) + 1));
@@ -47,9 +49,11 @@ TextFile::TextFile(QByteArray utf8, QString encoding, bool isCut)
   while (at < end) {
     starts_.push_back(static_cast<std::uint32_t>(at - begin));
     const auto* next = static_cast<const char*>(std::memchr(at, '\n', static_cast<std::size_t>(end - at)));
-    const char* const stop = next == nullptr ? end : next;
+    const char* stop = next == nullptr ? end : next;
+    const bool isTooLong = isBinary() && stop - at > kLongestOfBytes;
+    if (isTooLong) stop = at + kLongestOfBytes;
     longest_ = std::max<qint64>(longest_, stop - at);
-    at = stop + 1;
+    at = isTooLong ? stop : stop + 1;
   }
   if (starts_.empty()) starts_.push_back(0);
 }
@@ -58,7 +62,7 @@ QByteArrayView TextFile::line(qint64 index) const {
   const qint64 from = lineStart(index);
   qint64 to = index + 1 < lineCount() ? lineStart(index + 1) : data_.size();
   if (to > from && data_[to - 1] == '\n') --to;
-  if (to > from && data_[to - 1] == '\r') --to;
+  if (to > from && data_[to - 1] == '\r' && !isBinary()) --to;
   return QByteArrayView(data_).sliced(from, to - from);
 }
 
@@ -89,7 +93,9 @@ Result<std::shared_ptr<const TextFile>> loadText(
     const TextRequest& request, const std::stop_token& stop,
     const std::function<void(std::shared_ptr<const TextFile>)>& publish) {
   const auto index = [](RawText text) {
-    return std::make_shared<const TextFile>(std::move(text.utf8), std::move(text.encoding), text.isCut);
+    const auto content = text.isBinary ? TextFile::Content::kBytes : TextFile::Content::kText;
+    return std::make_shared<const TextFile>(std::move(text.utf8), std::move(text.encoding), text.isCut,
+                                            content);
   };
   return readText(request, stop, [&](RawText beginning) { publish(index(std::move(beginning))); })
       .transform(index);
@@ -100,7 +106,9 @@ Result<RawText> readText(const TextRequest& request, const std::stop_token& stop
   QFile file(QFile::decodeName(request.path));
   if (!file.open(QIODevice::ReadOnly)) return std::unexpected(Error::fromErrno(errno));
   QByteArray bytes = file.read(std::min(kFirst, request.most));
-  if (!hasUtf16Mark(bytes) && bytes.first(std::min(kLooksBinary, bytes.size())).contains('\0')) {
+  const bool isBinary =
+      !hasUtf16Mark(bytes) && bytes.first(std::min(kLooksBinary, bytes.size())).contains('\0');
+  if (isBinary && !request.takesBytes) {
     return std::unexpected(
         Error{.kind = Error::Kind::kBroken, .detail = u"It has bytes that no text has."_s});
   }
@@ -109,8 +117,8 @@ Result<RawText> readText(const TextRequest& request, const std::stop_token& stop
   if (size > bytes.size()) {
     QByteArray head = bytes;
     head.truncate(hasUtf16Mark(bytes) ? bytes.size() & ~qsizetype{1} : wholeLines(bytes));
-    head = toUtf8(std::move(head), encoding);
-    publish({.utf8 = std::move(head), .encoding = encoding, .isCut = true});
+    if (!isBinary) head = toUtf8(std::move(head), encoding);
+    publish({.utf8 = std::move(head), .encoding = encoding, .isCut = true, .isBinary = isBinary});
   }
   bytes.reserve(size + kRoom);
   while (bytes.size() < size && !stop.stop_requested()) {
@@ -121,8 +129,8 @@ Result<RawText> readText(const TextRequest& request, const std::stop_token& stop
   const bool isCut = !file.atEnd();
   if (isCut && !hasUtf16Mark(bytes)) bytes.truncate(wholeLines(bytes));
   encoding.clear();
-  bytes = toUtf8(std::move(bytes), encoding);
-  return RawText{.utf8 = std::move(bytes), .encoding = encoding, .isCut = isCut};
+  if (!isBinary) bytes = toUtf8(std::move(bytes), encoding);
+  return RawText{.utf8 = std::move(bytes), .encoding = encoding, .isCut = isCut, .isBinary = isBinary};
 }
 
 }  // namespace peek

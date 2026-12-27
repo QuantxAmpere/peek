@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 
 namespace peek {
 namespace {
@@ -57,10 +58,26 @@ QString programOf(QByteArrayView firstLine) {
   return program;
 }
 
+// "code.py" of "code.py.bak" and "code.py~".
+QString original(QString name) {
+  static const QSet<QString> kCopies = {u"backup"_s, u"bak"_s,  u"disabled"_s, u"dist"_s, u"example"_s,
+                                        u"old"_s,    u"orig"_s, u"sample"_s,   u"save"_s};
+  while (true) {
+    const qsizetype dot = name.lastIndexOf(u'.');
+    if (name.size() > 1 && name.endsWith(u'~'))
+      name.chop(1);
+    else if (dot > 0 && kCopies.contains(name.sliced(dot + 1).toLower()))
+      name.truncate(dot);
+    else
+      return name;
+  }
+}
+
 }  // namespace
 
-QByteArray languageOf(const QString& fileName, QByteArrayView firstLine) {
+QByteArray languageOf(const QString& name, QByteArrayView firstLine) {
   const Table& all = table();
+  const QString fileName = original(name);
   if (const auto found = all.names.constFind(fileName); found != all.names.cend()) return *found;
   const QString extension = QFileInfo(fileName).suffix().toLower();
   if (const auto found = all.extensions.constFind(extension); found != all.extensions.cend()) return *found;

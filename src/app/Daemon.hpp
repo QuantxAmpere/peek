@@ -18,6 +18,7 @@
 #include "theme/Motion.hpp"
 #include "theme/Theme.hpp"
 #include "ui/FileIcons.hpp"
+#include "ui/TextSizes.hpp"
 
 namespace peek {
 
@@ -59,6 +60,7 @@ class Daemon : public QObject {
   Theme theme_;
   Motion motion_;
   PreviewState previewState_;
+  TextSizes textSizes_;
   FileIcons fileIcons_;
   ViewerRegistry registry_;
   std::unique_ptr<Compositor> compositor_;

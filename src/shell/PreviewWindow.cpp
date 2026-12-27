@@ -22,6 +22,18 @@ constexpr QSize kLargest(1800, 1200);
 constexpr QSize kSmallest(640, 420);
 constexpr double kPartOfMonitor = 0.72;
 
+QString sideName(Side side) {
+  switch (side) {
+    case Side::kText:
+      return u"text"_s;
+    case Side::kBinary:
+      return u"binary"_s;
+    case Side::kNone:
+      break;
+  }
+  return {};
+}
+
 bool isForShell(Action action) {
   return actionName(action).isEmpty();
 }
@@ -64,7 +76,7 @@ void PreviewWindow::present(const Content& content) {
   if (content.viewer != nullptr) keys_ = content.viewer->keys;
   QString position;
   if (content.count > 1) position = u"%1 / %2"_s.arg(content.index + 1).arg(content.count);
-  state_.setContent(content.document, content.name, position);
+  state_.setContent(content.document, content.name, position, sideName(content.side));
   if (viewer != nullptr) {
     viewer->setProperty("document", QVariant::fromValue(content.document));
     viewer->setVisible(true);
@@ -74,7 +86,8 @@ void PreviewWindow::present(const Content& content) {
 }
 
 void PreviewWindow::open() {
-  resize(openingSize());
+  offered_ = openingSize();
+  resize(offered_);
   awaitsFirstFrame_ = true;
   state_.setOpen(true);
   trace::event("show");
@@ -161,7 +174,11 @@ void PreviewWindow::keyReleaseEvent(QKeyEvent* event) {
 
 void PreviewWindow::resizeEvent(QResizeEvent* event) {
   QQuickView::resizeEvent(event);
-  if (!isVisible() || !state_.isOpen()) return;
+  if (!isVisible() || !state_.isOpen() || windowStates().testFlag(Qt::WindowFullScreen)) return;
+  // Only a size that someone chose counts. The one that it opened with may have been made to fit a smaller
+  // monitor.
+  if (size() == offered_) return;
+  offered_ = {};
   memory_.setValue("windowWidth"_L1, width());
   memory_.setValue("windowHeight"_L1, height());
 }

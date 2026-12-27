@@ -22,13 +22,16 @@ const ViewerType CodeDocument::kType = {
           if (!info.isLocal() || !info.isRegular() || info.stat.stx_size == 0) return 0;
           if (info.mime.inherits(u"text/plain"_s)) return 5;
           // Many names say what is inside although the desktop does not know that it is text.
-          return languageOf(info.name(), {}).isEmpty() ? 0 : 4;
+          if (!languageOf(info.name(), {}).isEmpty()) return 4;
+          // And then there are copies like notes.txt.bak, and names that say nothing at all.
+          return info.isText ? 2 : 0;
         },
     .create = [](const FileInfo& info, const Context& context) -> std::unique_ptr<Document> {
       return std::make_unique<CodeDocument>(info, context);
     },
     .preload = Preload::kAlways,
     .keys = KeyGroup::kDocument,
+    .side = Side::kText,
     .warmUp = ":/qt/qml/Peek/Viewers/Code/warmup.cpp.txt",
 };
 
@@ -46,8 +49,8 @@ void CodeDocument::start(JobPriority priority, qint64 most) {
   isPostponed_ = false;
   loading_ = jobs_.run(
       priority, this,
-      [request = TextRequest{.path = info().path, .most = most}](const std::stop_token& stop,
-                                                                 Emitter<std::pair<Loaded, bool>>& emit) {
+      [request = TextRequest{.path = info().path, .most = most, .takesBytes = true}](
+          const std::stop_token& stop, Emitter<std::pair<Loaded, bool>>& emit) {
         Loaded whole = loadText(request, stop, [&emit](std::shared_ptr<const TextFile> beginning) {
           emit({std::move(beginning), false});
         });

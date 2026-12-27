@@ -28,7 +28,7 @@ Viewer {
 
   scrollX: (showsSource ? source : tree).sideways.position
   scrollY: (showsSource ? source : tree).scroller.position
-  zoom: (showsSource ? source : tree).fontSize / tree.defaultSize
+  zoom: tree.size.zoom
 
   onBrokenChanged: {
     if (broken)

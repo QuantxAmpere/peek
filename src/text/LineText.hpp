@@ -17,6 +17,9 @@ struct LineText {
   std::vector<TextSpan> spans;
 };
 
+// A line of something that is no text, the way vim shows it: ^@ for a zero, <ff> for what is not UTF-8.
+LineText showBytes(QByteArrayView line);
+
 LineText showLine(QByteArrayView line, const std::vector<ByteSpan>& spans);
 
 }  // namespace peek

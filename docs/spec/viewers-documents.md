@@ -58,12 +58,16 @@ Presentations open with one slide filling the window, and Page Down goes slide b
 
 ## Text and code
 
-Everything that inherits `text/plain`, plus known names (`Makefile`, `.gitignore`, `*.scad`, …).
+Everything that inherits `text/plain`, plus known names (`Makefile`, `.gitignore`, `*.scad`, …), plus whatever no other viewer wants
+and has nothing but text in its first 4 KB. The endings of copies (`.bak`, `.orig`, `~`, …) do not count: `code.py.bak` is Python.
 
 - **Loading:** read the file into memory (`TextFile`). It is not mapped: a log that gets shorter while it is shown would crash
   the whole program. Text if the first 8 KB have no NUL byte. UTF-8 if valid, UTF-16 with a byte order mark, else
   Windows-1252. The first 256 KB show as soon as they are there. Over 256 MB: the first 256 MB and a note.
   Preloading reads at most 16 MB.
+- **Files that are no text** open here as well if someone asks for that ([shell.md](shell.md#text-and-bytes)). They show up the way
+  vim shows them: `^@` for a zero, `^A` for other control characters, `<ff>` for what is not UTF-8, in colors of their own. After
+  4096 bytes without a line break, the next line begins.
 - **Showing:** `TextView`, on `codeBackground`: a `RowsView` with line numbers, tab width 4. Lines are not wrapped; they scroll
   sideways and are cut after 20 000 characters. Of lines over 1000 characters only the visible part is laid out.
 - **Highlighting:** tree-sitter, in a job, up to 5 MB. The plain text shows first. The query runs for blocks of 128 lines when

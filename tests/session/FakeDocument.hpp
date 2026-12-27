@@ -47,14 +47,15 @@ class FakeDocument : public Document {
 };
 
 inline ViewerType fakeType(QByteArrayView name, int (*match)(const FileInfo&),
-                           Preload preload = Preload::kAlways) {
+                           Preload preload = Preload::kAlways, Side side = Side::kNone) {
   return {.name = name,
           .qml = {},
           .match = match,
           .create = [](const FileInfo& info, const Context&) -> std::unique_ptr<Document> {
             return std::make_unique<FakeDocument>(info);
           },
-          .preload = preload};
+          .preload = preload,
+          .side = side};
 }
 
 inline FileInfo fakeFile(const QByteArray& uri) {
@@ -62,6 +63,8 @@ inline FileInfo fakeFile(const QByteArray& uri) {
   info.uri = uri;
   info.path = "/fake";
   info.exists = true;
+  info.stat.stx_mode = S_IFREG;
+  info.head = "head";
   return info;
 }
 

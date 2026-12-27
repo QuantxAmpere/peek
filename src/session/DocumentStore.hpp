@@ -21,8 +21,8 @@ class DocumentStore {
   void preload(const FileInfo& info);
   void cancelPreload();
   // The document for a file that is about to be shown, preloaded if possible. It becomes the shown one with
-  // show().
-  const Entry& open(const FileInfo& info);
+  // show(). Without a `type`, the one that fits best.
+  const Entry& open(const FileInfo& info, const ViewerType* type = nullptr);
   // From now on `document` is the visible one; it has to come from open(). Lets go of old ones. Null for
   // none.
   void show(const Document* document);
@@ -38,8 +38,8 @@ class DocumentStore {
  private:
   using Entries = std::vector<std::unique_ptr<Entry>>;
 
-  Entry* find(const FileKey& key);
-  Entry& create(const FileInfo& info, JobPriority priority);
+  Entry* find(const FileKey& key, const ViewerType& type);
+  Entry& create(const FileInfo& info, const ViewerType& type, JobPriority priority);
   void prune();
 
   const ViewerRegistry& registry_;

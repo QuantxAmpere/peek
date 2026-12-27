@@ -12,8 +12,9 @@ constexpr std::size_t kMaxRemembered = 4;
 }  // namespace
 
 void DocumentStore::preload(const FileInfo& info) {
-  const Entry* known = find(info.key());
-  if (known == nullptr) known = &create(info, JobPriority::kPreload);
+  const ViewerType& type = registry_.find(info);
+  const Entry* known = find(info.key(), type);
+  if (known == nullptr) known = &create(info, type, JobPriority::kPreload);
   preloaded_ = known->document.get();
   prune();
 }
@@ -23,9 +24,10 @@ void DocumentStore::cancelPreload() {
   prune();
 }
 
-const DocumentStore::Entry& DocumentStore::open(const FileInfo& info) {
-  Entry* entry = find(info.key());
-  if (entry == nullptr) entry = &create(info, JobPriority::kInteractive);
+const DocumentStore::Entry& DocumentStore::open(const FileInfo& info, const ViewerType* type) {
+  const ViewerType& viewer = type == nullptr ? registry_.find(info) : *type;
+  Entry* entry = find(info.key(), viewer);
+  if (entry == nullptr) entry = &create(info, viewer, JobPriority::kInteractive);
   opening_ = entry->document.get();
   // To the end: it is the last used one now.
   const auto position = std::ranges::find(entries_, entry, &std::unique_ptr<Entry>::get);
@@ -47,14 +49,14 @@ void DocumentStore::clear() {
   std::erase_if(entries_, [this](const auto& entry) { return entry->document.get() != shown_; });
 }
 
-DocumentStore::Entry* DocumentStore::find(const FileKey& key) {
+DocumentStore::Entry* DocumentStore::find(const FileKey& key, const ViewerType& type) {
   const auto entry = std::ranges::find_if(
-      entries_, [&key](const auto& each) { return each->document->info().key() == key; });
+      entries_, [&](const auto& each) { return each->type == &type && each->document->info().key() == key; });
   return entry == entries_.end() ? nullptr : entry->get();
 }
 
-DocumentStore::Entry& DocumentStore::create(const FileInfo& info, JobPriority priority) {
-  const ViewerType& type = registry_.find(info);
+DocumentStore::Entry& DocumentStore::create(const FileInfo& info, const ViewerType& type,
+                                            JobPriority priority) {
   auto entry = std::make_unique<Entry>(Entry{.type = &type, .document = type.create(info, context_)});
   entry->document->load(priority);
   return *entries_.emplace_back(std::move(entry));

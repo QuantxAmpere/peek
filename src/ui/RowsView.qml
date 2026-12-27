@@ -15,15 +15,17 @@ Item {
   // Where the pointer may click; asks `isClickable(row, x)`.
   property var clickable: null
   property bool code: false
+  readonly property real contentHeight: inset + (rows?.count ?? 0) * rowHeight + (header ? 0 : 8)
   property real contentWidth: 0
+  // What the widths of columns are measured for.
   readonly property real defaultSize: 13
-  property real fontSize: defaultSize
+  readonly property real fontSize: size.pixels
   readonly property real gutter: numbered ? Math.max(3, String(rows?.count ?? 0).length) * lines.characterWidth
                                             + 28 : padding
   property RowProvider header: null
   readonly property real headerHeight: header ? rowHeight + 4 : 0
   // Above the first row.
-  readonly property real inset: header ? 0 : 8
+  property real inset: header ? 0 : 8
   property bool numbered: false
   property real padding: 16
   readonly property real rowHeight: Math.round(fontSize * rowScale)
@@ -31,6 +33,7 @@ Item {
   property RowProvider rows: null
   readonly property alias scroller: scroller
   readonly property alias sideways: sideways
+  property TextSize size: TextSizes.text
   property alias striped: lines.striped
 
   signal clicked(row: real, x: real, modifiers: int)
@@ -45,35 +48,27 @@ Item {
       return true;
     case "zoomIn":
       if (pressed)
-        resize(fontSize * 1.1);
+        size.zoomBy(1);
       return true;
     case "zoomOut":
       if (pressed)
-        resize(fontSize / 1.1);
+        size.zoomBy(-1);
       return true;
     case "zoomReset":
       if (pressed)
-        resize(defaultSize);
+        size.reset();
       return true;
     }
     return scroller.act(name, pressed, held);
   }
   function goToRow(row: real) {
-    scroller.jumpTo(row * rowHeight - height / 3);
-  }
-
-  // The first row stays where it is.
-  function resize(size: real) {
-    const before = rowHeight;
-    fontSize = Math.max(6, Math.min(48, size));
-    scroller.transform(rowHeight / before, 0, scroller.content);
+    scroller.jumpTo(inset + row * rowHeight - height / 3);
   }
 
   // Another document: from its beginning, with a short reveal as soon as there is something.
   function restart() {
     scroller.jumpTo(0);
     sideways.jumpTo(0);
-    fontSize = defaultSize;
     reveal.restart();
   }
   function rowAt(y: real): real {
@@ -84,6 +79,21 @@ Item {
     return x - gutter + sideways.position;
   }
 
+  // The first row that is seen stays where it is, whoever changes the size.
+  onRowHeightChanged: {
+    const factor = rowHeight / keep.rowHeight;
+    keep.rowHeight = rowHeight;
+    if (scroller.position > inset)
+      scroller.transform(factor, inset * (1 - factor), contentHeight);
+  }
+
+  QtObject {
+    id: keep
+
+    property real rowHeight: 1
+
+    Component.onCompleted: rowHeight = root.rowHeight
+  }
   Rectangle {
     anchors.fill: parent
     color: root.background
@@ -91,7 +101,7 @@ Item {
   Scroller {
     id: scroller
 
-    content: (root.rows?.count ?? 0) * root.rowHeight + 2 * root.inset
+    content: root.contentHeight
     item: root
     view: root.height - root.headerHeight
   }
@@ -243,7 +253,7 @@ Item {
       reveal.finish();
       if (event.modifiers & Qt.ControlModifier) {
         const steps = event.pixelDelta.y !== 0 ? event.pixelDelta.y / 40 : event.angleDelta.y / 120;
-        root.resize(root.fontSize * Math.pow(1.1, steps));
+        root.size.zoomBy(steps);
         return;
       }
       const across = event.modifiers & Qt.ShiftModifier;

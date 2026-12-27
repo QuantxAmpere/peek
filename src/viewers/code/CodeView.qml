@@ -11,7 +11,7 @@ Viewer {
   }
 
   scrollY: text.scroller.position
-  zoom: text.fontSize / text.defaultSize
+  zoom: text.size.zoom
 
   onDocumentChanged: {
     if (document)

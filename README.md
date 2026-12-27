@@ -2,8 +2,8 @@
 
 Select a file in Thunar, press Space, and see it instantly. Like Quick Look on macOS, for Thunar on Hyprland.
 
-**Status:** Space, moving through files and opening them work. PDFs scroll smoothly and
-remember your place, images and drawings can be zoomed, panned and turned; of all other files, peek shows the details and the first bytes. The [specification](docs/spec/README.md#milestones) says what
+**Status:** PDFs, images, video, audio, Markdown, source code, JSON, CSV, 3D models, G-code, fonts, archives and folders work. Of all
+other files, peek shows the details and the bytes. STEP and Office files are next. The [specification](docs/spec/README.md#milestones) says what
 comes next, the [goal](goal.md) where it is going.
 
 ## Installing

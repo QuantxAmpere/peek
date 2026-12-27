@@ -9,6 +9,8 @@ Item {
 
   // [{value, label}]
   required property var options
+  // Whether the keyboard can get to it. In the frame around the viewers the keys belong to those.
+  property bool takesFocus: true
   required property string value
 
   signal chosen(string value)
@@ -20,7 +22,7 @@ Item {
       chosen(options[next].value);
   }
 
-  activeFocusOnTab: true
+  activeFocusOnTab: takesFocus
   height: 32
   width: row.width + 4
 
@@ -69,7 +71,8 @@ Item {
         }
         TapHandler {
           onTapped: {
-            root.forceActiveFocus();
+            if (root.takesFocus)
+              root.forceActiveFocus();
             root.chosen(option.modelData.value);
           }
         }

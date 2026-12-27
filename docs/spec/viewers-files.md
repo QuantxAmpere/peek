@@ -45,8 +45,11 @@ The viewer that always fits, also for empty files, sockets, devices, broken link
 
 - Icon at 128 pixels, name, kind in words (`QMimeType::comment()`), size (also exact), permissions, owner, dates, symlink target,
   and whether the link is broken.
-- For regular files the first 4 KB as hex and text, 16 bytes per line, with the usual colors: printable `text`, zero `textDim`, others
-  `accent`.
+- Below that, all bytes of a regular file as hex and text, 16 per line, with the usual colors: printable `text`, zero `textDim`, others
+  `accent`. `HexRows` has the first 4 KB from the start and reads the rest in pages of 64 KB when it is looked at, so a disk image
+  scrolls like a small file. The text size is one of its own ([shell.md](shell.md#settings)).
+- The same bytes without anything around them are the viewer `binary`, the other side of all text files
+  ([shell.md](shell.md#text-and-bytes)).
 - Files that are not local: name and address, and a note that only local files have a preview.
 - "Return opens it with <program>".
 

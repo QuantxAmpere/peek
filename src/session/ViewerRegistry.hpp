@@ -33,6 +33,9 @@ enum class Preload : std::uint8_t {
 // Which keys a viewer gets besides those that work everywhere.
 enum class KeyGroup : std::uint8_t { kDocument, kImage, kMedia, kModel, kGcode };
 
+// Files that can be read as text and as bytes have a switch between the two.
+enum class Side : std::uint8_t { kNone, kText, kBinary };
+
 struct ViewerType {
   QByteArrayView name;
   QUrl qml;                       // the root item has a property `document`
@@ -40,6 +43,7 @@ struct ViewerType {
   std::unique_ptr<Document> (*create)(const FileInfo&, const Context&);
   Preload preload = Preload::kAlways;
   KeyGroup keys = KeyGroup::kDocument;
+  Side side = Side::kNone;     // how it shows a file
   QByteArrayView warmUp = {};  // a small file in the resources to prepare it with, "." for a folder; else the
                                // program itself is used
 };
@@ -51,12 +55,18 @@ class ViewerRegistry {
 
   const ViewerType& find(const FileInfo& info) const;
 
+  // The viewer that shows the same file from the other side, instead of `shown`. Null if there is none.
+  // `hasFailed`: `shown` explains why the file could not be opened by the viewer that it belongs to.
+  const ViewerType* otherSide(const FileInfo& info, const ViewerType& shown, bool hasFailed) const;
+
   // The viewer for everything else, which also explains errors.
   const ViewerType& fallback() const { return types_.back(); }
 
   const std::vector<ViewerType>& types() const { return types_; }
 
  private:
+  const ViewerType* named(QByteArrayView name) const;
+
   std::vector<ViewerType> types_;
 };
 

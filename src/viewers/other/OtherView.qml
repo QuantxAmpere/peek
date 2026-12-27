@@ -5,41 +5,36 @@ import Peek.Theme
 import Peek.Ui
 import Peek.Viewers.Other
 
-// What is known about a file, and its first bytes. Also explains why a file could not be shown.
+// What is known about a file, and below that its bytes. Also explains why a file could not be shown.
 Viewer {
   id: root
 
   readonly property OtherDocument file: document as OtherDocument
 
   function act(name: string, pressed: bool, held: bool) {
-    switch (name) {
-    case "zoomIn":
-      if (pressed)
-        zoom = Math.min(3, zoom * 1.1);
-      return;
-    case "zoomOut":
-      if (pressed)
-        zoom = Math.max(0.5, zoom / 1.1);
-      return;
-    case "zoomReset":
-      zoom = 1;
-      return;
-    }
-    scroll.act(name, pressed, held);
+    hex.act(name, pressed, held);
   }
 
-  scrollY: scroll.scroller.position
+  scrollX: hex.sideways.position
+  scrollY: hex.scroller.position
+  zoom: hex.size.zoom
 
   onDocumentChanged: {
     if (document)
-      scroll.scroller.jumpTo(0);
+      hex.restart();
   }
 
-  ScrollArea {
-    id: scroll
+  HexView {
+    id: hex
 
     anchors.fill: parent
-    contentHeight: column.height + 64
+    bytes: root.file?.bytes ?? null
+    inset: column.height + 64
+    padding: column.x
+  }
+  Item {
+    anchors.fill: parent
+    clip: true
 
     Column {
       id: column
@@ -47,9 +42,10 @@ Viewer {
       readonly property real room: root.width - 64
 
       spacing: 32
-      width: Math.min(room, Math.max(620, hex.width))
+      width: Math.min(room, Math.max(620, hex.bytesWidth))
       x: Math.max(32, (root.width - width) / 2)
-      y: 32
+      // Whole pixels, so that text stays sharp.
+      y: 32 - Math.round(hex.scroller.position * Screen.devicePixelRatio) / Screen.devicePixelRatio
 
       ErrorNote {
         detail: root.document?.errorDetail ?? ""
@@ -94,46 +90,6 @@ Viewer {
           }
         }
       }
-      Item {
-        id: hex
-
-        height: offsets.height
-        visible: offsets.text !== ""
-        width: offsets.width + 24 + printable.width
-
-        Bytes {
-          id: offsets
-
-          color: Theme.textDim
-          text: root.file?.hexOffsets ?? ""
-        }
-        Bytes {
-          id: printable
-
-          anchors.left: offsets.right
-          anchors.leftMargin: 24
-          color: Theme.text
-          text: root.file?.hexPrintable ?? ""
-        }
-        Bytes {
-          anchors.left: printable.left
-          color: Theme.textDim
-          text: root.file?.hexZero ?? ""
-        }
-        Bytes {
-          anchors.left: printable.left
-          color: Theme.accent
-          text: root.file?.hexOther ?? ""
-        }
-      }
     }
-  }
-
-  component Bytes: Text {
-    font.family: Theme.fontMono.family
-    font.pixelSize: Math.round(13 * root.zoom)
-    font.styleName: Theme.fontMono.styleName
-    lineHeight: 1.35
-    textFormat: Text.PlainText
   }
 }

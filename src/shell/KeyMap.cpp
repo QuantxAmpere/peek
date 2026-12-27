@@ -40,6 +40,7 @@ constexpr std::array kBindings = {
     typed(u'o', Action::kPreviousRow),
     typed(u'p', Action::kNextColumn),
     typed(u',', Action::kSettings),
+    pressed(Qt::Key_Tab, Action::kSwitchSide),
 
     typed(u'+', Action::kZoomIn),
     typed(u'=', Action::kZoomIn),  // the same key without Shift on many keyboards
@@ -169,6 +170,7 @@ QString actionName(Action action) {
     case Action::kPreviousRow:
     case Action::kNextColumn:
     case Action::kSettings:
+    case Action::kSwitchSide:
       break;
   }
   return {};
