@@ -46,6 +46,8 @@ QByteArray encode(const Hello& message);
 QByteArray encode(const Preview& message);
 QByteArray encodeMove(std::uint64_t view, int dx, int dy);
 QByteArray encodeEnter(std::uint64_t view, const QByteArray& uri);
+// What to do with the window of a view: "close", "hide", "show".
+QByteArray encodeForWindow(QLatin1StringView type, std::uint64_t view);
 QByteArray encodeCommand(QLatin1StringView type);  // "state", "quit"
 QByteArray encodeObject(const QJsonObject& object);
 

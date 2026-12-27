@@ -41,6 +41,7 @@ class Server : public QObject {
 
   void sendMove(ViewId view, int dx, int dy);
   void sendEnter(ViewId view, const QByteArray& uri);
+  void sendForWindow(QLatin1StringView type, ViewId view);  // see encodeForWindow()
 
  Q_SIGNALS:
   void selectionChanged(peek::ipc::ViewId view, const QList<QByteArray>& uris);

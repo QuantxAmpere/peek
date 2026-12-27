@@ -138,6 +138,7 @@ number that the plugin gives each Thunar view. Times are `CLOCK_MONOTONIC` in na
 |---|---|---|
 | `move` | `view`, `dx`, `dy` | Select the neighbor, `dx` and `dy` are -1, 0 or 1 |
 | `enter` | `view`, `uri` | Go into this folder |
+| `close`, `hide`, `show` | `view` | What to do with the window of this view, see [shell.md](shell.md#hiding-thunar) |
 
 `state` answers with
 `{"visible", "uri", "viewer", "stage", "error", "index", "count", "zoom", "scroll": [x, y], "memory"}`.

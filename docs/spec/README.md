@@ -177,3 +177,5 @@ Read: shell (opening, focus, settings, compositor). Asked for by the user on 202
 Done when: with "Hide Thunar after opening a file", Return makes the Thunar window go away once the program's window is there, and
 with "Bring Thunar back when that window closes", closing it brings Thunar back to the same folder with the same file selected.
 The second can only be chosen together with the first. Both are off by default.
+
+*Built; all of it is an automated test (`tests/e2e/hiding.sh`), with sway in the place of Hyprland.*

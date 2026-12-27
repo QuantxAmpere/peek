@@ -29,7 +29,7 @@ peek_test(worker_test LIBRARIES peek_conversion SOURCES worker/CadConverterTest.
 peek_test(ipc_test LIBRARIES peek_ipc SOURCES ipc/ProtocolTest.cpp ipc/ServerTest.cpp)
 peek_test(session_test LIBRARIES peek_session SOURCES session/FakeDocument.hpp session/DocumentStoreTest.cpp session/SessionTest.cpp)
 peek_test(shell_test LIBRARIES peek_shell
-  SOURCES shell/HyprlandCompositorTest.cpp shell/KeyMapTest.cpp shell/LauncherTest.cpp)
+  SOURCES shell/HyprlandCompositorTest.cpp shell/KeyMapTest.cpp shell/LauncherTest.cpp shell/ThunarHiderTest.cpp)
 peek_test(theme_test LIBRARIES peek_theme SOURCES theme/PaletteTest.cpp)
 peek_test(blocks_test LIBRARIES peek_blocks SOURCES blocks/FlowLayoutTest.cpp blocks/ScrollerTest.cpp blocks/TilePlanTest.cpp blocks/ZoomPanTest.cpp)
 peek_test(ui_test LIBRARIES peek_ui SOURCES ui/TextSizeTest.cpp)
@@ -61,7 +61,7 @@ if(WaylandClient_FOUND AND wlr_protocols AND wayland_scanner)
 endif()
 
 # With Thunar, in invisible sessions of their own.
-foreach(name files editing follow gcode images media models office open panes pdf settings sizes step text typing)
+foreach(name files editing follow gcode hiding images media models office open panes pdf settings sizes step text typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

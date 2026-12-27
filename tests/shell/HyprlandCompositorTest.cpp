@@ -134,6 +134,22 @@ TEST_CASE("After opening a file the focus goes where the setting says") {
   }
 }
 
+TEST_CASE("Windows of other programs") {
+  Fixture fixture;
+  QByteArrayList told;
+  QObject::connect(
+      &fixture.compositor, &Compositor::windowOpened,
+      [&told](const QByteArray& window, const QByteArray& program) { told << window + ' ' + program; });
+  QObject::connect(&fixture.compositor, &Compositor::windowClosed,
+                   [&told](const QByteArray& window) { told << "-" + window; });
+  fixture.hyprland.tell("openwindow>>ddd,1,peek,peek");
+  fixture.hyprland.tell("openwindow>>eee,1,editor,title");
+  fixture.hyprland.tell("closewindow>>eee");
+  fixture.compositor.focusNextWindow(Target::kProgram);
+  fixture.hyprland.tell("urgent>>fff");
+  CHECK(told == QByteArrayList{"eee editor", "-eee", "fff "});
+}
+
 // While a connection is open without a request, Hyprland answers nobody, and the desktop stands still. So the
 // request has to be there without waiting for the event loop.
 TEST_CASE("A request is sent together with its connection") {

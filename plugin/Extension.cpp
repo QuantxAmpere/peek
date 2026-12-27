@@ -32,7 +32,8 @@ bool isNew(gpointer widget) {
 
 Extension::Extension(GtkApplication* application)
     : connection_({.connected = [this] { sendSelection(); },
-                   .line = [this](const std::string& line) { receive(line); }}) {
+                   .line = [this](const std::string& line) { receive(line); },
+                   .broken = [this] { showAll(); }}) {
   for (GList* window = gtk_application_get_windows(application); window != nullptr; window = window->next) {
     addWindow(GTK_WINDOW(window->data));
   }
@@ -56,6 +57,10 @@ void Extension::addWindow(GtkWindow* window) {
     if (gtk_window_is_active(self) != FALSE) extension->focusChanged(self, gtk_window_get_focus(self));
   };
   g_signal_connect(window, "notify::is-active", G_CALLBACK(activated), this);
+  // Closed, or shown by Thunar itself, for example for a new tab.
+  const auto notHidden = +[](GtkWidget* widget, Extension* extension) { extension->hidden_.erase(widget); };
+  g_signal_connect(window, "map", G_CALLBACK(notHidden), this);
+  g_signal_connect(window, "destroy", G_CALLBACK(notHidden), this);
   scan(GTK_WIDGET(window));
 }
 
@@ -149,6 +154,29 @@ void Extension::receive(const std::string& line) {
   };
   if (type == "move") view_widget::move(view, direction("dx"), direction("dy"));
   if (type == "enter") view_widget::enter(view, json::stringAt(*message, "uri"));
+
+  GtkWidget* window = gtk_widget_get_toplevel(view);
+  if (!GTK_IS_WINDOW(window)) return;
+  // Like with its button, so that Thunar can ask about its tabs.
+  if (type == "close") gtk_window_close(GTK_WINDOW(window));
+  if (type == "hide") hide(window);
+  if (type == "show") show(window);
+}
+
+// It keeps everything: the folder, the selection, its tabs. Only the desktop does not know it any more.
+void Extension::hide(GtkWidget* window) {
+  gtk_widget_hide(window);
+  hidden_.insert(window);
+}
+
+void Extension::show(GtkWidget* window) {
+  if (hidden_.contains(window)) gtk_window_present(GTK_WINDOW(window));
+}
+
+// Nobody would do it later.
+void Extension::showAll() {
+  for (GtkWidget* window : std::set(hidden_))
+    show(window);
 }
 
 GtkWidget* Extension::findView(std::uint64_t number) const {

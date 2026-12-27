@@ -29,6 +29,11 @@ class Compositor : public QObject {
   virtual void focusNextWindow(Target target) = 0;
 
   static std::unique_ptr<Compositor> create();
+
+ Q_SIGNALS:
+  // Another program has a new window, or one that it had already and wants to be looked at.
+  void windowOpened(const QByteArray& window, const QByteArray& program);
+  void windowClosed(const QByteArray& window);
 };
 
 // For compositors that peek does not know. They give the focus back on their own when the preview closes.

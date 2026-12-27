@@ -15,6 +15,7 @@ class Connection {
   struct Events {
     std::function<void()> connected;  // the daemon knows nothing yet
     std::function<void(const std::string&)> line;
+    std::function<void()> broken;  // the daemon has ended
   };
 
   explicit Connection(Events events);

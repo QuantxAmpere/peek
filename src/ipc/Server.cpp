@@ -54,6 +54,10 @@ void Server::sendEnter(ViewId view, const QByteArray& uri) {
   send(view.client, encodeEnter(view.view, uri));
 }
 
+void Server::sendForWindow(QLatin1StringView type, ViewId view) {
+  send(view.client, encodeForWindow(type, view.view));
+}
+
 void Server::accept() {
   while (QLocalSocket* socket = server_.nextPendingConnection()) {
     const std::uint64_t id = nextId_++;

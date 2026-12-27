@@ -82,6 +82,23 @@ After Return, `focusAfterOpen` decides:
   `urgent` event within 3 seconds, focus that window.
 - `thunar`: focus Thunar at once, and again after the first `openwindow` event of the next 10 seconds that is not from peek.
 
+## Hiding Thunar
+
+With `hideThunar`, the window of Thunar that the file was opened from goes away. `ThunarHider` decides when:
+
+1. The first window that opens within 10 seconds after Return is the one of the program; so is one that was there already and is
+   `urgent` within 3 seconds. Only then Thunar goes away: if the program does not start, nothing is lost. The program gets the focus,
+   whatever `focusAfterOpen` says.
+2. Without `bringThunarBack`, the window is closed as if with its button. Thunar asks before closing several tabs.
+3. With `bringThunarBack`, it is only hidden, by the plugin, and keeps everything: folder, selection, scroll position, tabs. When the
+   window of the program is closed, it is shown again and gets the focus. Every window of Thunar has a program of its own.
+4. If the program's first window closes within these 10 seconds and it had opened another one, that one counts: LibreOffice shows a
+   picture while it starts.
+5. If the daemon ends, the plugin shows all hidden windows at once. A window must never get lost.
+
+This needs a compositor that tells about windows. With `NullCompositor`, Thunar stays where it is. In `tools/headless`,
+`tests/tools/hyprland` makes sway talk like Hyprland.
+
 ## Compositor
 
 ```cpp
@@ -91,12 +108,16 @@ class Compositor {  // HyprlandCompositor, and NullCompositor for everything els
   virtual void rememberOrigin() = 0;                            // the active window when Space was pressed
   virtual void focusOrigin() = 0;
   virtual void focusNextWindow(Target target) = 0;              // the rules under "Focus"
+
+ Q_SIGNALS:                                                     // of all programs but peek
+  void windowOpened(const QByteArray& window, const QByteArray& program);
+  void windowClosed(const QByteArray& window);
 };
 ```
 
 Hyprland: requests go to `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock` (one connection per request, for
 example `j/activewindow`), events come from `.socket2.sock` as lines like `openwindow>>address,workspace,class,title`,
-`urgent>>address`, `activewindowv2>>address`, `focusedmonv2>>name,workspace`. All asynchronous. Focus with
+`closewindow>>address`, `urgent>>address`, `activewindowv2>>address`, `focusedmonv2>>name,workspace`. All asynchronous. Focus with
 `dispatch hl.dsp.focus({ window = "address:0x…" })`; if the answer is not `ok`, use `dispatch focuswindow address:0x…` from
 then on (configuration not in Lua).
 
@@ -108,6 +129,8 @@ are picked up while running.
 | Key | Default | In the dialog |
 |---|---|---|
 | `focusAfterOpen`: `program` or `thunar` | `program` | "After opening a file, focus: the program / Thunar" |
+| `hideThunar` | `false` | "Hide Thunar after opening a file" |
+| `bringThunarBack` | `false` | "Bring Thunar back when that window closes", only together with the one above |
 | `autoplay` | `true` | "Play video and audio right away" |
 | `videoWaveform` | `false` | "Show the waveform in videos" |
 | `wrapLines` | `false` | Not there: `w` in a text changes it |

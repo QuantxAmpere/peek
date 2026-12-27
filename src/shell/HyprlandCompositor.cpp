@@ -92,7 +92,9 @@ void HyprlandCompositor::handleEvent(QByteArrayView name, const QByteArray& data
   } else if (name == "openwindow") {
     // address,workspace,class,title
     const QList<QByteArray> fields = data.split(',');
-    if (fields.size() < 3 || fields.at(2) == kOwnClass || !nextFocus_) return;
+    if (fields.size() < 3 || fields.at(2) == kOwnClass) return;
+    Q_EMIT windowOpened(fields.at(0), fields.at(2));
+    if (!nextFocus_) return;
     // A new window gets the focus by itself. That is right for the program and has to be undone for the
     // origin.
     if (std::exchange(nextFocus_, std::nullopt) == Target::kOrigin) focusOrigin();
@@ -100,6 +102,9 @@ void HyprlandCompositor::handleEvent(QByteArrayView name, const QByteArray& data
     if (nextFocus_ != Target::kProgram) return;
     nextFocus_.reset();
     focus(data);
+    Q_EMIT windowOpened(data, {});
+  } else if (name == "closewindow") {
+    Q_EMIT windowClosed(data);
   }
 }
 

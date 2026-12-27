@@ -60,6 +60,11 @@ outwards; that keeps it fast in folders with 100 000 files.
 
 `enter` sets the window's `current-directory` property to the selected file object, after checking that its URI matches.
 
+## Hiding a window
+
+`hide` is `gtk_widget_hide()` on the window, `show` is `gtk_window_present()`, `close` is `gtk_window_close()`. `Extension` knows which
+windows it has hidden and shows them when the connection breaks. A window that Thunar shows by itself is not hidden any more.
+
 ## Connection
 
 `GSocketClient`, asynchronous, one connection per Thunar process. Outgoing lines go through a queue, so nothing waits. When

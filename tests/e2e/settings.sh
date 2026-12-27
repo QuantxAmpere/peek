@@ -25,8 +25,14 @@ sleep 0.3
 shot settings
 press Right
 saved "the arrow keys choose" '.focusAfterOpen == "thunar"'
-press Tab space
-saved "Space switches" '.autoplay == false'
+press Tab Tab space
+saved "without hiding Thunar there is no bringing it back, and Space switches" '.autoplay == false and (has("bringThunarBack") | not)'
+press shift+Tab space Tab space
+saved "with it there is" '.hideThunar and .bringThunarBack'
+shot settings-hiding
+press shift+Tab space
+saved "both go together" '.hideThunar == false'
+press Tab
 expect "Space does not close the preview" '.visible and .settingsOpen'
 press Tab Tab Return
 saved "Return switches" '.animations == false'

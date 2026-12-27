@@ -9,6 +9,8 @@ using Qt::StringLiterals::operator""_L1;
 using Qt::StringLiterals::operator""_s;
 
 constexpr auto kFocusAfterOpen = "focusAfterOpen"_L1;
+constexpr auto kHideThunar = "hideThunar"_L1;
+constexpr auto kBringThunarBack = "bringThunarBack"_L1;
 constexpr auto kAutoplay = "autoplay"_L1;
 constexpr auto kVideoWaveform = "videoWaveform"_L1;
 constexpr auto kWrapLines = "wrapLines"_L1;
@@ -29,6 +31,14 @@ Settings::Settings(JobPool& jobs, const QString& path, QObject* parent) : QObjec
 
 QString Settings::focusAfterOpen() const {
   return file_.value(kFocusAfterOpen).toString() == "thunar"_L1 ? u"thunar"_s : u"program"_s;
+}
+
+bool Settings::hideThunar() const {
+  return file_.value(kHideThunar).toBool(false);
+}
+
+bool Settings::bringThunarBack() const {
+  return hideThunar() && file_.value(kBringThunarBack).toBool(false);
 }
 
 bool Settings::autoplay() const {
@@ -66,6 +76,14 @@ bool Settings::rememberZoom() const {
 
 void Settings::setFocusAfterOpen(const QString& target) {
   set(kFocusAfterOpen, target);
+}
+
+void Settings::setHideThunar(bool enabled) {
+  set(kHideThunar, enabled);
+}
+
+void Settings::setBringThunarBack(bool enabled) {
+  set(kBringThunarBack, enabled);
 }
 
 void Settings::setAutoplay(bool enabled) {

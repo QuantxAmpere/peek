@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Makes sway look like Hyprland, whose sockets peek listens to: tests/tools/hyprland <folder for the sockets>
+
+Hyprland itself does not run in tools/headless. This does as much of it as the tests need."""
+
+import json
+import re
+import socket
+import subprocess
+import sys
+import threading
+
+
+def listen(name):
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(f"{sys.argv[1]}/{name}")
+    server.listen()
+    return server
+
+
+def sway(*command):
+    return subprocess.run(["swaymsg", *command], capture_output=True, text=True, check=False).stdout
+
+
+def windows(node):
+    if node.get("pid"):
+        yield node
+    for child in node["nodes"] + node["floating_nodes"]:
+        yield from windows(child)
+
+
+def answer(request):
+    if request == "j/monitors":
+        return json.dumps([{"name": "one", "width": 2560, "height": 1600, "scale": 1, "transform": 0, "focused": True}])
+    if request == "j/activewindow":
+        focused = [window for window in windows(json.loads(sway("-t", "get_tree"))) if window["focused"]]
+        return json.dumps({"address": f"0x{focused[0]['id']:x}"} if focused else {})
+    if window := re.search(r"address:0x([0-9a-f]+)", request):
+        sway(f"[con_id={int(window[1], 16)}] focus")
+        return "ok"
+    return "unknown request"
+
+
+def serve(requests):
+    while True:
+        connection, _ = requests.accept()
+        with connection:
+            connection.sendall(answer(connection.recv(4096).decode()).encode())
+
+
+def main():
+    events = listen(".socket2.sock")
+    threading.Thread(target=serve, args=(listen(".socket.sock"),), daemon=True).start()
+    listeners = []
+
+    def welcome():
+        while True:
+            listeners.append(events.accept()[0])
+
+    threading.Thread(target=welcome, daemon=True).start()
+    with subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window"]'], stdout=subprocess.PIPE, text=True) as sway_events:
+        for line in sway_events.stdout:
+            event = json.loads(line)
+            window = event["container"]
+            text = {
+                "new": f"openwindow>>{window['id']:x},1,{window.get('app_id')},{window['name']}",
+                "close": f"closewindow>>{window['id']:x}",
+                "focus": f"activewindowv2>>{window['id']:x}",
+            }.get(event["change"])
+            for listener in list(listeners) if text else []:
+                try:
+                    listener.sendall(f"{text}\n".encode())
+                except OSError:
+                    listeners.remove(listener)
+
+
+main()

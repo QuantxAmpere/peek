@@ -102,6 +102,25 @@ FocusScope {
         }
       }
       Setting {
+        text: "Hide Thunar after opening a file"
+
+        Switch {
+          checked: Settings.hideThunar
+
+          onToggled: checked => Settings.hideThunar = checked
+        }
+      }
+      Setting {
+        enabled: Settings.hideThunar
+        text: "Bring Thunar back when that window closes"
+
+        Switch {
+          checked: Settings.bringThunarBack
+
+          onToggled: checked => Settings.bringThunarBack = checked
+        }
+      }
+      Setting {
         text: "Play video and audio right away"
 
         Switch {
@@ -179,8 +198,10 @@ FocusScope {
     default property alias control: slot.data
     required property string text
 
+    height: Math.max(36, Math.min(48, (root.height - 112) / 10))
+
     // Lower in a small window, so that all of them fit.
-    height: Math.max(36, Math.min(48, (root.height - 112) / 8))
+    opacity: enabled ? 1 : 0.4
     width: parent.width
 
     Label {

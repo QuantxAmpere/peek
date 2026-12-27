@@ -106,6 +106,7 @@ void Connection::onBroken() {
   input_.reset();
   connection_.reset();
   outgoing_.clear();
+  events_.broken();
   connectLater();
 }
 

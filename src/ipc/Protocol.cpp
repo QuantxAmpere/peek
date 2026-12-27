@@ -82,6 +82,10 @@ QByteArray encodeEnter(std::uint64_t view, const QByteArray& uri) {
       {{"type"_L1, "enter"_L1}, {"view"_L1, number(view)}, {"uri"_L1, QString::fromUtf8(uri)}});
 }
 
+QByteArray encodeForWindow(QLatin1StringView type, std::uint64_t view) {
+  return encodeObject({{"type"_L1, type}, {"view"_L1, number(view)}});
+}
+
 QByteArray encodeCommand(QLatin1StringView type) {
   return encodeObject({{"type"_L1, type}});
 }

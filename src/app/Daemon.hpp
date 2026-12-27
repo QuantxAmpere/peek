@@ -15,6 +15,7 @@
 #include "shell/Compositor.hpp"
 #include "shell/PreviewState.hpp"
 #include "shell/PreviewWindow.hpp"
+#include "shell/ThunarHider.hpp"
 #include "theme/Motion.hpp"
 #include "theme/Theme.hpp"
 #include "ui/FileIcons.hpp"
@@ -68,6 +69,10 @@ class Daemon : public QObject {
   PreviewWindow window_;
   Session session_;
   ipc::Server server_;
+  ThunarHider hider_{
+      {.close = [this](ipc::ViewId view) { server_.sendForWindow(QLatin1StringView("close"), view); },
+       .hide = [this](ipc::ViewId view) { server_.sendForWindow(QLatin1StringView("hide"), view); },
+       .show = [this](ipc::ViewId view) { server_.sendForWindow(QLatin1StringView("show"), view); }}};
   WarmUp warmUp_;
   Job launching_;
   Job openingLink_;

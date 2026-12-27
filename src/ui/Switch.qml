@@ -12,7 +12,7 @@ Item {
   Accessible.checkable: true
   Accessible.checked: checked
   Accessible.role: Accessible.CheckBox
-  activeFocusOnTab: true
+  activeFocusOnTab: enabled
   height: 24
   width: 44
 

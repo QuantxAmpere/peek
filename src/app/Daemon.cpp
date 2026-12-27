@@ -164,6 +164,9 @@ void Daemon::connectServer() {
   connect(&server_, &ipc::Server::previewRequested, this, &Daemon::preview);
   connect(&server_, &ipc::Server::viewGone, &session_, &Session::viewGone);
   connect(&server_, &ipc::Server::clientGone, &session_, &Session::clientGone);
+  connect(&server_, &ipc::Server::clientGone, &hider_, &ThunarHider::clientGone);
+  connect(compositor_.get(), &Compositor::windowOpened, &hider_, &ThunarHider::windowOpened);
+  connect(compositor_.get(), &Compositor::windowClosed, &hider_, &ThunarHider::windowClosed);
   // Not quit(): that asks the window first, which never closes.
   connect(
       &server_, &ipc::Server::quitRequested, qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
@@ -287,8 +290,11 @@ void Daemon::launch(const FileInfo& info) {
           return;
         }
         // Before the start, so that no window of the program is missed.
-        const bool toThunar = settings_.focusAfterOpen() == "thunar"_L1;
+        const auto origin = session_.origin();
+        const bool hides = settings_.hideThunar() && origin;
+        const bool toThunar = settings_.focusAfterOpen() == "thunar"_L1 && !hides;
         session_.close();
+        if (hides) hider_.fileOpened(*origin, settings_.bringThunarBack());
         compositor_->focusNextWindow(toThunar ? Compositor::Target::kOrigin : Compositor::Target::kProgram);
         if (const auto started = launcher::start(*program); !started) {
           qWarning("%s", qPrintable(started.error().detail));
