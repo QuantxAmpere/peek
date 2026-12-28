@@ -22,8 +22,8 @@ struct Place {
 
 // Where the current file is among all that the view shows.
 std::optional<Place> placeOfCurrent(GtkWidget* view);
-// Selects the neighbor of the current file.
-void move(GtkWidget* view, int dx, int dy);
+// Selects the neighbor of the current file. With `wrap`, the first one comes after the last one.
+void move(GtkWidget* view, int dx, int dy, bool wrap);
 // Goes into a selected folder.
 void enter(GtkWidget* view, const std::string& uri);
 

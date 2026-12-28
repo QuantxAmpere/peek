@@ -148,7 +148,7 @@ void Extension::receive(const std::string& line) {
   if (view == nullptr) return;
   const std::string type = json::stringAt(*message, "type");
   const auto direction = [&message](const char* key) { return static_cast<int>(std::clamp(json::numberAt(*message, key), -1LL, 1LL)); };
-  if (type == "move") view_widget::move(view, direction("dx"), direction("dy"));
+  if (type == "move") view_widget::move(view, direction("dx"), direction("dy"), json::numberAt(*message, "wrap") != 0);
   if (type == "enter") view_widget::enter(view, json::stringAt(*message, "uri"));
 
   GtkWidget* window = gtk_widget_get_toplevel(view);

@@ -73,8 +73,8 @@ QByteArray encode(const Preview& message) {
   return encodeObject({{"type"_L1, "preview"_L1}, {"view"_L1, message.view ? number(*message.view) : QJsonValue()}, {"uris"_L1, toArray(message.uris)}, {"time"_L1, qint64{message.timeNs}}});
 }
 
-QByteArray encodeMove(std::uint64_t view, int dx, int dy) {
-  return encodeObject({{"type"_L1, "move"_L1}, {"view"_L1, number(view)}, {"dx"_L1, dx}, {"dy"_L1, dy}});
+QByteArray encodeMove(std::uint64_t view, Move move) {
+  return encodeObject({{"type"_L1, "move"_L1}, {"view"_L1, number(view)}, {"dx"_L1, move.dx}, {"dy"_L1, move.dy}, {"wrap"_L1, move.wrap ? 1 : 0}});
 }
 
 QByteArray encodeEnter(std::uint64_t view, const QByteArray& uri) {

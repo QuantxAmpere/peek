@@ -96,7 +96,7 @@ Daemon::Daemon()
                                           done(info);
                                         });
                                   },
-                              .sendMove = [this](ipc::ViewId view, int dx, int dy) { server_.sendMove(view, dx, dy); }},
+                              .sendMove = [this](ipc::ViewId view, ipc::Move move) { server_.sendMove(view, move); }},
                Session::Timing{}),
       warmUp_([this] {
         // The file for the next step has to be there, or nothing of it would be drawn.

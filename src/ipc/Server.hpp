@@ -39,7 +39,7 @@ class Server : public QObject {
   // Answers `peek --state`.
   void setStateProvider(std::function<QJsonObject()> provider) { state_ = std::move(provider); }
 
-  void sendMove(ViewId view, int dx, int dy);
+  void sendMove(ViewId view, Move move);
   void sendEnter(ViewId view, const QByteArray& uri);
   void sendForWindow(QLatin1StringView type, ViewId view);  // see encodeForWindow()
 

@@ -50,7 +50,7 @@ struct Fixture {
   JobPool& jobs = surroundings.jobs;
   std::chrono::milliseconds diskTakes{0};
   int probes = 0;
-  QList<std::pair<int, int>> moves;
+  QList<ipc::Move> moves;
   FakeSurface surface;
   ViewerRegistry registry{{
       test::fakeType(
@@ -79,7 +79,7 @@ struct Fixture {
                                            },
                                            std::move(done));
                                      },
-                                 .sendMove = [this](ipc::ViewId, int dx, int dy) { moves.append({dx, dy}); }},
+                                 .sendMove = [this](ipc::ViewId, ipc::Move move) { moves.append(move); }},
                   Session::Timing{.forgetAfter = 60ms}};
 };
 
@@ -190,10 +190,11 @@ TEST_CASE("Holding a move key does not pile up") {
   fixture.open("a");
   for (int i = 0; i < 5; ++i)
     fixture.session.move(0, 1, i > 0);
-  CHECK(fixture.moves.size() == 1);
+  CHECK(fixture.moves == QList<ipc::Move>{{.dy = 1, .wrap = true}});
   fixture.session.selectionChanged(kView, {"b"});
-  CHECK(fixture.moves.size() == 2);
-  CHECK(test::waitFor([&] {  // no answer, as at the last file
+  REQUIRE(fixture.moves.size() == 2);
+  CHECK_FALSE(fixture.moves.last().wrap);  // a held key stops at the last file
+  CHECK(test::waitFor([&] {                // no answer, as at the last file
     fixture.session.move(0, -1, true);
     return fixture.moves.size() == 3;
   }));
@@ -204,13 +205,21 @@ TEST_CASE("Move keys go through several selected files") {
   fixture.session.preview(kView, {"a", "b", "c"});
   REQUIRE(test::waitFor([&] { return fixture.shows("a"); }));
   CHECK(fixture.surface.last.place.count == 3);
-  fixture.session.move(-1, 0, false);
+  fixture.session.move(-1, 0, true);
   fixture.session.move(0, 1, false);
   REQUIRE(test::waitFor([&] { return fixture.shows("b"); }));
   fixture.session.move(1, 0, false);
   REQUIRE(test::waitFor([&] { return fixture.shows("c"); }));
   CHECK(fixture.surface.last.place.index == 2);
   CHECK(fixture.moves.isEmpty());
+  SECTION("and from the last to the first") {
+    fixture.session.move(0, 1, true);
+    CHECK(fixture.surface.last.place.index == 2);
+    fixture.session.move(0, 1, false);
+    REQUIRE(test::waitFor([&] { return fixture.shows("a"); }));
+    fixture.session.step(-1);
+    REQUIRE(test::waitFor([&] { return fixture.shows("c"); }));
+  }
   SECTION("and Space still closes") {
     fixture.session.preview(kView, {"a", "b", "c"});
     CHECK_FALSE(fixture.session.isVisible());
@@ -317,7 +326,7 @@ TEST_CASE("The place in the folder is shown, and the buttons go through it in or
   CHECK(fixture.surface.last.canMove);
   CHECK(fixture.surface.last.place == ipc::Place{.index = 3, .count = 13});
   fixture.session.step(1);
-  CHECK(fixture.moves == QList<std::pair<int, int>>{{1, 1}});
+  CHECK(fixture.moves == QList<ipc::Move>{{.dx = 1, .dy = 1, .wrap = true}});
   fixture.session.selectionChanged(kView, {"b"}, {.index = 4, .count = 13});
   REQUIRE(test::waitFor([&] { return fixture.shows("b"); }));
   CHECK(fixture.surface.last.place.index == 4);

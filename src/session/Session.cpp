@@ -113,7 +113,7 @@ void Session::move(int dx, int dy, bool held) {
   if (!visible_) return;
   fade_ = !held;
   if (files_.size() <= 1) {
-    if (origin_) sendMove(dx, dy);
+    if (origin_) sendMove({.dx = dx, .dy = dy, .wrap = !held});
     return;
   }
   goTo(index_ + dx + dy, held);
@@ -126,13 +126,16 @@ void Session::step(int direction) {
     goTo(index_ + direction, false);
   } else if (origin_) {
     // Both together: along the order of the files, whether the view fills rows or columns with them.
-    sendMove(direction, direction);
+    sendMove({.dx = direction, .dy = direction, .wrap = true});
   }
 }
 
 // One of several selected files.
 void Session::goTo(qsizetype index, bool held) {
-  const qsizetype next = std::clamp<qsizetype>(index, 0, files_.size() - 1);
+  // A key that is held stops at the ends, otherwise nobody could go there with it.
+  const qsizetype last = files_.size() - 1;
+  qsizetype next = std::clamp<qsizetype>(index, 0, last);
+  if (next != index && !held) next = index < 0 ? last : 0;
   if (next == index_) return;
   index_ = next;
   wanted_ = files_.at(index_);
@@ -300,24 +303,24 @@ void Session::cancelPreload() {
 }
 
 // Holding a key must not pile up work: one move is on its way at most, and only the newest one waits.
-void Session::sendMove(int dx, int dy) {
+void Session::sendMove(ipc::Move move) {
   if (moveOnItsWay_) {
-    nextMove_ = Move{.dx = dx, .dy = dy};
+    nextMove_ = move;
     return;
   }
   if (!origin_) return;
   moveOnItsWay_ = true;
   moveTimer_.start();
-  ports_.sendMove(*origin_, dx, dy);
+  ports_.sendMove(*origin_, move);
 }
 
 void Session::moveAnswered() {
   moveTimer_.stop();
   moveOnItsWay_ = false;
   if (!nextMove_) return;
-  const Move move = *nextMove_;
+  const ipc::Move move = *nextMove_;
   nextMove_.reset();
-  sendMove(move.dx, move.dy);
+  sendMove(move);
 }
 
 void Session::forget() {

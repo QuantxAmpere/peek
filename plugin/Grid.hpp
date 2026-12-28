@@ -17,7 +17,7 @@ struct Grid {
 };
 
 // The item next to `current` in the direction, one of dx and dy being -1 or 1. Nothing at the first and last
-// item.
-std::optional<int> neighbor(const Grid& grid, int current, int dx, int dy);
+// item, or with `wrap` the one at the other end.
+std::optional<int> neighbor(const Grid& grid, int current, int dx, int dy, bool wrap = false);
 
 }  // namespace peek_thunar

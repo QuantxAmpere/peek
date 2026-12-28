@@ -9,7 +9,7 @@ Row {
   spacing: 4
 
   IconButton {
-    enabled: Preview.count === 0 || Preview.index > 0
+    enabled: Preview.count !== 1
     icon: "chevron-left"
     key: "U"
     label: "Previous file"
@@ -33,7 +33,7 @@ Row {
     }
   }
   IconButton {
-    enabled: Preview.count === 0 || Preview.index < Preview.count - 1
+    enabled: Preview.count !== 1
     icon: "chevron-right"
     key: "P"
     label: "Next file"

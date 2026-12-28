@@ -57,7 +57,7 @@ PathPointer currentInIcons(ExoIconView* icons) {
   return current;
 }
 
-PathPointer neighborInIcons(ExoIconView* icons, GtkTreeModel* model, int dx, int dy) {
+PathPointer neighborInIcons(ExoIconView* icons, GtkTreeModel* model, int dx, int dy, bool wrap) {
   const PathPointer current = currentInIcons(icons);
   if (current == nullptr) return nullptr;
   ExoIconViewLayoutMode layout = EXO_ICON_VIEW_LAYOUT_ROWS;
@@ -66,7 +66,7 @@ PathPointer neighborInIcons(ExoIconView* icons, GtkTreeModel* model, int dx, int
                     const PathPointer path(gtk_tree_path_new_from_indices(index, -1));
                     return Cell{.row = exo_icon_view_get_item_row(icons, path.get()), .column = exo_icon_view_get_item_column(icons, path.get())};
                   }};
-  const auto next = neighbor(grid, gtk_tree_path_get_indices(current.get())[0], dx, dy);
+  const auto next = neighbor(grid, gtk_tree_path_get_indices(current.get())[0], dx, dy, wrap);
   return PathPointer(next ? gtk_tree_path_new_from_indices(*next, -1) : nullptr);
 }
 
@@ -117,10 +117,13 @@ PathPointer currentInTree(GtkTreeView* tree) {
   return current;
 }
 
-PathPointer neighborInTree(GtkTreeView* tree, GtkTreeModel* model, int direction) {
+PathPointer neighborInTree(GtkTreeView* tree, GtkTreeModel* model, int direction, bool wrap) {
   PathPointer current = currentInTree(tree);
   if (current == nullptr) return nullptr;
-  return direction > 0 ? nextRow(tree, model, std::move(current)) : previousRow(tree, model, std::move(current));
+  PathPointer next = direction > 0 ? nextRow(tree, model, std::move(current)) : previousRow(tree, model, std::move(current));
+  if (next != nullptr || !wrap) return next;
+  if (direction > 0) return PathPointer(gtk_tree_path_new_first());
+  return deepestOpen(tree, model, PathPointer(gtk_tree_path_new_from_indices(gtk_tree_model_iter_n_children(model, nullptr) - 1, -1)));
 }
 
 // Rows of open folders count like all others.
@@ -193,14 +196,14 @@ std::optional<Place> placeOfCurrent(GtkWidget* view) {
   return std::nullopt;
 }
 
-void move(GtkWidget* view, int dx, int dy) {
+void move(GtkWidget* view, int dx, int dy, bool wrap) {
   GtkWidget* child = gtk_bin_get_child(GTK_BIN(view));
   const ObjectPointer<GtkTreeModel> model = modelOf(child);
   if (model == nullptr) return;
 
   PathPointer path;
-  if (EXO_IS_ICON_VIEW(child)) path = neighborInIcons(EXO_ICON_VIEW(child), model.get(), dx, dy);
-  if (GTK_IS_TREE_VIEW(child)) path = neighborInTree(GTK_TREE_VIEW(child), model.get(), dx + dy);
+  if (EXO_IS_ICON_VIEW(child)) path = neighborInIcons(EXO_ICON_VIEW(child), model.get(), dx, dy, wrap);
+  if (GTK_IS_TREE_VIEW(child)) path = neighborInTree(GTK_TREE_VIEW(child), model.get(), dx + dy, wrap);
   if (path == nullptr) return;
   const ObjectPointer<GObject> file = fileAt(model.get(), path.get());
   if (file == nullptr) return;

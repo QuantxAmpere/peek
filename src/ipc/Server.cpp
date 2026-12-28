@@ -46,8 +46,8 @@ Result<void> Server::listen(const QString& path) {
   return {};
 }
 
-void Server::sendMove(ViewId view, int dx, int dy) {
-  send(view.client, encodeMove(view.view, dx, dy));
+void Server::sendMove(ViewId view, Move move) {
+  send(view.client, encodeMove(view.view, move));
 }
 
 void Server::sendEnter(ViewId view, const QByteArray& uri) {

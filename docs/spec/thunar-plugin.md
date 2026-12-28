@@ -51,7 +51,7 @@ is an object that implements `ThunarxFileInfo`.
   the end of a row, `dx` goes on to the next or previous item. With `dy` into a shorter last row, take its last item.
 - **Details view:** `dy` goes to the next or previous visible row, also into and out of expanded folders
   (`gtk_tree_view_row_expanded`). `dx` does the same as `dy`.
-- At the first and last file nothing happens.
+- With `wrap`, the first file comes after the last one, and the last one before the first. Without it, nothing happens there.
 
 `exo_icon_view_get_item_row()` looks at one item at a time, so searching is linear. Start at the current item and go
 outwards; that keeps it fast in folders with 100 000 files.

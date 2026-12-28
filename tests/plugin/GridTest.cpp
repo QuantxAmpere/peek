@@ -47,6 +47,17 @@ TEST_CASE("Nothing happens at the ends") {
   CHECK_FALSE(neighbor(rows(1), 0, 0, 1));
 }
 
+TEST_CASE("The first item can come after the last one") {
+  CHECK(neighbor(rows(), 7, 1, 0, true) == 0);
+  CHECK(neighbor(rows(), 7, 1, 1, true) == 0);
+  CHECK(neighbor(rows(), 0, -1, 0, true) == 7);
+  CHECK(neighbor(columns(), 7, 1, 0, true) == 0);
+  CHECK(neighbor(columns(), 0, 0, -1, true) == 7);
+  CHECK(neighbor(rows(), 6, 1, 0, true) == 7);
+  CHECK_FALSE(neighbor(rows(), 6, 0, 1, true));  // below is nothing, but it is not the last one
+  CHECK_FALSE(neighbor(rows(1), 0, 1, 0, true));
+}
+
 TEST_CASE("The compact view fills columns") {
   CHECK(neighbor(columns(), 4, 0, 1) == 5);
   CHECK(neighbor(columns(), 2, 0, 1) == 3);

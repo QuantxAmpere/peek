@@ -36,6 +36,10 @@ press o
 expect_file "o goes to the previous row" b.txt
 press p
 expect_file "p does the same as i" c.txt
+press u u u
+expect_file "the last file comes before the first one here as well" t.txt
+press p
+expect_file "and the first one after the last one" a-folder
 press Escape
 expect_closed "Escape closes"
 
@@ -45,7 +49,9 @@ press i
 expect_file "i goes down" b.txt
 shot compact-view
 press o o
-expect_file "nothing happens at the first file" a-folder
+expect_file "the last file comes before the first one" t.txt
+press p
+expect_file "and the first one after the last one" a-folder
 expect "and it is the first of all" '.place == {"index": 0, "count": 20}'
 mouse "move 1324 242" click
 expect_file "the button goes to the next file" b.txt
@@ -53,6 +59,11 @@ expect "which is the second" '.place == {"index": 1, "count": 20}'
 shot steps
 mouse "move 1236 242" click
 expect_file "and the other one goes back" a-folder
+mouse click
+expect_file "and from the first file to the last" t.txt
+expect "which is the twentieth" '.place == {"index": 19, "count": 20}'
+mouse "move 1324 242" click
+expect_file "and the next one is the first again" a-folder
 press Escape ctrl+t
 sleep 0.5
 press Home space

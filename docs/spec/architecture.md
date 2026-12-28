@@ -136,7 +136,7 @@ number that the plugin gives each Thunar view. Times are `CLOCK_MONOTONIC` in na
 
 | To the plugin | Fields | Meaning |
 |---|---|---|
-| `move` | `view`, `dx`, `dy` | Select the neighbor, `dx` and `dy` are -1, 0 or 1. Both the same: the next or previous file in their order |
+| `move` | `view`, `dx`, `dy`, `wrap` | Select the neighbor, `dx` and `dy` are -1, 0 or 1. Both the same: the next or previous file in their order. `wrap` is 1 if the first file comes after the last one, otherwise 0 |
 | `enter` | `view`, `uri` | Go into this folder |
 | `close`, `hide`, `show` | `view` | What to do with the window of this view, see [shell.md](shell.md#hiding-thunar) |
 
@@ -161,6 +161,7 @@ without a display.
 | Close key, window closed | | Hide, start the 30 second timer |
 
 - The newest event always wins. Loading of a file that is no longer wanted is cancelled at once.
+- After the last file comes the first one, and the other way around, with buttons and keys. Only a key that is held stops there.
 - Holding a move key must not pile up work: at most one `move` is on its way; the next one goes out when its `selection` has
   arrived or after 50 ms. A file is only loaded once the selection has stayed on it for 30 ms, unless it is the first change
   after a pause.

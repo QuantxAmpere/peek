@@ -54,7 +54,16 @@ std::optional<ToDaemon> parse(const QByteArray& line);
 
 QByteArray encode(const Hello& message);
 QByteArray encode(const Preview& message);
-QByteArray encodeMove(std::uint64_t view, int dx, int dy);
+
+struct Move {
+  int dx = 0;
+  int dy = 0;
+  bool wrap = false;  // the first file comes after the last one
+
+  bool operator==(const Move&) const = default;
+};
+
+QByteArray encodeMove(std::uint64_t view, Move move);
 QByteArray encodeEnter(std::uint64_t view, const QByteArray& uri);
 // What to do with the window of a view: "close", "hide", "show".
 QByteArray encodeForWindow(QLatin1StringView type, std::uint64_t view);

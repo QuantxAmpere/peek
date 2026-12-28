@@ -2,7 +2,11 @@
 
 namespace peek_thunar {
 
-std::optional<int> neighbor(const Grid& grid, int current, int dx, int dy) {
+std::optional<int> neighbor(const Grid& grid, int current, int dx, int dy, bool wrap) {
+  if (wrap && grid.count > 1) {
+    if (current == grid.count - 1 && dx + dy > 0) return 0;
+    if (current == 0 && dx + dy < 0) return grid.count - 1;
+  }
   const auto exists = [&grid](int index) { return index >= 0 && index < grid.count; };
   // Items follow each other along a line: a row in the icon view, a column in the compact view.
   const int along = grid.fillsRows ? dx : dy;

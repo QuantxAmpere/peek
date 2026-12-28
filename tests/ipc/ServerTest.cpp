@@ -51,9 +51,9 @@ TEST_CASE("Messages go both ways") {
   REQUIRE(test::waitFor([&] { return !fixture.selections.isEmpty(); }));
   CHECK(fixture.lastView.view == 3);
   CHECK(fixture.lastPlace == Place{.index = 3, .count = 13});
-  fixture.server.sendMove(fixture.lastView, 1, 0);
+  fixture.server.sendMove(fixture.lastView, {.dx = 1, .wrap = true});
   REQUIRE(test::waitFor([&] { return fixture.socket.canReadLine(); }));
-  CHECK(fixture.socket.readLine() == encodeMove(3, 1, 0));
+  CHECK(fixture.socket.readLine() == encodeMove(3, {.dx = 1, .wrap = true}));
 }
 
 TEST_CASE("Without a fitting hello the connection ends") {

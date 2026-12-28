@@ -22,8 +22,10 @@ press ctrl+a space
 expect "Space opens all selected files" '.visible and .count == 4 and .index == 0'
 press p i p
 expect "p and i go through them" '.index == 3'
-press p u
-expect "they end at the last one" '.index == 2'
+press p
+expect "the first one comes after the last one" '.index == 0'
+press u u
+expect "and the other way around" '.index == 2'
 shot several-files
 press Escape
 expect_closed "Escape closes"

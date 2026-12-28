@@ -47,7 +47,7 @@ class Session : public QObject {
   struct Ports {
     PreviewSurface& surface;
     std::function<Job(JobPriority, const QByteArray& uri, ProbeDone)> probe;
-    std::function<void(ipc::ViewId, int dx, int dy)> sendMove;
+    std::function<void(ipc::ViewId, ipc::Move)> sendMove;
   };
 
   struct Timing {
@@ -107,7 +107,7 @@ class Session : public QObject {
   void cancelPreload();
   void goTo(qsizetype index, bool held);
   ipc::Place place() const;
-  void sendMove(int dx, int dy);
+  void sendMove(ipc::Move move);
   void moveAnswered();
   void forget();
   const ViewerType* otherSide(const Document* document, const ViewerType* viewer) const;
@@ -137,13 +137,8 @@ class Session : public QObject {
   Job preloadProbe_;
   std::optional<FileInfo> preloadLater_;
 
-  struct Move {
-    int dx = 0;
-    int dy = 0;
-  };
-
   bool moveOnItsWay_ = false;
-  std::optional<Move> nextMove_;
+  std::optional<ipc::Move> nextMove_;
 
   QElapsedTimer sinceChange_;
   QTimer openTimer_;
