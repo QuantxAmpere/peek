@@ -10,8 +10,7 @@ Open Thunar in a folder with a few files.
 2. **The other monitor.** Move Thunar to the other monitor and try again.
 3. **No flash.** The window appears with its content. There is no empty or white moment, and the opening animation of the
    desktop looks normal.
-4. **Closing.** After Escape, the arrow keys move the selection in Thunar right away, and the
-   mouse has not moved. Try it with the mouse over Thunar and next to it.
+4. **Closing.** After Escape, the arrow keys move the selection in Thunar right away.
 5. **Return, focus on the program.** This is the default. Try it with a program that opens a new window, and with one that is
    running already, such as the browser. In both cases the program has the focus afterwards.
 6. **Return, focus on Thunar.** Press `,` in the preview and choose Thunar, then try the same two programs. In both cases

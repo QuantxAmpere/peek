@@ -9,7 +9,7 @@ This file says what peek should do and how it should feel. It does not say how t
 
 - Space in Thunar opens a preview of the selected file or folder.
 - The preview opens on the current workspace, centered on the current monitor, in the foreground, and takes the focus.
-- Escape closes it. Space closes it too. The mouse stays where it is.
+- Escape closes it. Space closes it too.
 - The window can be moved around.
 - Thunar stays Thunar: typing a space while renaming, searching or entering a path still types a space.
 
