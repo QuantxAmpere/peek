@@ -139,6 +139,7 @@ are picked up while running.
 | `videoWaveform` | `false` | "Show the waveform in videos" |
 | `wrapLines` | `false` | Not there: `w` in a text changes it |
 | `animations` | `true` | "Animations" |
+| `stepAnimation`: `points` or `plane` | `points` | "Animation of STEP files: Points, edges, faces / Like STL", also for IGES and BREP |
 | `terminal` | `kitty --single-instance` | "Terminal for programs that need one" |
 | `textSize`: pixels, 6 to 48 | 13 | "Text size" |
 | `binaryTextSize`: pixels, 6 to 48 | 13 | "Text size of the binary view" |

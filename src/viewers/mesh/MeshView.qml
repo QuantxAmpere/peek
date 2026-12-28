@@ -4,11 +4,12 @@ import Peek.Theme
 import Peek.Ui
 import Peek.Viewers.Mesh
 
-// A mesh that can be turned, on a ground with lines, and how large it is. A CAD model builds itself up while it is being
-// converted: points, edges, faces.
+// A mesh that can be turned, on a ground with lines, and how large it is. A plane rises through it when it is there. A CAD model
+// builds itself up while it is being converted: points, edges, faces. The settings can give it the plane as well.
 Viewer {
   id: root
 
+  readonly property string animation: Settings.stepAnimation
   readonly property MeshDocument mesh: document as MeshDocument
   readonly property MeshSource source: mesh?.source ?? null
   readonly property StepDocument step: document as StepDocument
@@ -35,6 +36,12 @@ Viewer {
     building.to = pieces.triangles;
     building.restart();
   }
+  // Whether there is nothing to see yet. The plane needs all of the model.
+  function isWaiting(): bool {
+    if (!document)
+      return false;
+    return streamed ? document.loading : !document.ready;
+  }
   function outline(pieces: MeshSource) {
     if (streamed && pieces.hasEdges && view.drawn === 0 && !outlining.running)
       outlining.start();
@@ -42,11 +49,11 @@ Viewer {
   // From the beginning, with what is there already. The same whether it is opened for the first time or again.
   function play() {
     stop();
-    streamed = document instanceof StepDocument && (!document.ready || (document as MeshDocument).source.hasEdges);
+    streamed = document instanceof StepDocument && animation === "points" && (!document.ready || (document as MeshDocument).source.hasEdges);
     reveal.done = false;
     view.reveal = streamed ? 1 : 0;
-    view.built = streamed ? 0 : 1e18;
-    view.drawn = streamed ? 0 : 1;
+    view.built = 0;
+    view.drawn = 0;
     view.settled = 0;
     view.cloud = streamed ? 1 : 0;
     revealIfReady();
@@ -66,15 +73,18 @@ Viewer {
       play();
   }
   function revealIfReady() {
-    if (!document?.loading) {
+    if (!isWaiting()) {
       sweep.stop();
       view.sweep = -1;
     }
     if (reveal.done || !document?.ready)
       return;
     reveal.done = true;
-    if (!streamed)
-      reveal.restart();
+    if (streamed)
+      return;
+    view.built = 1e18;
+    view.drawn = 1;
+    reveal.restart();
   }
   function settle(pieces: MeshSource) {
     if (streamed && pieces.cloudKnowsEdges && view.settled === 0 && !settling.running)
@@ -91,6 +101,10 @@ Viewer {
   scrollY: orbit.pitch
   zoom: orbit.zoom
 
+  onAnimationChanged: {
+    if (document instanceof StepDocument)
+      replay();
+  }
   onDocumentChanged: {
     view.showsWires = false;
     view.showsEdges = true;
@@ -123,7 +137,7 @@ Viewer {
     interval: 150
 
     onTriggered: {
-      if (root.document?.loading)
+      if (root.isWaiting())
         sweep.restart();
     }
   }

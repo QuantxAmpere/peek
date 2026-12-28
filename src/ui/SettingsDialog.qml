@@ -148,6 +148,26 @@ FocusScope {
         }
       }
       Setting {
+        enabled: Settings.animations
+        text: "Animation of STEP files"
+
+        Choice {
+          options: [
+            {
+              "value": "points",
+              "label": "Points, edges, faces"
+            },
+            {
+              "value": "plane",
+              "label": "Like STL"
+            }
+          ]
+          value: Settings.stepAnimation
+
+          onChosen: value => Settings.stepAnimation = value
+        }
+      }
+      Setting {
         text: "Terminal for programs that need one"
 
         TextField {
@@ -198,7 +218,7 @@ FocusScope {
     default property alias control: slot.data
     required property string text
 
-    height: Math.max(36, Math.min(48, (root.height - 112) / 10))
+    height: Math.max(36, Math.min(48, (root.height - 112) / 11))
 
     // Lower in a small window, so that all of them fit.
     opacity: enabled ? 1 : 0.4

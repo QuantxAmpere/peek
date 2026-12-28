@@ -4,6 +4,8 @@
 layout(location = 0) in vec3 from;
 layout(location = 1) in vec3 to;
 
+layout(location = 0) out float height;
+
 layout(std140, binding = 0) uniform Scene {
   mat4 matrix;
   vec4 eye;
@@ -31,6 +33,7 @@ sketch;
 vec4 project(vec3 point) { return scene.matrix * vec4(mix(point, scene.eye.xyz, 0.0012), 1.0); }
 
 void main() {
+  height = from.z;
   vec4 a = project(from);
   vec4 b = project(to);
   // What is behind the eye has no place on the screen.
@@ -53,4 +56,5 @@ void main() {
   vec2 offset = across * side * sketch.edges.z * 0.5 + along * (isEnd ? 0.5 : -0.5);
   at.xy += offset * 2.0 / sketch.edges.xy * at.w;
   gl_Position = at;
+  height = isEnd ? to.z : from.z;
 }

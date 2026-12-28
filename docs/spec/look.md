@@ -89,7 +89,7 @@ A change of the theme fades over 160 ms and must not load the document again.
 | Images | Frame with the real proportions and corner marks; in it the thumbnail if there is one, and the rows that are decoded | Sharpens (blur to none) if it was ready at once |
 | Video, audio | Frame; waveform bars grow as they are computed | Picture fades in |
 | STL and other meshes | The ground, with a ring that runs outward over it | A scan plane rises: wireframe below it, solid behind |
-| STEP | Cloud of points from the file, then edges, then faces ([viewers-3d.md](viewers-3d.md#step)) | |
+| STEP | Cloud of points from the file, then edges, then faces ([viewers-3d.md](viewers-3d.md#step)); or like STL, by a setting | |
 | G-code | Print bed draws itself | The part prints itself in 1.2 seconds, also while the mouse turns it; layers and moves end that at once |
 | Folders | Numbers count up while the folder is being read | |
 | Fonts | | The outline of the big letter draws itself, then fills |

@@ -1,5 +1,7 @@
 #version 440
 
+layout(location = 0) in float height;
+
 layout(location = 0) out vec4 result;
 
 layout(std140, binding = 0) uniform Scene {
@@ -25,4 +27,8 @@ layout(std140, binding = 1) uniform Sketch {
 }
 sketch;
 
-void main() { result = vec4(scene.accent.rgb, 1.0) * sketch.edges.w; }
+void main() {
+  // Nothing above the plane that rises through the model.
+  if (height > scene.look.x) discard;
+  result = vec4(scene.accent.rgb, 1.0) * sketch.edges.w;
+}

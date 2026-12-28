@@ -36,6 +36,10 @@ press Tab
 expect "Space does not close the preview" '.visible and .settingsOpen'
 press Tab Tab Return
 saved "Return switches" '.animations == false'
+press Return Tab Right
+saved "STEP files can have another animation" '.animations and .stepAnimation == "plane"'
+press shift+Tab Return
+saved "but none without animations" '.animations == false'
 press Tab Tab Right Right
 saved "the arrow keys change a number" '.textSize == 15'
 press Tab minus

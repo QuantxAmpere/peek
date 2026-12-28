@@ -36,11 +36,12 @@ TEST_CASE("Missing and broken settings are the defaults") {
     write(path, "{broken");
   }
   SECTION("wrong types") {
-    write(path, R"({"focusAfterOpen": 3, "animations": "no", "terminal": "", "textSize": "large", "binaryTextSize": null, "rememberZoom": 1})");
+    write(path, R"({"focusAfterOpen": 3, "animations": "no", "stepAnimation": "spin", "terminal": "", "textSize": "large", "binaryTextSize": null, "rememberZoom": 1})");
   }
   const Settings settings(jobs, path);
   CHECK(settings.focusAfterOpen() == u"program"_s);
   CHECK(settings.animations());
+  CHECK(settings.stepAnimation() == u"points"_s);
   CHECK(settings.terminal() == u"kitty --single-instance"_s);
   CHECK(settings.textSize() == 13);
   CHECK(settings.binaryTextSize() == 13);
@@ -81,6 +82,7 @@ TEST_CASE("Changes from outside are picked up") {
   const QString path = folder.filePath(u"settings.json"_s);
   JobPool jobs;
   const Settings settings(jobs, path);
-  write(path, R"({"focusAfterOpen": "thunar"})");
+  write(path, R"({"focusAfterOpen": "thunar", "stepAnimation": "plane"})");
   CHECK(test::waitFor([&] { return settings.focusAfterOpen() == u"thunar"_s; }));
+  CHECK(settings.stepAnimation() == u"plane"_s);
 }

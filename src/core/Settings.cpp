@@ -15,6 +15,7 @@ constexpr auto kAutoplay = "autoplay"_L1;
 constexpr auto kVideoWaveform = "videoWaveform"_L1;
 constexpr auto kWrapLines = "wrapLines"_L1;
 constexpr auto kAnimations = "animations"_L1;
+constexpr auto kStepAnimation = "stepAnimation"_L1;
 constexpr auto kTerminal = "terminal"_L1;
 constexpr auto kTextSize = "textSize"_L1;
 constexpr auto kBinaryTextSize = "binaryTextSize"_L1;
@@ -55,6 +56,10 @@ bool Settings::videoWaveform() const {
 
 bool Settings::animations() const {
   return file_.value(kAnimations).toBool(true);
+}
+
+QString Settings::stepAnimation() const {
+  return file_.value(kStepAnimation).toString() == "plane"_L1 ? u"plane"_s : u"points"_s;
 }
 
 QString Settings::terminal() const {
@@ -100,6 +105,10 @@ void Settings::setVideoWaveform(bool enabled) {
 
 void Settings::setAnimations(bool enabled) {
   set(kAnimations, enabled);
+}
+
+void Settings::setStepAnimation(const QString& kind) {
+  set(kStepAnimation, kind);
 }
 
 void Settings::setTerminal(const QString& command) {

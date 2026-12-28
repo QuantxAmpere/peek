@@ -78,6 +78,9 @@ It looks the same on every opening: points, then edges, then faces, each from th
 because it was preloaded, is still loaded, or is in the cache. For a model from the cache, the file is scanned for its points for at
 most 50 ms. IGES and BREP have no points to scan and start with the edges. The faces never come before the edges are drawn.
 
+With `stepAnimation` = `plane` in the settings, a CAD model looks like an STL instead: the ring on the ground until all of it is
+converted, then the plane rises, and edges are only seen below it. A change in the dialog plays the new one at once.
+
 Worker output on stdout, one line of JSON each: `{"progress": 0.4}`, `{"edges": [offset, size]}`,
 `{"faces": [offset, size]}` for blocks of the stream file that are complete, `{"done": true}` or `{"error": "…"}`. The daemon maps
 each block. When the worker ends without `done`, the error card says that the file could not be read.

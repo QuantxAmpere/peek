@@ -19,6 +19,8 @@ class Settings : public QObject {
   Q_PROPERTY(bool videoWaveform READ videoWaveform WRITE setVideoWaveform NOTIFY changed)
   Q_PROPERTY(bool wrapLines READ wrapLines WRITE setWrapLines NOTIFY changed)
   Q_PROPERTY(bool animations READ animations WRITE setAnimations NOTIFY changed)
+  // How a CAD model builds itself up: "points" (points, edges, faces), or "plane", like all other models.
+  Q_PROPERTY(QString stepAnimation READ stepAnimation WRITE setStepAnimation NOTIFY changed)
   Q_PROPERTY(QString terminal READ terminal WRITE setTerminal NOTIFY changed)
   Q_PROPERTY(int textSize READ textSize WRITE setTextSize NOTIFY changed)
   Q_PROPERTY(int binaryTextSize READ binaryTextSize WRITE setBinaryTextSize NOTIFY changed)
@@ -37,6 +39,7 @@ class Settings : public QObject {
   bool videoWaveform() const;
   bool wrapLines() const;
   bool animations() const;
+  QString stepAnimation() const;
   QString terminal() const;
   int textSize() const;        // of everything that is made of text, in pixels
   int binaryTextSize() const;  // of bytes
@@ -49,6 +52,7 @@ class Settings : public QObject {
   void setVideoWaveform(bool enabled);
   void setWrapLines(bool enabled);
   void setAnimations(bool enabled);
+  void setStepAnimation(const QString& kind);
   void setTerminal(const QString& command);
   void setTextSize(int pixels);
   void setBinaryTextSize(int pixels);

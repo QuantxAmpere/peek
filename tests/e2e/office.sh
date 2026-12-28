@@ -11,6 +11,12 @@ cp "$samples/talk.pptx" "$files/b.pptx"
 cp "$samples/table.xlsx" "$files/c.xlsx"
 cp "$samples/table.ods" "$files/d.ods"
 printf 'PK\003\004 and then nothing of use' >"$files/e.docx"
+# LibreOffice takes its time when the computer is busy, most of all the first time. How fast it is does not matter here.
+converted() { # <what>
+  local end=$((SECONDS + 25))
+  until [ "$SECONDS" -ge "$end" ] || peek --state | jq -e '.stage == "ready"' >/dev/null; do sleep 0.1; done
+  expect "$1" '.stage == "ready"'
+}
 start_daemon
 start_thunar
 
@@ -19,7 +25,7 @@ expect_file "Space opens a text" a.docx
 expect "with a draft" '.viewer == "office" and .stage == "partial"'
 sleep 0.3
 shot office-draft
-expect "and then the real pages" '.stage == "ready"'
+converted "and then the real pages"
 sleep 0.6
 shot office-pages
 press Page_Down
@@ -30,7 +36,7 @@ expect_file "p goes on" b.pptx
 expect "to slides" '.viewer == "office" and .stage != "loading"'
 sleep 0.3
 shot office-slides-draft
-expect "and their real pages" '.stage == "ready"'
+converted "and their real pages"
 press Page_Down
 sleep 0.5
 expect "Page Down goes to the next slide" '.scroll[1] > 700'

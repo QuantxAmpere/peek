@@ -52,7 +52,8 @@ This file says what peek should do and how it should feel. It does not say how t
 - Follows the active desktop theme (the GTK theme that themez sets), including when it changes.
 - Futuristic. Content builds itself up with animations instead of popping in or showing a spinner.
 - Text and documents first show the outlines of where the content will be, then the content fills them.
-- 3D models that must be converted first, such as STEP, show the conversion as an animation.
+- 3D models that must be converted first, such as STEP, show the conversion as an animation. A setting gives them the animation of STL
+  files instead.
 - It should look intended, never slow. An animation covers waiting time and never adds any.
 
 ## Formats
