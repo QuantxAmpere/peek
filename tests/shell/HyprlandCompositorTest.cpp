@@ -110,6 +110,39 @@ TEST_CASE("The focus goes back to where Space was pressed") {
   }
 }
 
+TEST_CASE("Hyprland is not asked for what it does by itself, because that would move the mouse") {
+  Fixture fixture;
+  fixture.compositor.rememberOrigin();
+  fixture.hyprland.tell("openwindow>>ddd,1,peek,peek");
+  fixture.hyprland.tell("activewindowv2>>ddd");
+  fixture.compositor.focusOrigin();
+  CHECK(fixture.hyprland.focused().isEmpty());
+  SECTION("Thunar gets the focus") {
+    fixture.hyprland.tell("closewindow>>ddd");
+    fixture.hyprland.tell("activewindowv2>>");
+    fixture.hyprland.tell("activewindowv2>>aaa");
+    test::pass(std::chrono::milliseconds(200));
+    CHECK(fixture.hyprland.focused().isEmpty());
+  }
+  SECTION("another window gets it") {
+    fixture.hyprland.tell("closewindow>>ddd");
+    fixture.hyprland.tell("activewindowv2>>eee");
+    REQUIRE(test::waitFor([&] { return !fixture.hyprland.focused().isEmpty(); }));
+    CHECK(fixture.hyprland.focused() == QList{focusLua("aaa")});
+  }
+  SECTION("Space is pressed again before that is known") {
+    fixture.compositor.rememberOrigin();
+    fixture.hyprland.tell("closewindow>>ddd");
+    fixture.hyprland.tell("activewindowv2>>aaa");
+    fixture.hyprland.tell("openwindow>>fff,1,peek,peek");
+    fixture.hyprland.tell("activewindowv2>>fff");
+    fixture.compositor.focusOrigin();
+    fixture.hyprland.tell("closewindow>>fff");
+    REQUIRE(test::waitFor([&] { return !fixture.hyprland.focused().isEmpty(); }));
+    CHECK(fixture.hyprland.focused() == QList{focusLua("aaa")});
+  }
+}
+
 TEST_CASE("After opening a file the focus goes where the setting says") {
   Fixture fixture;
   fixture.compositor.rememberOrigin();

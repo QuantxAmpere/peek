@@ -39,10 +39,12 @@ class HyprlandCompositor : public Compositor {
   QByteArray currentMonitor_;
   QByteArray activeWindow_;  // addresses without 0x, as in the events
   QByteArray originWindow_;
-  bool usesLua_ = true;  // how this Hyprland wants dispatchers written
+  QByteArray ownWindow_;  // of peek, while it is open
+  bool usesLua_ = true;   // how this Hyprland wants dispatchers written
 
   std::optional<Target> nextFocus_;
   QTimer nextFocusTimer_;
+  QTimer returnTimer_;  // runs while the focus is on its way back to the origin
 };
 
 }  // namespace peek

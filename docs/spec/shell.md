@@ -76,7 +76,9 @@ No program found: the preview stays and a line at the bottom says so.
 ## Focus
 
 The preview takes the focus when it opens. When it closes without opening anything, the focus goes back to the Thunar window
-that it came from.
+that it came from. Hyprland does that by itself once the window of peek is gone, and leaves the mouse where it is. Its dispatcher
+would move the mouse into the middle of the window, so it is only used if another window has the focus 100 ms later. Never change a
+setting of Hyprland for this: they count for all programs.
 
 After Return, `focusAfterOpen` decides:
 

@@ -17,6 +17,8 @@ using std::chrono_literals::operator""s;
 constexpr auto kReconnectAfter = 2s;
 constexpr auto kUrgentWithin = 3s;
 constexpr auto kNewWindowWithin = 10s;
+constexpr auto kClosesWithin = 1s;
+constexpr auto kReturnsWithin = std::chrono::milliseconds(100);  // after that
 constexpr auto kOwnClass = "peek";
 
 QSize logicalSize(const QJsonObject& monitor) {
@@ -35,6 +37,11 @@ HyprlandCompositor::HyprlandCompositor(QString folder, QObject* parent) : Compos
   nextFocusTimer_.setSingleShot(true);
   connect(&nextFocusTimer_, &QTimer::timeout, this, [this] { nextFocus_.reset(); });
 
+  returnTimer_.setSingleShot(true);
+  connect(&returnTimer_, &QTimer::timeout, this, [this] {
+    if (activeWindow_ != originWindow_) focus(originWindow_);
+  });
+
   connect(&events_, &QLocalSocket::readyRead, this, &HyprlandCompositor::readEvents);
   connect(&events_, &QLocalSocket::connected, this, [this] {
     askMonitors();
@@ -52,11 +59,19 @@ std::optional<QSize> HyprlandCompositor::currentMonitorSize() const {
 }
 
 void HyprlandCompositor::rememberOrigin() {
-  originWindow_ = activeWindow_;
+  returnTimer_.stop();
+  // Opened again before Hyprland has told who got the focus from the last time: still the same.
+  if (activeWindow_ != ownWindow_ || ownWindow_.isEmpty()) originWindow_ = activeWindow_;
 }
 
+// Hyprland gives the focus back by itself when the window of peek is gone, and leaves the mouse alone. If it is asked to, it
+// moves the mouse into the middle of the window. So it is only asked if the focus went somewhere else.
 void HyprlandCompositor::focusOrigin() {
-  focus(originWindow_);
+  if (!ownWindow_.isEmpty() && activeWindow_ == ownWindow_) {
+    returnTimer_.start(kClosesWithin);
+  } else {
+    focus(originWindow_);
+  }
 }
 
 void HyprlandCompositor::focusNextWindow(Target target) {
@@ -81,6 +96,7 @@ void HyprlandCompositor::readEvents() {
 void HyprlandCompositor::handleEvent(QByteArrayView name, const QByteArray& data) {
   if (name == "activewindowv2") {
     activeWindow_ = data;
+    if (activeWindow_ == originWindow_) returnTimer_.stop();
   } else if (name == "focusedmonv2" || name == "focusedmon") {
     currentMonitor_ = data.left(data.indexOf(','));
     if (!monitors_.contains(currentMonitor_)) askMonitors();
@@ -89,7 +105,11 @@ void HyprlandCompositor::handleEvent(QByteArrayView name, const QByteArray& data
   } else if (name == "openwindow") {
     // address,workspace,class,title
     const QList<QByteArray> fields = data.split(',');
-    if (fields.size() < 3 || fields.at(2) == kOwnClass) return;
+    if (fields.size() < 3) return;
+    if (fields.at(2) == kOwnClass) {
+      ownWindow_ = fields.at(0);
+      return;
+    }
     Q_EMIT windowOpened(fields.at(0), fields.at(2));
     if (!nextFocus_) return;
     // A new window gets the focus by itself. That is right for the program and has to be undone for the
@@ -101,6 +121,10 @@ void HyprlandCompositor::handleEvent(QByteArrayView name, const QByteArray& data
     focus(data);
     Q_EMIT windowOpened(data, {});
   } else if (name == "closewindow") {
+    if (data == ownWindow_) {
+      ownWindow_.clear();
+      if (returnTimer_.isActive()) returnTimer_.start(kReturnsWithin);
+    }
     Q_EMIT windowClosed(data);
   }
 }
