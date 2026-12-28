@@ -3,14 +3,17 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <thread>
 
+#include "core/Parallel.hpp"
 #include "mesh/Bounds.hpp"
 
 namespace peek {
 namespace {
 
 constexpr float kMostSamples = 100'000;
-constexpr float kPart = 0.005F;  // of the size of everything lies between two samples of a long edge
+constexpr std::size_t kTogether = 1024;  // points for a thread at a time
+constexpr float kPart = 0.005F;          // of the size of everything lies between two samples of a long edge
 
 }  // namespace
 
@@ -71,13 +74,16 @@ QVector3D NearestEdge::to(QVector3D point) const {
 Cloud NearestEdge::settle(const MeshSource::Clouds& clouds, std::span<const QVector3D> edges, const std::stop_token& stop) {
   const NearestEdge nearest(edges);
   Cloud settled;
-  for (const auto& cloud : clouds) {
-    for (const CloudPoint& point : cloud->points) {
-      if (settled.points.size() % 1024 == 0 && stop.stop_requested()) return {};
-      settled.points.push_back({.from = point.from, .to = nearest.to(point.from)});
-    }
-  }
-  return settled;
+  for (const auto& cloud : clouds)
+    settled.points.insert(settled.points.end(), cloud->points.begin(), cloud->points.end());
+  const std::size_t count = settled.points.size();
+  inParallel(static_cast<int>((count + kTogether - 1) / kTogether), static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1U, 8U)), [&](int part) {
+    if (stop.stop_requested()) return;
+    const std::size_t from = static_cast<std::size_t>(part) * kTogether;
+    for (CloudPoint& point : std::span(settled.points).subspan(from, std::min(kTogether, count - from)))
+      point.to = nearest.to(point.from);
+  });
+  return stop.stop_requested() ? Cloud() : settled;
 }
 
 }  // namespace peek

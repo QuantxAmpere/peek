@@ -30,6 +30,7 @@ class MeshRenderer : public QQuickRhiItemRenderer {
 
   bool uploadNext(QRhiResourceUpdateBatch* updates);
   void drawPieces(QRhiCommandBuffer* commands) const;
+  void traceLook() const;
   std::unique_ptr<QRhiGraphicsPipeline> makePipeline(bool hasColors);
 
   SceneState scene_;

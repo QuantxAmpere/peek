@@ -132,7 +132,8 @@ When a preview is requested in the middle of it, the warm-up pauses after the cu
 ## Measuring
 
 `PEEK_TRACE=<file>` writes one line of JSON per event with its `CLOCK_MONOTONIC` time: `key` (the plugin's `time`),
-`request`, `show`, `first_frame`, `content`, `ready`, `job`, `slow_event`, `missed_frame`. It costs nothing when off.
+`request`, `show`, `first_frame`, `content`, `ready`, `job`, `slow_event`, `missed_frame`, and `model` for every frame of a 3D model:
+how much of its points, edges and faces is seen. It costs nothing when off.
 
 - `tools/bench-open [files...]` starts Thunar, the plugin and the daemon in `tools/headless`, presses Space 20 times per file,
   cold and preloaded, and prints the median, the 95th percentile and the maximum of the times above.

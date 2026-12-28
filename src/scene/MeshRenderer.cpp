@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <array>
 
+#include "core/Trace.hpp"
 #include "scene/MeshItem.hpp"
 
 namespace peek {
 namespace {
 
+using Qt::StringLiterals::operator""_L1;
 using Qt::StringLiterals::operator""_s;
 
 // Three corners of 16 bytes each, and about 8 MB, which takes 1 to 2 ms.
@@ -148,6 +150,14 @@ void MeshRenderer::render(QRhiCommandBuffer* commands) {
   ground_.draw(commands);
   commands->endPass();
   if (isMoreToCome) update();
+  if (trace::enabled()) traceLook();
+}
+
+void MeshRenderer::traceLook() const {
+  double triangles = 0;
+  for (const Piece& piece : pieces_)
+    triangles += static_cast<double>(piece.count) / 3;
+  trace::event("model", {{"reveal"_L1, reveal_}, {"triangles"_L1, std::min(built_, triangles)}, {"edges"_L1, sketchLook_.edges}, {"cloud"_L1, sketchLook_.cloud}, {"settled"_L1, sketchLook_.settled}, {"scan"_L1, sketchLook_.scan}});
 }
 
 }  // namespace peek

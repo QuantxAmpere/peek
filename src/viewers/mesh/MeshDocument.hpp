@@ -58,7 +58,7 @@ class MeshDocument : public Document {
   JobPool& jobs_;
   const DiskCache& cache_;
   JobPriority priority_ = JobPriority::kInteractive;
-  MeshSource source_;
+  MeshSource source_{this};  // with a parent, or a script could think that it owns it
   QVariantList details_;
   std::unique_ptr<WorkerProcess> worker_;
   Job reading_;

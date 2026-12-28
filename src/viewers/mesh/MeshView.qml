@@ -25,28 +25,45 @@ Viewer {
     else if (name === "edges")
       view.showsEdges = !view.showsEdges;
   }
-  function build() {
-    if (!streamed)
+  // Faces come after the edges, also if both are there at once.
+  function build(pieces: MeshSource) {
+    // Until all of it is there, edges may still come.
+    if (!streamed || (pieces.hasEdges ? view.drawn < 1 : !document.ready))
       return;
-    building.to = (document as MeshDocument).source.triangles;
+    if (building.to === pieces.triangles && (building.running || view.built === building.to))
+      return;
+    building.to = pieces.triangles;
     building.restart();
   }
-  function replay() {
-    if (!document?.ready)
-      return;
+  function outline(pieces: MeshSource) {
+    if (streamed && pieces.hasEdges && view.drawn === 0 && !outlining.running)
+      outlining.start();
+  }
+  // From the beginning, with what is there already. The same whether it is opened for the first time or again.
+  function play() {
     stop();
-    // A model that came in as points does so again. One from the cache never had any.
-    streamed = source.cloudKnowsEdges;
+    streamed = document instanceof StepDocument && (!document.ready || (document as MeshDocument).source.hasEdges);
+    reveal.done = false;
     view.reveal = streamed ? 1 : 0;
     view.built = streamed ? 0 : 1e18;
+    view.drawn = streamed ? 0 : 1;
     view.settled = 0;
     view.cloud = streamed ? 1 : 0;
-    if (streamed) {
-      settle();
-      rebuilding.start();
-    } else {
-      reveal.restart();
-    }
+    revealIfReady();
+    proceed();
+  }
+  function proceed() {
+    // Not `source`, and not `step`: when the document changes, those may still be the ones before.
+    const pieces = (document as MeshDocument)?.source;
+    if (!pieces)
+      return;
+    outline(pieces);
+    settle(pieces);
+    build(pieces);
+  }
+  function replay() {
+    if (document?.ready)
+      play();
   }
   function revealIfReady() {
     if (!document?.loading) {
@@ -59,16 +76,15 @@ Viewer {
     if (!streamed)
       reveal.restart();
   }
-  function settle() {
-    if (streamed && (document as MeshDocument).source.cloudKnowsEdges && view.settled === 0 && !settling.running)
+  function settle(pieces: MeshSource) {
+    if (streamed && pieces.cloudKnowsEdges && view.settled === 0 && !settling.running)
       settling.start();
   }
   function stop() {
     reveal.stop();
     building.stop();
     settling.stop();
-    rebuilding.stop();
-    view.drawn = 1;
+    outlining.stop();
   }
 
   scrollX: orbit.yaw
@@ -76,21 +92,11 @@ Viewer {
   zoom: orbit.zoom
 
   onDocumentChanged: {
-    stop();
-    reveal.done = false;
-    // Not `step`: that may still be the one before.
-    streamed = document instanceof StepDocument && !document.ready;
-    view.reveal = streamed ? 1 : 0;
-    view.built = streamed ? 0 : 1e18;
-    view.settled = 0;
-    view.cloud = streamed ? 1 : 0;
     view.showsWires = false;
     view.showsEdges = true;
     view.sweep = -1;
     keys.release();
-    revealIfReady();
-    build();
-    settle();
+    play();
     // Something quick to read does not need it.
     if (document && !reveal.done && Motion.enabled)
       patience.restart();
@@ -99,14 +105,14 @@ Viewer {
   Connections {
     function onStageChanged() {
       root.revealIfReady();
+      root.proceed();
     }
 
     target: root.document
   }
   Connections {
     function onChanged() {
-      root.build();
-      root.settle();
+      root.proceed();
     }
 
     target: root.source
@@ -166,9 +172,9 @@ Viewer {
       }
     }
   }
-  // The edges and faces of a model that is there already, one after the other, as if it was being converted.
+  // The edges, and then the faces that have arrived until then.
   SequentialAnimation {
-    id: rebuilding
+    id: outlining
 
     NumberAnimation {
       duration: Motion.reveal
@@ -178,7 +184,7 @@ Viewer {
       to: 1
     }
     ScriptAction {
-      script: root.build()
+      script: root.proceed()
     }
   }
   NumberAnimation {
@@ -207,7 +213,7 @@ Viewer {
     id: view
 
     property real drawn: 1
-    property real outlined: showsEdges && (root.source?.hasEdges ?? false) ? 1 : 0
+    property real outlined: showsEdges ? 1 : 0
     property bool showsEdges: true
     property bool showsWires: false
 
@@ -229,7 +235,7 @@ Viewer {
       }
     }
     Behavior on scan {
-      enabled: view.scan >= 0
+      enabled: view.scan >= 0 && (root.document?.loading ?? false)
 
       NumberAnimation {
         duration: Motion.reveal

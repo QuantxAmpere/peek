@@ -74,7 +74,9 @@ What the user sees, all of it real data:
 3. **Faces.** They are meshed on all cores (`BRepMesh_IncrementalMesh`, deflection 0.001 of the diagonal, angle 0.35, parallel), and
    arrive in groups, so the model closes face by face.
 
-If the finished mesh is in the cache, it is shown like an STL.
+It looks the same on every opening: points, then edges, then faces, each from the beginning, also if all of it is there already,
+because it was preloaded, is still loaded, or is in the cache. For a model from the cache, the file is scanned for its points for at
+most 50 ms. IGES and BREP have no points to scan and start with the edges. The faces never come before the edges are drawn.
 
 Worker output on stdout, one line of JSON each: `{"progress": 0.4}`, `{"edges": [offset, size]}`,
 `{"faces": [offset, size]}` for blocks of the stream file that are complete, `{"done": true}` or `{"error": "…"}`. The daemon maps

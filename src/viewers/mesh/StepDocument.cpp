@@ -1,8 +1,10 @@
 #include "viewers/mesh/StepDocument.hpp"
 
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <chrono>
 
 #include "mesh/MeshProbe.hpp"
 #include "viewers/mesh/NearestEdge.hpp"
@@ -16,6 +18,22 @@ using Qt::StringLiterals::operator""_s;
 
 bool isStep(const QByteArray& head) {
   return head.contains("ISO-10303-21");
+}
+
+// The points of a model that was converted before, for the way it builds itself up. They must not keep it waiting.
+constexpr auto kScan = std::chrono::milliseconds(50);
+
+Cloud cloudOf(const QByteArray& path, const Mesh& mesh, const std::stop_token& stop) {
+  std::stop_source enough;
+  const std::stop_callback stopped(stop, [&enough] { enough.request_stop(); });
+  QElapsedTimer time;
+  time.start();
+  MeshSource::Clouds clouds;
+  StepPoints::scan(path, enough.get_token(), [&](Cloud cloud) {
+    clouds.push_back(std::make_shared<const Cloud>(std::move(cloud)));
+    if (time.durationElapsed() > kScan) enough.request_stop();
+  });
+  return NearestEdge::settle(clouds, mesh.edges, stop);
 }
 
 MeshFile::Block blockIn(const QJsonValue& value) {
@@ -88,7 +106,29 @@ void StepDocument::settle() {
       [this](Cloud cloud) { source()->settleCloud(std::move(cloud)); });
 }
 
+void StepDocument::traceEdges(Mesh mesh) {
+  struct Traced {
+    Mesh mesh;
+    Cloud cloud;
+  };
+
+  tracing_ = jobs().run(
+      JobPriority::kInteractive, this,
+      [path = info().path, mesh = std::make_shared<Mesh>(std::move(mesh))](const std::stop_token& stop) {
+        Cloud cloud = cloudOf(path, *mesh, stop);
+        return Traced{.mesh = std::move(*mesh), .cloud = std::move(cloud)};
+      },
+      [this](Traced traced) {
+        if (!traced.cloud.points.empty()) source()->settleCloud(std::move(traced.cloud));
+        MeshDocument::take(std::move(traced.mesh));
+      });
+}
+
 void StepDocument::take(Result<Mesh> mesh) {
+  if (mesh && stage() == Stage::kLoading && stream_.isEmpty() && !mesh->edges.empty() && isStep(info().head)) {
+    traceEdges(*std::move(mesh));
+    return;
+  }
   if (mesh && unopened_ > 0) {
     waiting_ = *std::move(mesh);
     return;

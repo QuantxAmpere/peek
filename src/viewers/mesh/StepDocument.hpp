@@ -40,11 +40,13 @@ class StepDocument : public MeshDocument {
  private:
   void open(const QString& path, const MeshFile::Block& block, bool isEdges);
   void settle();
+  void traceEdges(Mesh mesh);
   void setProbed(const QString& text);
 
   double progress_ = 0;
   Job scanning_;
   Job settling_;
+  Job tracing_;
   std::vector<Job> openings_;
   int unopened_ = 0;
   std::optional<Mesh> waiting_;  // finished, while some of its groups are still being opened
