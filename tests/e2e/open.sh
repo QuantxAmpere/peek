@@ -37,11 +37,16 @@ sleep 0.3
 cmp -s "$opened" "$files/text file.txt" || fail "the program did not get the file"
 echo "ok: Return opens the program"
 
-press Right space Return
+press Right space
+expect_file "a file that no program opens is shown" unknown.qqq
+# Keys go to Thunar until the window is there.
+wait_window '.focused and .app_id == "peek"'
+press Return
 expect_file "without a program the preview stays" unknown.qqq
 sleep 0.3
 shot no-program
 press Escape
+expect_closed "Escape closes it"
 
 press Home space
 expect_file "a folder is shown" folder
