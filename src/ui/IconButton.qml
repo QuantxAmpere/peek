@@ -49,7 +49,8 @@ Item {
   ToolTip {
     below: root.below
     key: root.key
-    shown: hover.hovered && !tap.pressed
+    pressed: tap.pressed
+    shown: hover.hovered
     text: root.label
   }
 }

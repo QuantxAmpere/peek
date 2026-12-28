@@ -44,6 +44,10 @@ Rectangle {
   ResizeEdges {
     z: 2
   }
+  ToolTipBox {
+    anchors.fill: parent
+    z: 3
+  }
   Connections {
     function onFadeRequested() {
       if (Motion.enabled)

@@ -58,6 +58,8 @@ A change of the theme fades over 160 ms and must not load the document again.
 - In the middle of the header: `‹` and `›` for the previous and next file, and between them which one of how many this is, in
   the folder or among the selected files. Dimmed at the ends, and not there for a file from the command line.
 - The toolbar fades in when the mouse moves and out after 1.5 seconds. Every button shows its key in a tooltip.
+- There is one tooltip for the whole window (`ToolTips`). It comes after 400 ms, moves to the next button at once, and leaves 100 ms
+  after the pointer. A click takes it away.
 - The icons of files are found by `IconTheme` and drawn in jobs, when a file is selected. `QIcon::fromTheme` can only do that
   on the GUI thread, and drawing an SVG of some themes takes 100 ms.
 - Icons: [Lucide](https://lucide.dev) SVGs (ISC license) in `src/ui/icons`, tinted by `Icon.qml`.
