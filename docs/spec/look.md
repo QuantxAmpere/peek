@@ -8,7 +8,8 @@ text, no glow for its own sake. Everything takes its colors from the theme, so i
 `Theme` is a QML singleton backed by C++. The sources, best first:
 
 1. `QGuiApplication::palette()` and `font()`. With `QT_QPA_PLATFORMTHEME=gtk3` they follow the GTK theme, also while running
-   (`QEvent::ApplicationPaletteChange`, `ApplicationFontChange`).
+   (`QEvent::ApplicationPaletteChange`, `ApplicationFontChange`). GTK only hears of a new theme if it finds the schemas of the
+   desktop's settings, so the package brings them in `GSETTINGS_SCHEMA_DIR`, and dconf, which the NixOS module switches on.
 2. The KDE color scheme that themez writes for every theme, `$XDG_DATA_HOME/color-schemes/themez.colors`: the colors that a
    Qt palette does not have. Only if its background is almost the
    palette's window color: a theme may give KDE other colors than GTK. Watch the file itself, because it is written in place.
@@ -22,14 +23,18 @@ text, no glow for its own sake. Everything takes its colors from the theme, so i
 | `background` | scheme `BackgroundNormal`, else palette `Window`, which Qt gets slightly wrong | Window |
 | `surface` | `background` mixed 6 % with `text` | Header, bars, panels |
 | `text`, `textDim` | palette `WindowText`; scheme `ForegroundInactive`, else `text` 62 % mixed into `background` | Text; labels, line numbers |
-| `accent`, `onAccent` | palette `Highlight`, `HighlightedText` | Progress, selection, filled controls, outlines, edges of models |
+| `accent`, `onAccent` | palette `Highlight`, `HighlightedText` | Progress, selection, filled controls, outlines, edges of models. Never text: it may be as light as a marker |
+| `link` | scheme `ForegroundLink`, else `accent` | Text that stands out, such as bytes that are no characters |
 | `line` | `text` at 14 % | Separators, table lines |
 | `error`, `warning`, `success` | scheme `ForegroundNegative`, `ForegroundNeutral`, `ForegroundPositive`, else kitty `color1`, `color3`, `color2` | Messages |
 | `codeBackground`, `codeText` | kitty `background`, `foreground` | Behind code and its plain text |
 | `code[0..15]` | kitty `color0..15` | Highlighting, JSON types, line types of G-code |
-| `fontUi`, `fontMono` | application font; kitty font, else `QFontDatabase::FixedFont` | |
+| `fontUi`, `fontMono` | application font; kitty font, else `monospace` | |
 
-peek never adjusts these colors. If something is hard to read, the theme is wrong and gets changed, so that all programs are
+kitty's `text_fg_override_threshold <n> ratio` belongs to the theme as well: `codeText` and `code[]` with less contrast on
+`codeBackground` become darker or lighter until they have it, like in kitty. Paper, for example, has the colors of markers there.
+
+Other than that, peek never adjusts these colors. If something is hard to read, the theme is wrong and gets changed, so that all programs are
 better for it. What peek has to do is to put colors on the background that the theme meant them for: `code[]` belongs on
 `codeBackground` only, because the terminal can be dark while the windows are light.
 

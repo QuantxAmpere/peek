@@ -103,7 +103,7 @@ Viewer {
 
     property bool showsTravels: false
 
-    accent: Theme.code(4)
+    accent: Theme.code[4]
     anchors.fill: parent
     // The colors of the lines are those of the terminal, so they are shown on its background.
     background: Theme.codeBackground
@@ -111,8 +111,8 @@ Viewer {
     colorDuration: Motion.reveal
     dimming: moment.atEnd || moment.playing || moment.building ? 0 : 0.45
     hiddenTypes: root.hiddenTypes
-    hot: Theme.code(1)
-    line: Theme.code(8)
+    hot: Theme.code[1]
+    line: Theme.code[8]
     nozzle: moment.atEnd && !moment.playing ? 0 : 1
     player: moment
     text: Theme.codeText

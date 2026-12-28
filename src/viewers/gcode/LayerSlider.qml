@@ -28,7 +28,7 @@ Item {
     radius: 2
   }
   Rectangle {
-    color: Theme.code(4)
+    color: Theme.code[4]
     height: Math.max(0, root.yOf(root.player.lowest) - y)
     radius: 2
     width: 4
@@ -112,7 +112,7 @@ Item {
     anchors.horizontalCenter: parent.horizontalCenter
     border.color: Theme.codeBackground
     border.width: 2
-    color: Theme.code(4)
+    color: Theme.code[4]
     height: 18
     radius: 9
     width: 18

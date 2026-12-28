@@ -16,6 +16,9 @@ struct KittyColors {
   std::array<QColor, 16> colors;
   QString fontFamily;  // empty if not set
   QString fontStyle;
+  // What kitty's `text_fg_override_threshold` asks for: text with less contrast to its background becomes darker or
+  // lighter. Themes count on that, for example with pastel colors on paper.
+  double minimumContrast = 0;
 
   // Nothing if a color is missing.
   static std::optional<KittyColors> parse(const QByteArray& configuration);
@@ -28,7 +31,8 @@ struct Palette {
   QColor surface;
   QColor text;
   QColor textDim;
-  QColor accent;
+  QColor accent;  // to fill something with, as a marker does; text in it may be unreadable
+  QColor link;    // for text
   QColor onAccent;
   QColor line;
   QColor error;
@@ -47,13 +51,16 @@ struct Palette {
     QColor highlightedText;
   };
 
-  // Takes the colors as they are. If something is hard to read, the theme has to change, not peek.
+  // Takes the colors as they are, as kitty does with its own. If something is hard to read, the theme has to change, not peek.
   static Palette make(const Desktop& desktop, const KittyColors& kitty, const std::optional<SchemeColors>& scheme);
   // On the way from one palette to another, for the fade between themes.
   static Palette mix(const Palette& from, const Palette& to, double progress);
 
   bool operator==(const Palette&) const = default;
 };
+
+// `text`, with as little change of its lightness as it takes to have this contrast (1 to 21).
+QColor readableOn(const QColor& background, const QColor& text, double minimumContrast);
 
 QColor mixColors(const QColor& from, const QColor& to, double amount);
 

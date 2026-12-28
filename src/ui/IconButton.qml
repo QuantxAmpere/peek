@@ -32,7 +32,7 @@ Item {
   }
   Icon {
     anchors.centerIn: parent
-    color: root.active ? Theme.accent : hover.hovered ? Theme.text : Theme.textDim
+    color: root.active ? Theme.link : hover.hovered ? Theme.text : Theme.textDim
     name: root.icon
   }
   HoverHandler {

@@ -32,7 +32,7 @@ Rectangle {
       Item {
         id: row
 
-        readonly property color ink: Theme.code([3, 11, 4, 1, 5, 9, 12, 7, 2, 6, 8][modelData.type])
+        readonly property color ink: Theme.code[[3, 11, 4, 1, 5, 9, 12, 7, 2, 6, 8][modelData.type]]
         required property var modelData
         readonly property bool shown: (root.hiddenTypes >> modelData.type & 1) === 0
 

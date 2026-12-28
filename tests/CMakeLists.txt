@@ -61,7 +61,7 @@ if(WaylandClient_FOUND AND wlr_protocols AND wayland_scanner)
 endif()
 
 # With Thunar, in invisible sessions of their own.
-foreach(name files editing follow gcode hiding images media models office open panes pdf settings sizes step text typing)
+foreach(name files editing follow gcode hiding images media models office open panes pdf settings sizes step text theme typing)
   add_test(NAME e2e_${name}
     COMMAND ${PROJECT_SOURCE_DIR}/tools/headless ${CMAKE_CURRENT_SOURCE_DIR}/e2e/${name}.sh ${PROJECT_BINARY_DIR})
   set_tests_properties(e2e_${name} PROPERTIES TIMEOUT 90 LABELS e2e)

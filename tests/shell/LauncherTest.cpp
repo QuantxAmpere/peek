@@ -37,9 +37,11 @@ TEST_CASE("Programs do not get the plugins of peek") {
   QProcessEnvironment environment;
   environment.insert(u"QT_PLUGIN_PATH"_s, u"/nix/store/x-qtbase/lib/qt-6/plugins:/run/current-system/sw/lib/qt-6/plugins"_s);
   environment.insert(u"QML_IMPORT_PATH"_s, u"/nix/store/x"_s);
+  environment.insert(u"GSETTINGS_SCHEMA_DIR"_s, u"/nix/store/x-schemas"_s);
   environment.insert(u"HOME"_s, u"/home/x"_s);
   const QProcessEnvironment clean = launcher::cleanEnvironment(environment);
   CHECK(clean.value(u"QT_PLUGIN_PATH"_s) == u"/run/current-system/sw/lib/qt-6/plugins"_s);
   CHECK_FALSE(clean.contains(u"QML_IMPORT_PATH"_s));
+  CHECK_FALSE(clean.contains(u"GSETTINGS_SCHEMA_DIR"_s));
   CHECK(clean.value(u"HOME"_s) == u"/home/x"_s);
 }

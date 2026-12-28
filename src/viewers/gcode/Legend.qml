@@ -24,23 +24,23 @@ Rectangle {
       orientation: Gradient.Horizontal
 
       GradientStop {
-        color: Theme.code(4)
+        color: Theme.code[4]
         position: 0
       }
       GradientStop {
-        color: Theme.code(6)
+        color: Theme.code[6]
         position: 0.25
       }
       GradientStop {
-        color: Theme.code(2)
+        color: Theme.code[2]
         position: 0.5
       }
       GradientStop {
-        color: Theme.code(3)
+        color: Theme.code[3]
         position: 0.75
       }
       GradientStop {
-        color: Theme.code(1)
+        color: Theme.code[1]
         position: 1
       }
     }

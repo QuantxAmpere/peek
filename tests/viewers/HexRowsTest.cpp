@@ -45,9 +45,9 @@ TEST_CASE("Bytes as hex and as text") {
   CHECK(rows.columns() == 4 + 3 + first[1].text.size());
   // The zero, and then the two that are no text either; once in hex and once in the text.
   CHECK(first[1].spans == std::vector<TextSpan>{{.start = 6, .length = 2, .style = {.ink = Ink::kTextDim}},
-                                                {.start = 9, .length = 5, .style = {.ink = Ink::kAccent}},
+                                                {.start = 9, .length = 5, .style = {.ink = Ink::kLink}},
                                                 {.start = 53, .length = 1, .style = {.ink = Ink::kTextDim}},
-                                                {.start = 54, .length = 2, .style = {.ink = Ink::kAccent}}});
+                                                {.start = 54, .length = 2, .style = {.ink = Ink::kLink}}});
   // A letter between two zeros keeps its color.
   Fixture letter(QByteArray("\0a\0", 3));
   HexRows other(letter.jobs, letter.info);

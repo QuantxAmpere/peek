@@ -8,8 +8,8 @@ QColor inkColor(Ink ink, const Palette& palette) {
       return palette.text;
     case Ink::kTextDim:
       return palette.textDim;
-    case Ink::kAccent:
-      return palette.accent;
+    case Ink::kLink:
+      return palette.link;
     case Ink::kError:
       return palette.error;
     case Ink::kWarning:

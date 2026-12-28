@@ -21,7 +21,7 @@ QByteArray readPage(const QByteArray& path, qint64 page) {
 
 Ink inkOf(unsigned char byte) {
   if (byte == 0) return Ink::kTextDim;
-  return byte >= 0x20 && byte < 0x7f ? Ink::kText : Ink::kAccent;
+  return byte >= 0x20 && byte < 0x7f ? Ink::kText : Ink::kLink;
 }
 
 // Colors characters. Neighbors of the same color become one span, with the `gap` between them.

@@ -45,6 +45,9 @@
     catch2_3
   ];
 
+  # GTK, which the colors come from, only follows the settings of the desktop if it knows what they look like.
+  settingsSchemas = "${pkgs.glib.getSchemaPath pkgs.gsettings-desktop-schemas}";
+
   # The Thunar plugin alone.
   pluginLibraries = with pkgs; [
     thunar-unwrapped

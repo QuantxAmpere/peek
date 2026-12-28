@@ -1,5 +1,7 @@
 #include "ui/FileIcons.hpp"
 
+#include <QEvent>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QMimeDatabase>
 
@@ -17,6 +19,13 @@ FileIcons*& instanceSlot() {
 
 FileIcons::FileIcons(JobPool& jobs, QObject* parent) : QObject(parent), jobs_(jobs) {
   instanceSlot() = this;
+  qGuiApp->installEventFilter(this);
+}
+
+// Windows hear about a new theme for icons, the application does not.
+bool FileIcons::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::ThemeChange && QIcon::themeName() != themeName_) Q_EMIT ready();
+  return QObject::eventFilter(watched, event);
 }
 
 FileIcons* FileIcons::instance() {

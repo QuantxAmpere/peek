@@ -12,7 +12,7 @@ namespace peek {
 enum class Ink : std::uint8_t {
   kText,
   kTextDim,
-  kAccent,
+  kLink,
   kError,
   kWarning,
   kSuccess,

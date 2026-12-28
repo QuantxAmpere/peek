@@ -13,6 +13,7 @@ struct SchemeColors {
   QColor negative;
   QColor neutral;
   QColor positive;
+  QColor link;  // may be missing
 
   // Nothing if a color is missing.
   static std::optional<SchemeColors> parse(const QByteArray& scheme);

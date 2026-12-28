@@ -52,6 +52,7 @@
                 wtype
                 grim
                 jq
+                dconf # changes the theme
                 imagemagick
                 ffmpeg-headless # makes videos and sounds for the tests
 
@@ -69,6 +70,9 @@
             # Qt looks here for plugins and QML modules of programs that are not packaged, such as build/dev/bin/peek.
             QT_PLUGIN_PATH = lib.makeSearchPath "lib/qt-6/plugins" shared.qtPlugins;
             QML_IMPORT_PATH = "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml";
+
+            GSETTINGS_SCHEMA_DIR = shared.settingsSchemas;
+            GIO_EXTRA_MODULES = "${pkgs.dconf.lib}/lib/gio/modules";
 
             # The syntax grammars and their queries; peek looks for them here.
             PEEK_GRAMMARS = pkgs.callPackage ./grammars.nix { };

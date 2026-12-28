@@ -53,6 +53,7 @@ clangStdenv.mkDerivation {
   # A terminal may set LD_LIBRARY_PATH to libraries of another nixpkgs, and then the program would not even start.
   qtWrapperArgs = [
     "--unset LD_LIBRARY_PATH"
+    "--prefix GSETTINGS_SCHEMA_DIR : ${shared.settingsSchemas}"
     "--set PEEK_GRAMMARS ${pkgs.callPackage ../grammars.nix { }}"
     "--suffix PATH : ${
       lib.makeBinPath [

@@ -91,10 +91,6 @@ void Theme::setInstance(Theme* instance) {
   instanceSlot() = instance;
 }
 
-QColor Theme::code(int index) const {
-  return shown_.code.at(static_cast<std::size_t>(index));
-}
-
 bool Theme::eventFilter(QObject* watched, QEvent* event) {
   const bool isTheme = event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::ApplicationFontChange;
   if (isTheme && watched == qGuiApp) settleTimer_.start();
@@ -118,7 +114,10 @@ void Theme::update(bool fade) {
   }
 
   const QFont ui = QGuiApplication::font();
-  QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+  // Not QFontDatabase::FixedFont: after asking for that, Qt's GTK theme takes it for the font of the interface as
+  // well when the theme changes.
+  QFont mono = ui;
+  mono.setFamily(u"monospace"_s);
   if (files_.kitty && QFontDatabase::hasFamily(files_.kitty->fontFamily)) {
     mono.setFamily(files_.kitty->fontFamily);
     if (!files_.kitty->fontStyle.isEmpty()) mono.setStyleName(files_.kitty->fontStyle);

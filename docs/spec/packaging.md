@@ -5,6 +5,7 @@
 - `packages.<system>.default`: `nix/package.nix`. `clangStdenv`, `cmake`, `ninja`, `qt6.wrapQtAppsHook`, release build, tests in
   `checkPhase` without the ones that need a GPU. The wrapper
   - sets `PEEK_GRAMMARS`,
+  - adds the schemas of the desktop's settings to `GSETTINGS_SCHEMA_DIR`, so that the theme is followed ([look.md](look.md#theme)),
   - puts `libreoffice` and `util-linux` at the end of `PATH`,
   - unsets `LD_LIBRARY_PATH`. If a terminal sets it to libraries of another nixpkgs, the program does not even start.
 - `packages.<system>.thunar-plugin`: `nix/thunar-plugin.nix`, builds only `plugin/`, installs to
@@ -13,6 +14,7 @@
   - installs the package,
   - adds the plugin to `programs.thunar.plugins`, built with **the system's** `pkgs`, not the flake's. It gets loaded into the
     system's Thunar and has to use the same glib and GTK,
+  - switches on `programs.dconf`,
   - adds the user service.
 
 `devShells.default` keeps working as it is; share the lists of libraries between it and the package.

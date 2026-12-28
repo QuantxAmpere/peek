@@ -164,7 +164,7 @@ QByteArrayList inTerminal(const QString& terminal, const QByteArrayList& command
 }
 
 QProcessEnvironment cleanEnvironment(QProcessEnvironment environment) {
-  constexpr std::array kLists = {"QT_PLUGIN_PATH"_L1, "NIXPKGS_QT6_QML_IMPORT_PATH"_L1, "QML_IMPORT_PATH"_L1};
+  constexpr std::array kLists = {"GSETTINGS_SCHEMA_DIR"_L1, "QT_PLUGIN_PATH"_L1, "NIXPKGS_QT6_QML_IMPORT_PATH"_L1, "QML_IMPORT_PATH"_L1};
   for (const QString variable : kLists) {
     // The session itself only has profiles in here, such as /run/current-system/sw/lib/qt-6/plugins.
     QStringList entries = environment.value(variable).split(u':', Qt::SkipEmptyParts);

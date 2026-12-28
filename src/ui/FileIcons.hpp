@@ -24,8 +24,10 @@ class FileIcons : public QObject {
   // The icon if it is there. Otherwise null, and ready() follows.
   QImage find(const QString& mimeType, int size);
 
+  bool eventFilter(QObject* watched, QEvent* event) override;
+
  Q_SIGNALS:
-  void ready();
+  void ready();  // also when the icons are different ones now
 
  private:
   void checkTheme();

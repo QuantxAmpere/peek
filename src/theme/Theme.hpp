@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QFileSystemWatcher>
 #include <QFont>
+#include <QList>
 #include <QObject>
 #include <QQmlEngine>
 #include <QTimer>
@@ -24,6 +25,7 @@ class Theme : public QObject {
   Q_PROPERTY(QColor text READ text NOTIFY changed)
   Q_PROPERTY(QColor textDim READ textDim NOTIFY changed)
   Q_PROPERTY(QColor accent READ accent NOTIFY changed)
+  Q_PROPERTY(QColor link READ link NOTIFY changed)
   Q_PROPERTY(QColor onAccent READ onAccent NOTIFY changed)
   Q_PROPERTY(QColor line READ line NOTIFY changed)
   Q_PROPERTY(QColor error READ error NOTIFY changed)
@@ -31,6 +33,8 @@ class Theme : public QObject {
   Q_PROPERTY(QColor success READ success NOTIFY changed)
   Q_PROPERTY(QColor codeBackground READ codeBackground NOTIFY changed)
   Q_PROPERTY(QColor codeText READ codeText NOTIFY changed)
+  // Not a function with an index: what QML gets from one does not follow a change of the theme.
+  Q_PROPERTY(QList<QColor> code READ code NOTIFY changed)
   Q_PROPERTY(QFont fontUi READ fontUi NOTIFY fontsChanged)
   Q_PROPERTY(QFont fontMono READ fontMono NOTIFY fontsChanged)
 
@@ -54,6 +58,8 @@ class Theme : public QObject {
 
   QColor accent() const { return shown_.accent; }
 
+  QColor link() const { return shown_.link; }
+
   QColor onAccent() const { return shown_.onAccent; }
 
   QColor line() const { return shown_.line; }
@@ -68,7 +74,7 @@ class Theme : public QObject {
 
   QColor codeText() const { return shown_.codeText; }
 
-  Q_INVOKABLE QColor code(int index) const;
+  QList<QColor> code() const { return {shown_.code.begin(), shown_.code.end()}; }
 
   QFont fontUi() const { return fontUi_; }
 

@@ -26,6 +26,9 @@ in
     # With the system's own packages: it is loaded into the system's Thunar and has to use the same GLib and GTK.
     programs.thunar.plugins = [ (pkgs.callPackage ./thunar-plugin.nix { }) ];
 
+    # Where themes are set, and how programs hear about a new one.
+    programs.dconf.enable = lib.mkDefault true;
+
     systemd.user.services.peek = {
       description = "File previews for Thunar";
       partOf = [ "graphical-session.target" ];
