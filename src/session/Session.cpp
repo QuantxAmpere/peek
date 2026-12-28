@@ -149,6 +149,10 @@ void Session::close() {
   Q_EMIT closed();
 }
 
+bool Session::showsText() const {
+  return visible_ && shown_ != nullptr && !explanation_ && shownType_->side == Side::kText;
+}
+
 QJsonObject Session::state() const {
   QJsonObject state{{"visible"_L1, visible_}, {"uri"_L1, QJsonValue()}, {"viewer"_L1, QJsonValue()}, {"stage"_L1, QJsonValue()}, {"error"_L1, QJsonValue()}, {"index"_L1, index_}, {"count"_L1, files_.size()}};
   if (!visible_ || shown_ == nullptr) return state;

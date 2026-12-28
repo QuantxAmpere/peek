@@ -32,8 +32,8 @@ This file says what peek should do and how it should feel. It does not say how t
 
 ## Opening a file for real
 
-- Return opens the previewed file in its default program, whatever its type, and closes the preview. Text files open in the
-  default editor.
+- Return opens the previewed file in its default program, whatever its type, and closes the preview. Everything that is shown as
+  text opens in the default text editor, also CSV and Markdown; only HTML opens in its own program.
 - A setting decides where the focus goes then: to the newly opened window, or back to Thunar to preview and open more files.
 
 ## Speed

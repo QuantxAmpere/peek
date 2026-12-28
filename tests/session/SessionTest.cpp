@@ -267,8 +267,10 @@ TEST_CASE("Text can be seen as bytes, and bytes as text") {
 
   f.open("a.md");
   CHECK((viewer() == "markdown" && side() == Side::kText));
+  CHECK(f.session.showsText());
   f.session.switchSide();
   CHECK((viewer() == "binary" && side() == Side::kBinary));
+  CHECK_FALSE(f.session.showsText());
   CHECK(f.shows("a.md"));
   f.session.switchSide();
   CHECK((viewer() == "markdown" && side() == Side::kText));
@@ -302,6 +304,8 @@ TEST_CASE("A broken file can still be seen as text") {
   FakeDocument::all()["a.md"]->breakDown();
   REQUIRE(test::waitFor([&] { return f.surface.last.viewer != nullptr && f.surface.last.viewer->name == "any"; }));
   CHECK(f.surface.last.side == Side::kBinary);
+  CHECK_FALSE(f.session.showsText());
   f.session.switchSide();
   CHECK(f.surface.last.viewer->name == "code");
+  CHECK(f.session.showsText());
 }

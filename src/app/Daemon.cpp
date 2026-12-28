@@ -256,7 +256,7 @@ void Daemon::openFile() {
     compositor_->focusOrigin();
     return;
   }
-  launch(info);
+  launch(info, session_.showsText() ? launcher::OpenAs::kText : launcher::OpenAs::kFile);
 }
 
 void Daemon::openLink(const QUrl& url) {
@@ -267,9 +267,9 @@ void Daemon::openLink(const QUrl& url) {
       });
 }
 
-void Daemon::launch(const FileInfo& info) {
+void Daemon::launch(const FileInfo& info, launcher::OpenAs as) {
   launching_ = jobs_.run(
-      JobPriority::kInteractive, this, [info, terminal = settings_.terminal()](const std::stop_token&) { return launcher::findProgram(info, terminal); },
+      JobPriority::kInteractive, this, [info, as, terminal = settings_.terminal()](const std::stop_token&) { return launcher::findProgram(info, terminal, as); },
       [this](const Result<launcher::Program>& program) {
         if (!program) {
           Q_EMIT previewState_.message(program.error().detail);

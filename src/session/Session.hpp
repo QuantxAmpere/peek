@@ -82,6 +82,9 @@ class Session : public QObject {
   // is none.
   const Document* document() const { return shown_; }
 
+  // Whether the preview shows the text of the file, and not its bytes or a picture of what is in it.
+  bool showsText() const;
+
   QJsonObject state() const;
 
  Q_SIGNALS:

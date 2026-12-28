@@ -21,7 +21,7 @@ Letters are matched by the character they type, not by their position.
 | Key | Everywhere |
 |---|---|
 | Escape, Space | Close |
-| Return | Open in the default program |
+| Return | Open in the default program, or in the text editor if the preview shows text |
 | `u` `i` `o` `p` | Previous column, next row, previous row, next column in Thunar, like `h` `j` `k` `l` one row up |
 | `+` `-`, with or without Shift, `ctrl` + wheel | Zoom; in text-based viewers the text size |
 | `0` | Back to the normal zoom |
@@ -62,11 +62,13 @@ what a file is needs the first, and a file with a strange name the second. The h
 Return closes the preview at once and opens the file:
 
 1. Folder, opened from Thunar: send `enter`, and give Thunar the focus.
-2. `g_file_query_default_handler()` finds the program. If there is none and the MIME type inherits `text/plain`, use the
-   editor: `$VISUAL`, `$EDITOR`, then `nvim`, in a terminal.
-3. Programs with `Terminal=true` (Neovim, for example) run in the terminal from the settings. GLib only knows a fixed list of
+2. Shown as text (code, Markdown, JSON, CSV, or anything else switched to text): the program for `text/plain`, whatever is set for the
+   type of the file, so `code.py.bak` and a CSV file go to the editor. Only web pages (`text/html`) go on to the next step.
+3. `g_file_query_default_handler()` finds the program. If there is none and the MIME type inherits `text/plain`, use the
+   editor, as without a program for `text/plain`: `$VISUAL`, `$EDITOR`, then `nvim`, in a terminal.
+4. Programs with `Terminal=true` (Neovim, for example) run in the terminal from the settings. GLib only knows a fixed list of
    terminals without kitty, so build the command from the desktop file's `Exec` line yourself.
-4. Start it with `systemd-run --user --scope --collect --quiet --`, otherwise it would be killed whenever the daemon
+5. Start it with `systemd-run --user --scope --collect --quiet --`, otherwise it would be killed whenever the daemon
    restarts. Without systemd, start it directly.
 
 No program found: the preview stays and a line at the bottom says so.

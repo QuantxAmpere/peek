@@ -13,6 +13,7 @@
 #include "session/Session.hpp"
 #include "session/WarmUp.hpp"
 #include "shell/Compositor.hpp"
+#include "shell/Launcher.hpp"
 #include "shell/PreviewState.hpp"
 #include "shell/PreviewWindow.hpp"
 #include "shell/ThunarHider.hpp"
@@ -51,7 +52,7 @@ class Daemon : public QObject {
   void act(Action action, bool held);
   void openFile();
   void openLink(const QUrl& url);
-  void launch(const FileInfo& info);
+  void launch(const FileInfo& info, launcher::OpenAs as);
 
   JobPool jobs_;
   Settings settings_;

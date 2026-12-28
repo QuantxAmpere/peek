@@ -71,9 +71,21 @@ Result<Program> programOf(GAppInfo* app, const FileInfo& info, const QString& te
   return Program{.name = name, .command = command};
 }
 
+// The program that is set for plain text, whatever the file itself is.
+Result<Program> findEditor(const FileInfo& info, const QString& terminal) {
+  const GObjectPointer<GAppInfo> app(g_app_info_get_default_for_type("text/plain", FALSE));
+  if (app == nullptr || !G_IS_DESKTOP_APP_INFO(app.get())) return editor(info, terminal);
+  return programOf(app.get(), info, terminal);
+}
+
+bool isWebPage(const FileInfo& info) {
+  return info.mime.inherits(u"text/html"_s) || info.mime.inherits(u"application/xhtml+xml"_s);
+}
+
 }  // namespace
 
-Result<Program> findProgram(const FileInfo& info, const QString& terminal) {
+Result<Program> findProgram(const FileInfo& info, const QString& terminal, OpenAs as) {
+  if (as == OpenAs::kText && !isWebPage(info)) return findEditor(info, terminal);
   const GObjectPointer<GFile> file(g_file_new_for_uri(info.uri.constData()));
   const GObjectPointer<GAppInfo> app(g_file_query_default_handler(file.get(), nullptr, nullptr));
   if (app == nullptr || !G_IS_DESKTOP_APP_INFO(app.get())) {

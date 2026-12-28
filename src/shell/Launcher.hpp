@@ -5,6 +5,7 @@
 #include <QProcessEnvironment>
 #include <QString>
 #include <QUrl>
+#include <cstdint>
 
 #include "core/Error.hpp"
 #include "core/FileInfo.hpp"
@@ -17,9 +18,12 @@ struct Program {
   QByteArrayList command;  // with the file in it; bytes, because names of files are
 };
 
-// The program for a file, ready to start in `terminal` if it needs one. Reads desktop files, so only call it
-// in a job.
-Result<Program> findProgram(const FileInfo& info, const QString& terminal);
+// What a file is opened as: whatever it is, or the text that the preview shows of it.
+enum class OpenAs : std::uint8_t { kFile, kText };
+
+// The program for a file, ready to start in `terminal` if it needs one. For text that is always a text editor,
+// except for web pages, which belong into the browser. Reads desktop files, so only call it in a job.
+Result<Program> findProgram(const FileInfo& info, const QString& terminal, OpenAs as = OpenAs::kFile);
 
 // Starts it so that it lives on when the daemon ends.
 Result<void> start(const Program& program);
