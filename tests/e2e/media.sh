@@ -8,6 +8,7 @@ make() { ffmpeg -hide_banner -loglevel error -y "$@"; }
 sound='aevalsrc=0.8*sin(2*PI*330*t)*abs(sin(t)):d=60'
 make -f lavfi -i testsrc2=s=640x360:r=30:d=60 -f lavfi -i "$sound" -g 30 -c:v libx264 -preset ultrafast -pix_fmt yuv420p \
   -c:a aac "$files/a.mp4"
+cp "$files/a.mp4" "$files/a2.mp4"
 make -f lavfi -i "$sound" -metadata title="A long evening" -metadata artist=Someone "$files/b.flac"
 printf '\0\0\0\30ftypmp42 and then nothing useful' >"$files/c.mp4"
 start_daemon
@@ -52,6 +53,12 @@ state_file "volume" '.volume == 65 and .muted == false'
 jq -e '.videoWaveform == true' "$XDG_CONFIG_HOME/peek/settings.json" >/dev/null || fail "the setting for the waveform"
 echo "ok: volume and waveform are remembered"
 
+press p
+expect_file "p goes on" a2.mp4
+sleep 1
+shot media-next-waveform
+[ "$(find "$XDG_CACHE_HOME/peek/waveform" -type f | wc -l)" = 2 ] || fail "the next video has no waveform"
+echo "ok: the next video has its waveform too"
 press p
 expect_file "p goes on" b.flac
 expect "to a sound that plays" '.viewer == "media" and .stage == "ready" and .scroll[0] > 0.3'

@@ -63,6 +63,11 @@ Viewer {
       break;
     }
   }
+  // Also for the next file: `showsWaveform` does not change if both have one.
+  function loadWaveform() {
+    if (showsWaveform)
+      media?.wantWaveform();
+  }
   function toggleWaveform() {
     Settings.videoWaveform = !Settings.videoWaveform;
     bar.wake();
@@ -85,11 +90,9 @@ Viewer {
     pan.reset();
     position = player?.position() ?? 0;
   }
+  onMediaChanged: loadWaveform()
   onPlayerChanged: player?.setBackground(Theme.background)
-  onShowsWaveformChanged: {
-    if (showsWaveform)
-      media.wantWaveform();
-  }
+  onShowsWaveformChanged: loadWaveform()
 
   Connections {
     function onChanged() {
