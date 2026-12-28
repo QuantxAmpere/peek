@@ -256,7 +256,7 @@ Viewer {
       if (!root.step)
         return;
       if (hovered && point.pressedButtons === Qt.NoButton)
-        root.step.probe(orbit.eye(), orbit.rayAt(at));
+        root.step.probe(orbit.eye(), orbit.rayAt(at), view.showsEdges ? 6 * orbit.pixel() : 0);
       else
         root.step.stopProbing();
     }

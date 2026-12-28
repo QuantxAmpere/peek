@@ -100,15 +100,23 @@ void StepDocument::take(Result<Mesh> mesh) {
   MeshDocument::take(std::move(mesh));
 }
 
-void StepDocument::probe(QVector3D eye, QVector3D direction) {
+void StepDocument::probe(QVector3D eye, QVector3D direction, double reach) {
   if (!source()->mesh()) return;
   probing_ = jobs().run(
       JobPriority::kInteractive, this,
-      [mesh = source()->mesh(), eye, direction](const std::stop_token&) {
+      [mesh = source()->mesh(), eye, direction, reach = static_cast<float>(reach)](const std::stop_token&) {
+        if (reach > 0) {
+          if (const auto edge = edgeAt(*mesh, eye, direction, reach)) return *edge;
+        }
         const auto face = faceAt(*mesh, eye, direction);
-        return face ? face->diameter : 0;
+        return MeshEdge{.diameter = face ? face->diameter : 0};
       },
-      [this](float diameter) { setProbed(diameter > 0 ? u"⌀ "_s + lengthInWords(static_cast<double>(diameter)) + u" mm"_s : QString()); });
+      [this](const MeshEdge& found) {
+        QStringList facts;
+        if (found.diameter > 0) facts.append(u"⌀ "_s + lengthInWords(static_cast<double>(found.diameter)) + u" mm"_s);
+        if (found.length > 0) facts.append(u"Length "_s + lengthInWords(static_cast<double>(found.length)) + u" mm"_s);
+        setProbed(facts.join(u" · "_s));
+      });
 }
 
 void StepDocument::stopProbing() {

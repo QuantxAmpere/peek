@@ -38,12 +38,23 @@ struct MeshFace {
 
 static_assert(sizeof(MeshFace) == 36);
 
+// An edge of a CAD model: a run of lines. What it measures comes from the curve, not from the lines.
+struct MeshEdge {
+  std::uint32_t firstPoint = 0;
+  std::uint32_t points = 0;
+  float length = 0;
+  float diameter = 0;  // of a circle or a part of one; 0 for everything else
+};
+
+static_assert(sizeof(MeshEdge) == 16);
+
 // Triangles in millimeters, Z is up. It does not change any more once somebody else has it.
 struct Mesh {
   std::shared_ptr<const void> memory;    // what the spans point to
   std::span<const MeshVertex> vertices;  // three for every triangle
   std::span<const QRgb> colors;          // one for every vertex, or none at all
   std::span<const QVector3D> edges;      // pairs, of CAD models
+  std::span<const MeshEdge> curves;      // which of them belong together
   std::span<const MeshFace> faces;       // of CAD models
 
   Bounds bounds;
@@ -54,7 +65,7 @@ struct Mesh {
 
   std::int64_t triangles() const { return static_cast<std::int64_t>(vertices.size() / 3); }
 
-  std::int64_t memoryCost() const { return static_cast<std::int64_t>(vertices.size_bytes() + colors.size_bytes() + edges.size_bytes() + faces.size_bytes()); }
+  std::int64_t memoryCost() const { return static_cast<std::int64_t>(vertices.size_bytes() + colors.size_bytes() + edges.size_bytes() + curves.size_bytes() + faces.size_bytes()); }
 };
 
 }  // namespace peek

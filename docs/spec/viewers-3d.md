@@ -14,6 +14,7 @@ struct Mesh {
   std::span<const MeshVertex> vertices;  // three for every triangle: position (3 floats), normal (32 bits)
   std::span<const QRgb> colors;          // one for every vertex, or none at all
   std::span<const QVector3D> edges;      // pairs; STEP only
+  std::span<const MeshEdge> curves;      // STEP only: which pairs are one edge, its length, and the diameter of a circle
   std::span<const MeshFace> faces;       // STEP only: which triangles belong to it, and the diameter of a cylinder
   Bounds bounds;
   double surface, volume;
@@ -33,7 +34,7 @@ No indices: with three corners of its own for every triangle, the shader can dra
   colors of the filaments are used, parts that only change settings (modifiers, support blockers) are left out.
 - Formats without a unit: millimeters. 3MF, AMF, glTF, FBX and Collada say theirs; the last three have Y up and are turned.
 - Colors of vertices and materials are used. Textures only give each corner its color; real textures would be a next step.
-- The worker writes a **mesh file**: magic `PKMESH2\n`, sizes, then the arrays as they are in memory, each aligned to 16. The
+- The worker writes a **mesh file**: magic `PKMESH3\n`, sizes, then the arrays as they are in memory, each aligned to 16. The
   daemon maps it and checks the sizes before using it. It stays in the cache. For STEP, several such blocks are appended to one
   stream file while the work goes on, and the finished mesh is written at the end.
 
@@ -79,7 +80,9 @@ Worker output on stdout, one line of JSON each: `{"progress": 0.4}`, `{"edges": 
 `{"faces": [offset, size]}` for blocks of the stream file that are complete, `{"done": true}` or `{"error": "…"}`. The daemon maps
 each block. When the worker ends without `done`, the error card says that the file could not be read.
 
-Overlay in addition: number of parts and faces, and for cylinders under the pointer the diameter (`MeshProbe` finds the face).
+Overlay in addition: number of parts and faces, and for what is under the pointer a label (`MeshProbe`): the length of
+an edge that can be seen and is within 6 pixels, with the diameter if it is round; otherwise the diameter of a cylinder. Lengths come
+from the curves in the file. Without edges on the screen, only faces count. Meshes have no edges, only triangles, so no lengths either.
 `e` hides and shows the edges.
 
 ## G-code

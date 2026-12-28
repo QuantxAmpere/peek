@@ -12,7 +12,7 @@ namespace {
 
 using Qt::StringLiterals::operator""_s;
 
-constexpr std::array<char, 8> kMagic = {'P', 'K', 'M', 'E', 'S', 'H', '2', '\n'};
+constexpr std::array<char, 8> kMagic = {'P', 'K', 'M', 'E', 'S', 'H', '3', '\n'};
 constexpr std::int64_t kAlignment = 16;
 
 struct Header {
@@ -27,6 +27,8 @@ struct Header {
   std::array<float, 3> high{};
   std::int64_t isClosed = 0;
   std::int64_t faces = 0;
+  std::int64_t curves = 0;
+  std::int64_t unused = 0;
 };
 
 static_assert(sizeof(Header) % kAlignment == 0 && std::is_trivially_copyable_v<Header>);
@@ -57,6 +59,10 @@ bool isInside(std::span<const MeshFace> faces, std::int64_t vertices) {
   return std::ranges::all_of(faces, [vertices](const MeshFace& face) { return face.vertices % 3 == 0 && std::int64_t{face.firstVertex} + face.vertices <= vertices; });
 }
 
+bool isInside(std::span<const MeshEdge> curves, std::int64_t points) {
+  return std::ranges::all_of(curves, [points](const MeshEdge& curve) { return curve.points % 2 == 0 && std::int64_t{curve.firstPoint} + curve.points <= points; });
+}
+
 Error broken() {
   return {.kind = Error::Kind::kInternal, .detail = u"The converted mesh is damaged."_s};
 }
@@ -74,6 +80,7 @@ std::optional<MeshFile::Block> MeshFile::append(QFile& file, const Mesh& mesh) {
   header.colors = std::ssize(mesh.colors);
   header.edges = std::ssize(mesh.edges);
   header.faces = std::ssize(mesh.faces);
+  header.curves = std::ssize(mesh.curves);
   header.parts = mesh.parts;
   header.surface = mesh.surface;
   header.volume = mesh.volume;
@@ -81,7 +88,7 @@ std::optional<MeshFile::Block> MeshFile::append(QFile& file, const Mesh& mesh) {
   header.low = {mesh.bounds.low.x(), mesh.bounds.low.y(), mesh.bounds.low.z()};
   header.high = {mesh.bounds.high.x(), mesh.bounds.high.y(), mesh.bounds.high.z()};
   const std::int64_t offset = file.pos();
-  const bool isWritten = put(file, std::span<const Header>(&header, 1)) && put(file, mesh.vertices) && put(file, mesh.colors) && put(file, mesh.edges) && put(file, mesh.faces);
+  const bool isWritten = put(file, std::span<const Header>(&header, 1)) && put(file, mesh.vertices) && put(file, mesh.colors) && put(file, mesh.edges) && put(file, mesh.faces) && put(file, mesh.curves);
   if (!isWritten) return std::nullopt;
   return Block{.offset = offset, .size = file.pos() - offset};
 }
@@ -103,7 +110,7 @@ Result<Mesh> MeshFile::open(const QString& path, const Block& block) {
   Mesh mesh;
   std::int64_t at = sizeof(header);
   if (header.magic != kMagic || header.vertices % 3 != 0 || (header.colors != 0 && header.colors != header.vertices) || !take(data, size, at, header.vertices, mesh.vertices) || !take(data, size, at, header.colors, mesh.colors) ||
-      !take(data, size, at, header.edges, mesh.edges) || !take(data, size, at, header.faces, mesh.faces) || !isInside(mesh.faces, header.vertices))
+      !take(data, size, at, header.edges, mesh.edges) || !take(data, size, at, header.faces, mesh.faces) || !take(data, size, at, header.curves, mesh.curves) || !isInside(mesh.faces, header.vertices) || !isInside(mesh.curves, header.edges))
     return std::unexpected(broken());
   mesh.memory = std::move(file);
   mesh.parts = header.parts;

@@ -13,7 +13,7 @@ class StepDocument : public MeshDocument {
   QML_ELEMENT
   QML_UNCREATABLE("Documents come from the session")
   Q_PROPERTY(double progress READ progress NOTIFY progressChanged)  // 0 to 1
-  Q_PROPERTY(QString probed READ probed NOTIFY probedChanged)       // about the face under the pointer
+  Q_PROPERTY(QString probed READ probed NOTIFY probedChanged)       // about the edge or face under the pointer
 
  public:
   using MeshDocument::MeshDocument;
@@ -24,8 +24,8 @@ class StepDocument : public MeshDocument {
 
   QString probed() const { return probed_; }
 
-  // What is there, seen from `eye`?
-  Q_INVOKABLE void probe(QVector3D eye, QVector3D direction);
+  // What is there, seen from `eye`? An edge counts if it is not further away than `reach`, as in edgeAt(); 0: only faces.
+  Q_INVOKABLE void probe(QVector3D eye, QVector3D direction, double reach);
   Q_INVOKABLE void stopProbing();
 
  Q_SIGNALS:

@@ -154,7 +154,9 @@ TEST_CASE("A mesh is the same after it was in a file") {
   const std::vector<QRgb> colors(mesh.vertices.size(), qRgb(1, 2, 3));
   const std::vector<QVector3D> edges = {{0, 0, 0}, {1, 1, 1}};
   mesh.colors = colors;
+  const std::vector<MeshEdge> curves = {{.firstPoint = 0, .points = 2, .length = 1.7F, .diameter = 4}};
   mesh.edges = edges;
+  mesh.curves = curves;
   mesh.parts = 3;
   REQUIRE(MeshFile::write(path, mesh));
 
@@ -164,6 +166,9 @@ TEST_CASE("A mesh is the same after it was in a file") {
   CHECK(std::ranges::equal(back->vertices, mesh.vertices));
   CHECK(std::ranges::equal(back->colors, colors));
   CHECK(std::ranges::equal(back->edges, edges));
+  REQUIRE(back->curves.size() == 1);
+  CHECK(back->curves[0].length == 1.7F);
+  CHECK(back->curves[0].diameter == 4);
   CHECK(back->parts == 3);
 
   SECTION("but not after something was cut off or changed") {

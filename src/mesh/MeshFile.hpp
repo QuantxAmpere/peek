@@ -13,7 +13,7 @@ namespace peek {
 // A mesh as it is in memory, in a file: how peek-worker hands it over, and what the cache keeps.
 class MeshFile {
  public:
-  static constexpr int kVersion = 2;
+  static constexpr int kVersion = 3;
 
   // A part of a file that holds several meshes one after the other.
   struct Block {

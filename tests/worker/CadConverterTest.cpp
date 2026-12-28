@@ -34,6 +34,11 @@ TEST_CASE("A STEP file becomes a mesh with edges and faces") {
   CHECK(std::ranges::count_if(mesh->faces, [](const MeshFace& face) { return face.diameter == 6; }) == 1);
   // 12 straight ones and two circles, but not the line where the cylinder closes.
   CHECK(mesh->edges.size() > 24);
+  const auto count = [&mesh](double length, float diameter) { return std::ranges::count_if(mesh->curves, [=](const MeshEdge& edge) { return edge.length == Approx(length) && edge.diameter == diameter; }); };
+  CHECK(mesh->curves.size() == 14);
+  CHECK(count(20, 0) == 8);
+  CHECK(count(10, 0) == 4);
+  CHECK(count(6 * std::numbers::pi, 6) == 2);
   CHECK(std::ranges::none_of(mesh->edges, [](QVector3D point) { return point.z() > 10.1F && point.z() < 29.9F; }));
 }
 

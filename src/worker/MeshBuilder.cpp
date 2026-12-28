@@ -31,7 +31,9 @@ void MeshBuilder::beginFace(float diameter) {
   memory_.faces.push_back({.firstVertex = static_cast<std::uint32_t>(memory_.vertices.size()), .vertices = 0, .diameter = diameter, .bounds = {}});
 }
 
-void MeshBuilder::addEdge(std::span<const QVector3D> corners) {
+void MeshBuilder::addEdge(std::span<const QVector3D> corners, float length, float diameter) {
+  if (corners.size() < 2) return;
+  memory_.curves.push_back({.firstPoint = static_cast<std::uint32_t>(memory_.edges.size()), .points = static_cast<std::uint32_t>((corners.size() - 1) * 2), .length = length, .diameter = diameter});
   for (std::size_t i = 1; i < corners.size(); ++i) {
     memory_.edges.push_back(corners[i - 1]);
     memory_.edges.push_back(corners[i]);
@@ -48,6 +50,7 @@ std::optional<Mesh> MeshBuilder::finish(std::int64_t parts) {
   mesh.vertices = memory->vertices;
   mesh.colors = memory->colors;
   mesh.edges = memory->edges;
+  mesh.curves = memory->curves;
   mesh.faces = memory->faces;
   mesh.memory = memory;
   mesh.parts = parts;

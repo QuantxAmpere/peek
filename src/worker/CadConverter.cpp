@@ -6,6 +6,7 @@
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
+#include <GCPnts_AbscissaPoint.hxx>
 #include <GCPnts_TangentialDeflection.hxx>
 #include <QFile>
 #include <RWMesh_FaceIterator.hxx>
@@ -70,9 +71,15 @@ std::int64_t solidsIn(const TopoDS_Shape& shape) {
   return std::max<std::int64_t>(1, count);
 }
 
+struct Edge {
+  std::vector<gp_Pnt> points;
+  double length = 0;
+  double diameter = 0;  // of a circle
+};
+
 // All edges of a shape as lines from point to point.
-std::vector<std::vector<gp_Pnt>> edgesOf(const TopoDS_Shape& shape) {
-  std::vector<std::vector<gp_Pnt>> lines;
+std::vector<Edge> edgesOf(const TopoDS_Shape& shape) {
+  std::vector<Edge> lines;
   TopTools_IndexedDataMapOfShapeListOfShape edges;
   TopExp::MapShapesAndUniqueAncestors(shape, TopAbs_EDGE, TopAbs_FACE, edges);
   for (int i = 1; i <= edges.Extent(); ++i) {
@@ -84,9 +91,11 @@ std::vector<std::vector<gp_Pnt>> edgesOf(const TopoDS_Shape& shape) {
     const BRepAdaptor_Curve curve(edge);
     if (std::abs(curve.FirstParameter()) > kNoMatterHowFar || std::abs(curve.LastParameter()) > kNoMatterHowFar) continue;
     const GCPnts_TangentialDeflection points(curve, kAngleOfEdges, kNoMatterHowFar);
-    std::vector<gp_Pnt>& line = lines.emplace_back();
+    Edge& line = lines.emplace_back();
+    line.length = GCPnts_AbscissaPoint::Length(curve);
+    if (curve.GetType() == GeomAbs_Circle) line.diameter = 2 * curve.Circle().Radius();
     for (int point = 1; point <= points.NbPoints(); ++point)
-      line.push_back(points.Value(point));
+      line.points.push_back(points.Value(point));
   }
   return lines;
 }
@@ -142,20 +151,23 @@ class Conversion {
   }
 
   bool sendEdges() {
-    std::unordered_map<TopoDS_Shape, std::vector<std::vector<gp_Pnt>>, TopTools_ShapeMapHasher, TopTools_ShapeMapHasher> known;
+    std::unordered_map<TopoDS_Shape, std::vector<Edge>, TopTools_ShapeMapHasher, TopTools_ShapeMapHasher> known;
     MeshBuilder edges;
     std::vector<QVector3D> line;
     for (const Part& part : parts_) {
       const auto [found, isNew] = known.try_emplace(part.shape);
       if (isNew) found->second = edgesOf(part.shape);
-      for (const std::vector<gp_Pnt>& points : found->second) {
+      const double scale = std::abs(part.place.Transformation().ScaleFactor());
+      for (const Edge& edge : found->second) {
         line.clear();
-        for (const gp_Pnt& point : points) {
+        for (const gp_Pnt& point : edge.points) {
           line.push_back(vector(point.Transformed(part.place.Transformation())));
           bounds_.add(line.back());
         }
-        edges.addEdge(line);
-        all_.addEdge(line);
+        const auto length = static_cast<float>(edge.length * scale);
+        const auto diameter = static_cast<float>(edge.diameter * scale);
+        edges.addEdge(line, length, diameter);
+        all_.addEdge(line, length, diameter);
       }
     }
     return send("edges"_L1, edges);

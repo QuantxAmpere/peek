@@ -44,3 +44,33 @@ TEST_CASE("The nearest face on the way is found") {
   CHECK(diameter({-10, 2, 5}, {1, 0, 0}) == 0);  // along the face
   CHECK(diameter({-8, 2, 15}, {1, 0, -1}) == 2);
 }
+
+TEST_CASE("The closest edge that can be seen is found") {
+  std::vector<MeshVertex> vertices;
+  std::vector<MeshFace> faces;
+  add(vertices, faces, 5, 0);
+  const std::vector<QVector3D> points = {{0, 0, 5}, {10, 0, 5}, {0, 0, 5}, {0, 10, 5}, {2, -5, 0}, {2, 5, 0}};
+  const std::vector<MeshEdge> curves = {{.firstPoint = 0, .points = 2, .length = 1}, {.firstPoint = 2, .points = 2, .length = 2}, {.firstPoint = 4, .points = 2, .length = 3}};
+  Mesh mesh;
+  mesh.vertices = vertices;
+  mesh.faces = faces;
+  mesh.edges = points;
+  mesh.curves = curves;
+  mesh.bounds.add({0, -5, 0});
+  mesh.bounds.add({10, 10, 5});
+
+  const auto length = [&mesh](QVector3D eye, QVector3D direction, float reach) {
+    const auto edge = edgeAt(mesh, eye, direction, reach);
+    return edge ? edge->length : 0;
+  };
+  CHECK(length({5, 0.1F, 25}, {0, 0, -1}, 0.01F) == 1);
+  CHECK(length({0.1F, 5, 25}, {0, 0, -1}, 0.01F) == 2);
+  CHECK(length({5, 0.3F, 25}, {0, 0, -1}, 0.01F) == 0);  // too far beside it
+  CHECK(length({5, 0.3F, 65}, {0, 0, -1}, 0.01F) == 1);  // but not from further away
+  CHECK(length({5, 0.1F, 25}, {0, 0, -2}, 0.02F) == 1);
+  CHECK(length({5, 0.1F, 25}, {0, 0, 1}, 0.01F) == 0);  // behind the eye
+  CHECK(length({12, 0, 25}, {0, 0, -1}, 0.01F) == 0);   // beyond its end
+  CHECK(length({2, 2, 25}, {0, 0, -1}, 0.01F) == 0);    // behind the face
+  CHECK(length({2, -3, 25}, {0, 0, -1}, 0.01F) == 3);   // beside the face
+  CHECK(length({2, 2, -25}, {0, 0, 1}, 0.01F) == 3);    // from below
+}

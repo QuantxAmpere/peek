@@ -68,6 +68,10 @@ class OrbitCamera : public QObject {
   Q_INVOKABLE QVector3D eye() const;
   // From the eye through a place in the view.
   Q_INVOKABLE QVector3D rayAt(QPointF at) const;
+
+  // How large a pixel is at a distance of one length of rayAt().
+  Q_INVOKABLE double pixel() const { return unitsPerPixel(1); }
+
   QVector3D right() const;
   QVector3D up() const;
   // From the space of the model to what OpenGL draws.
