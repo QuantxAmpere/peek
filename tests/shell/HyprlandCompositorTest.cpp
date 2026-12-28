@@ -42,7 +42,7 @@ struct FakeHyprland {
                  {"name":"DP-2","width":1920,"height":1080,"scale":1,"transform":1,"focused":false}])";
     }
     if (request == "j/activewindow") return R"({"address":"0xaaa"})";
-    return request.startsWith("dispatch hl.") && !lua ? "invalid dispatcher" : "ok";
+    return request.startsWith("eval ") && !lua ? "eval is only supported with the lua config manager" : "ok";
   }
 
   void tell(const QByteArray& event) const {
@@ -54,7 +54,7 @@ struct FakeHyprland {
   QList<QByteArray> focused() const {
     QList<QByteArray> result;
     for (const QByteArray& request : requests) {
-      if (request.startsWith("dispatch")) result.append(request);
+      if (request.startsWith("dispatch") || request.startsWith("eval")) result.append(request);
     }
     return result;
   }
@@ -79,7 +79,9 @@ struct Fixture {
 };
 
 QByteArray focusLua(const QByteArray& address) {
-  return "dispatch hl.dsp.focus({ window = \"address:0x" + address + "\" })";
+  return "eval local warps = hl.get_config(\"cursor.no_warps\"); hl.config({ cursor = { no_warps = true } }); "
+         "pcall(function() hl.dispatch(hl.dsp.focus({ window = \"address:0x" +
+         address + "\" })) end); hl.config({ cursor = { no_warps = warps } })";
 }
 
 }  // namespace

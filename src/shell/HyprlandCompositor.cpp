@@ -26,6 +26,15 @@ QSize logicalSize(const QJsonObject& monitor) {
   return {static_cast<int>(std::lround(size.width() / scale)), static_cast<int>(std::lround(size.height() / scale))};
 }
 
+// Hyprland moves the mouse into the middle of a window that gets the focus this way, unless `no_warps` is set. It
+// is, just for this one, and Hyprland does nothing else in the meantime. Moving the mouse back afterwards would
+// not do: with `follow_mouse` the window under it would take the focus.
+QByteArray focusWithoutMouse(const QByteArray& address) {
+  return "eval local warps = hl.get_config(\"cursor.no_warps\"); hl.config({ cursor = { no_warps = true } }); "
+         "pcall(function() hl.dispatch(hl.dsp.focus({ window = \"address:0x" +
+         address + "\" })) end); hl.config({ cursor = { no_warps = warps } })";
+}
+
 }  // namespace
 
 HyprlandCompositor::HyprlandCompositor(QString folder, QObject* parent) : Compositor(parent), folder_(std::move(folder)) {
@@ -128,10 +137,10 @@ void HyprlandCompositor::askActiveWindow() {
 
 void HyprlandCompositor::focus(const QByteArray& address) {
   if (address.isEmpty()) return;
-  const QByteArray lua = "dispatch hl.dsp.focus({ window = \"address:0x" + address + "\" })";
   const QByteArray classic = "dispatch focuswindow address:0x" + address;
-  request(usesLua_ ? lua : classic, [this, classic](const QByteArray& answer) {
-    if (answer.trimmed() == "ok" || !usesLua_) return;
+  request(usesLua_ ? focusWithoutMouse(address) : classic, [this, classic](const QByteArray& answer) {
+    // An error comes from Lua itself, for example because the window is gone.
+    if (answer.trimmed() == "ok" || answer.startsWith("error") || !usesLua_) return;
     usesLua_ = false;  // the configuration is not in Lua
     request(classic, [](const QByteArray&) {});
   });

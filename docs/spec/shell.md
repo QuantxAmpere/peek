@@ -76,7 +76,7 @@ No program found: the preview stays and a line at the bottom says so.
 ## Focus
 
 The preview takes the focus when it opens. When it closes without opening anything, the focus goes back to the Thunar window
-that it came from.
+that it came from. The mouse stays where it is, whenever peek moves the focus.
 
 After Return, `focusAfterOpen` decides:
 
@@ -120,8 +120,9 @@ class Compositor {  // HyprlandCompositor, and NullCompositor for everything els
 Hyprland: requests go to `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock` (one connection per request, for
 example `j/activewindow`), events come from `.socket2.sock` as lines like `openwindow>>address,workspace,class,title`,
 `closewindow>>address`, `urgent>>address`, `activewindowv2>>address`, `focusedmonv2>>name,workspace`. All asynchronous. Focus with
-`dispatch hl.dsp.focus({ window = "address:0x…" })`; if the answer is not `ok`, use `dispatch focuswindow address:0x…` from
-then on (configuration not in Lua).
+`hl.dsp.focus({ window = "address:0x…" })`. By itself that moves the mouse into the middle of the window, so one `eval` request sets
+`cursor.no_warps`, focuses and puts the user's value back; other programs never notice. If the answer is neither `ok` nor an error
+of Lua, use `dispatch focuswindow address:0x…` from then on (configuration not in Lua; there the mouse still moves).
 
 ## Settings
 
