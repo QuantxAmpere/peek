@@ -203,13 +203,13 @@ TEST_CASE("Move keys go through several selected files") {
   Fixture fixture;
   fixture.session.preview(kView, {"a", "b", "c"});
   REQUIRE(test::waitFor([&] { return fixture.shows("a"); }));
-  CHECK(fixture.surface.last.count == 3);
+  CHECK(fixture.surface.last.place.count == 3);
   fixture.session.move(-1, 0, false);
   fixture.session.move(0, 1, false);
   REQUIRE(test::waitFor([&] { return fixture.shows("b"); }));
   fixture.session.move(1, 0, false);
   REQUIRE(test::waitFor([&] { return fixture.shows("c"); }));
-  CHECK(fixture.surface.last.index == 2);
+  CHECK(fixture.surface.last.place.index == 2);
   CHECK(fixture.moves.isEmpty());
   SECTION("and Space still closes") {
     fixture.session.preview(kView, {"a", "b", "c"});
@@ -308,4 +308,36 @@ TEST_CASE("A broken file can still be seen as text") {
   f.session.switchSide();
   CHECK(f.surface.last.viewer->name == "code");
   CHECK(f.session.showsText());
+}
+
+TEST_CASE("The place in the folder is shown, and the buttons go through it in order") {
+  Fixture fixture;
+  fixture.session.preview(kView, {"a"}, {.index = 3, .count = 13});
+  REQUIRE(test::waitFor([&] { return fixture.shows("a"); }));
+  CHECK(fixture.surface.last.canMove);
+  CHECK(fixture.surface.last.place == ipc::Place{.index = 3, .count = 13});
+  fixture.session.step(1);
+  CHECK(fixture.moves == QList<std::pair<int, int>>{{1, 1}});
+  fixture.session.selectionChanged(kView, {"b"}, {.index = 4, .count = 13});
+  REQUIRE(test::waitFor([&] { return fixture.shows("b"); }));
+  CHECK(fixture.surface.last.place.index == 4);
+}
+
+TEST_CASE("The buttons go through several selected files") {
+  Fixture fixture;
+  fixture.session.preview(kView, {"a", "b", "c"});
+  REQUIRE(test::waitFor([&] { return fixture.shows("a"); }));
+  CHECK(fixture.surface.last.place == ipc::Place{.index = 0, .count = 3});
+  fixture.session.step(1);
+  REQUIRE(test::waitFor([&] { return fixture.shows("b"); }));
+  CHECK(fixture.surface.last.place.index == 1);
+  CHECK(fixture.moves.isEmpty());
+}
+
+TEST_CASE("A file from the command line has no others around it") {
+  Fixture fixture;
+  fixture.session.preview(std::nullopt, {"a"});
+  REQUIRE(test::waitFor([&] { return fixture.shows("a"); }));
+  CHECK_FALSE(fixture.surface.last.canMove);
+  CHECK(fixture.surface.last.place.count == 0);
 }

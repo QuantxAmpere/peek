@@ -44,7 +44,7 @@ Session::Session(DocumentStore& store, Ports ports, Timing timing, QObject* pare
   setUp(forgetTimer_, timing_.forgetAfter, &Session::forget);
 }
 
-void Session::selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris) {
+void Session::selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris, ipc::Place place) {
   if (!visible_) {
     if (uris.isEmpty()) {
       cancelPreload();
@@ -57,6 +57,7 @@ void Session::selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris) 
   if (uris.size() == 1) {
     files_ = uris;
     index_ = 0;
+    inFolder_ = place;
     const bool isNew = uris.first() != wanted_;
     if (isNew) {
       wanted_ = uris.first();
@@ -76,7 +77,7 @@ void Session::selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris) 
   if (!uris.isEmpty()) moveAnswered();
 }
 
-void Session::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris) {
+void Session::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, ipc::Place place) {
   if (uris.isEmpty()) return;
   if (visible_ && uris.contains(wanted_) && (uris.size() == 1 || uris == files_)) {
     close();
@@ -85,6 +86,7 @@ void Session::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& 
   origin_ = view;
   files_ = uris;
   index_ = 0;
+  inFolder_ = place;
   fade_ = visible_;
   settleTimer_.stop();
   forgetTimer_.stop();
@@ -114,7 +116,23 @@ void Session::move(int dx, int dy, bool held) {
     if (origin_) sendMove(dx, dy);
     return;
   }
-  const qsizetype next = std::clamp<qsizetype>(index_ + dx + dy, 0, files_.size() - 1);
+  goTo(index_ + dx + dy, held);
+}
+
+void Session::step(int direction) {
+  if (!visible_) return;
+  fade_ = true;
+  if (files_.size() > 1) {
+    goTo(index_ + direction, false);
+  } else if (origin_) {
+    // Both together: along the order of the files, whether the view fills rows or columns with them.
+    sendMove(direction, direction);
+  }
+}
+
+// One of several selected files.
+void Session::goTo(qsizetype index, bool held) {
+  const qsizetype next = std::clamp<qsizetype>(index, 0, files_.size() - 1);
   if (next == index_) return;
   index_ = next;
   wanted_ = files_.at(index_);
@@ -156,6 +174,7 @@ bool Session::showsText() const {
 QJsonObject Session::state() const {
   QJsonObject state{{"visible"_L1, visible_}, {"uri"_L1, QJsonValue()}, {"viewer"_L1, QJsonValue()}, {"stage"_L1, QJsonValue()}, {"error"_L1, QJsonValue()}, {"index"_L1, index_}, {"count"_L1, files_.size()}};
   if (!visible_ || shown_ == nullptr) return state;
+  state["place"_L1] = QJsonObject{{"index"_L1, place().index}, {"count"_L1, place().count}};
   state["uri"_L1] = QString::fromUtf8(shown_->info().uri);
   state["viewer"_L1] = QString::fromLatin1(shownType_->name);
   state["stage"_L1] = stageName(shown_->stage());
@@ -318,8 +337,18 @@ const ViewerType* Session::otherSide(const Document* document, const ViewerType*
   return store_.registry().otherSide(document->info(), *viewer, viewer != shownType_);
 }
 
+ipc::Place Session::place() const {
+  return files_.size() > 1 ? ipc::Place{.index = index_, .count = files_.size()} : inFolder_;
+}
+
 PreviewSurface::Content Session::content(Document* document, const ViewerType* viewer) const {
-  return {.document = document, .viewer = viewer, .name = displayName(wanted_), .index = index_, .count = files_.size(), .side = otherSide(document, viewer) == nullptr ? Side::kNone : viewer->side, .fade = fade_ && visible_};
+  return {.document = document,
+          .viewer = viewer,
+          .name = displayName(wanted_),
+          .place = place(),
+          .canMove = files_.size() > 1 || origin_.has_value(),
+          .side = otherSide(document, viewer) == nullptr ? Side::kNone : viewer->side,
+          .fade = fade_ && visible_};
 }
 
 }  // namespace peek

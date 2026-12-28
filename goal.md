@@ -16,6 +16,7 @@ This file says what peek should do and how it should feel. It does not say how t
 ## Moving through files
 
 - `u` `i` `o` `p` go to other files while the preview is open. They work like `h` `j` `k` `l`, one row up.
+- Buttons in the middle of the top row do the same as `u` and `p`, and show which file of how many this is.
 - They move the real selection in Thunar, so both windows always show the same file.
 - If the selection changes in any other way, such as a click in Thunar, the preview follows.
 

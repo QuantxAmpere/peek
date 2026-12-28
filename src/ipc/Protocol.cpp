@@ -23,6 +23,12 @@ QList<QByteArray> urisOf(const QJsonObject& object) {
   return uris;
 }
 
+// Nothing from the command line and from a plugin that is older than this.
+Place placeOf(const QJsonObject& object) {
+  const Place place{.index = object.value("index"_L1).toInteger(-1), .count = object.value("count"_L1).toInteger()};
+  return place.index >= 0 && place.index < place.count ? place : Place();
+}
+
 QJsonArray toArray(const QList<QByteArray>& uris) {
   QJsonArray array;
   for (const QByteArray& uri : uris)
@@ -47,14 +53,14 @@ std::optional<ToDaemon> parse(const QByteArray& line) {
   if (type == "preview"_L1) {
     const QList<QByteArray> uris = urisOf(object);
     if (uris.isEmpty()) return std::nullopt;
-    return Preview{.view = viewOf(object), .uris = uris, .timeNs = object.value("time"_L1).toInteger()};
+    return Preview{.view = viewOf(object), .uris = uris, .timeNs = object.value("time"_L1).toInteger(), .place = placeOf(object)};
   }
   if (type == "state"_L1) return StateRequest{};
   if (type == "quit"_L1) return QuitRequest{};
 
   const auto view = viewOf(object);
   if (!view) return std::nullopt;
-  if (type == "selection"_L1) return Selection{.view = *view, .uris = urisOf(object)};
+  if (type == "selection"_L1) return Selection{.view = *view, .uris = urisOf(object), .place = placeOf(object)};
   if (type == "gone"_L1) return Gone{.view = *view};
   return std::nullopt;
 }

@@ -21,8 +21,8 @@ class PreviewSurface {
     Document* document = nullptr;  // null while nothing is known yet
     const ViewerType* viewer = nullptr;
     QString name;
-    qsizetype index = 0;
-    qsizetype count = 1;
+    ipc::Place place;         // among the selected files, or those of the folder
+    bool canMove = false;     // whether there may be other files to go to
     Side side = Side::kNone;  // what is seen of the file, if there is another side
     bool fade = true;
   };
@@ -64,14 +64,15 @@ class Session : public QObject {
   Session(DocumentStore& store, Ports ports, Timing timing, QObject* parent = nullptr);
 
   // From Thunar and the command line
-  void selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris);
-  void preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris);
+  void selectionChanged(ipc::ViewId view, const QList<QByteArray>& uris, ipc::Place place = {});
+  void preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, ipc::Place place = {});
   void viewGone(ipc::ViewId view);
   void clientGone(quint64 client);
 
   // From the window
   void move(int dx, int dy, bool held);
-  void switchSide();  // from the text of the file to its bytes, or back
+  void step(int direction);  // to the next file in their order, or with -1 to the one before
+  void switchSide();         // from the text of the file to its bytes, or back
   void close();
 
   bool isVisible() const { return visible_; }
@@ -104,6 +105,8 @@ class Session : public QObject {
   void documentSaved(const QByteArray& uri, const QString& text);
   void preload(const QByteArray& uri);
   void cancelPreload();
+  void goTo(qsizetype index, bool held);
+  ipc::Place place() const;
   void sendMove(int dx, int dy);
   void moveAnswered();
   void forget();
@@ -118,7 +121,8 @@ class Session : public QObject {
   std::optional<ipc::ViewId> origin_;
   QList<QByteArray> files_;
   qsizetype index_ = 0;
-  QByteArray wanted_;  // the file that is shown or on its way
+  ipc::Place inFolder_;  // of a single file
+  QByteArray wanted_;    // the file that is shown or on its way
   bool fade_ = true;
   bool isShownAgain_ = false;  // the file on its way is what is shown already, after saving it
 

@@ -40,7 +40,7 @@ class Daemon : public QObject {
   PreviewWindow& window() { return window_; }
 
   // Shows files: what the socket asks for.
-  void preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, qint64 timeNs);
+  void preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, ipc::Place place, qint64 timeNs);
   // What `peek --state` prints.
   QJsonObject state() const;
 

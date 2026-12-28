@@ -98,11 +98,11 @@ bool Server::handle(std::uint64_t id, const ToDaemon& message) {
   if (!clients_.value(id).greeted) return false;
   std::visit(Overloaded{
                  [](const Hello&) {},
-                 [&](const Selection& selection) { Q_EMIT selectionChanged({.client = id, .view = selection.view}, selection.uris); },
+                 [&](const Selection& selection) { Q_EMIT selectionChanged({.client = id, .view = selection.view}, selection.uris, selection.place); },
                  [&](const Preview& preview) {
                    std::optional<ViewId> view;
                    if (preview.view) view = ViewId{.client = id, .view = *preview.view};
-                   Q_EMIT previewRequested(view, preview.uris, preview.timeNs);
+                   Q_EMIT previewRequested(view, preview.uris, preview.place, preview.timeNs);
                  },
                  [&](const Gone& gone) { Q_EMIT viewGone({.client = id, .view = gone.view}); },
                  [&](const StateRequest&) { send(id, encodeObject(state_ ? state_() : QJsonObject())); },

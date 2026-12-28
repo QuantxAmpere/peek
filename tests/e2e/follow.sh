@@ -31,6 +31,7 @@ press ctrl+2 Home space
 expect_file "Space works in the details view" a-folder
 press i i
 expect_file "i goes to the next row" c.txt
+expect "the third of all" '.place == {"index": 2, "count": 20}'
 press o
 expect_file "o goes to the previous row" b.txt
 press p
@@ -45,6 +46,13 @@ expect_file "i goes down" b.txt
 shot compact-view
 press o o
 expect_file "nothing happens at the first file" a-folder
+expect "and it is the first of all" '.place == {"index": 0, "count": 20}'
+mouse "move 1324 242" click
+expect_file "the button goes to the next file" b.txt
+expect "which is the second" '.place == {"index": 1, "count": 20}'
+shot steps
+mouse "move 1236 242" click
+expect_file "and the other one goes back" a-folder
 press Escape ctrl+t
 sleep 0.5
 press Home space

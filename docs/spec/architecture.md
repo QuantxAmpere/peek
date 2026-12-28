@@ -129,19 +129,19 @@ number that the plugin gives each Thunar view. Times are `CLOCK_MONOTONIC` in na
 | To the daemon | Fields | Meaning |
 |---|---|---|
 | `hello` | `role`: `thunar` or `cli`, `version`: 1 | First message; another version closes the connection |
-| `selection` | `view`, `uris` | The selection changed |
-| `preview` | `view`, `uris`, `time` | Space was pressed. From the command line: `view` is null |
+| `selection` | `view`, `uris`, `index`, `count` | The selection changed. For a single file: its place among all that the view shows, from 0 |
+| `preview` | `view`, `uris`, `index`, `count`, `time` | Space was pressed. From the command line: `view` is null |
 | `gone` | `view` | The view was closed |
 | `state`, `quit` | | Command line only |
 
 | To the plugin | Fields | Meaning |
 |---|---|---|
-| `move` | `view`, `dx`, `dy` | Select the neighbor, `dx` and `dy` are -1, 0 or 1 |
+| `move` | `view`, `dx`, `dy` | Select the neighbor, `dx` and `dy` are -1, 0 or 1. Both the same: the next or previous file in their order |
 | `enter` | `view`, `uri` | Go into this folder |
 | `close`, `hide`, `show` | `view` | What to do with the window of this view, see [shell.md](shell.md#hiding-thunar) |
 
 `state` answers with
-`{"visible", "uri", "viewer", "stage", "error", "index", "count", "zoom", "scroll": [x, y], "memory"}`.
+`{"visible", "uri", "viewer", "stage", "error", "index", "count", "place": {"index", "count"}, "zoom", "scroll": [x, y], "memory"}`.
 
 ## Session
 
@@ -155,6 +155,7 @@ without a display.
 | `selection`, several | Preload the first | Keep the current file |
 | `preview` | Show it | Close, if it is the same file; show it otherwise |
 | Move key, one file | | Send `move`, wait for the `selection` that follows |
+| Button for the next or previous file | | The same as a move key, but always in the order of the files |
 | Move key, several files | | Go through the list, `u` and `o` back, `i` and `p` forward. Do not send `move` |
 | `gone` or plugin disconnects | Cancel the preload | Keep showing; move keys do nothing |
 | Close key, window closed | | Hide, start the 30 second timer |

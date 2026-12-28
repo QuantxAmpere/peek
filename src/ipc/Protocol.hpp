@@ -18,15 +18,25 @@ struct Hello {
   int version = 0;
 };
 
+// Where a file is among all that its view shows.
+struct Place {
+  qint64 index = 0;
+  qint64 count = 0;  // 0 if it is not known
+
+  bool operator==(const Place&) const = default;
+};
+
 struct Selection {
   std::uint64_t view = 0;
   QList<QByteArray> uris;
+  Place place = {};
 };
 
 struct Preview {
   std::optional<std::uint64_t> view;  // none from the command line
   QList<QByteArray> uris;
   std::int64_t timeNs = 0;
+  Place place = {};
 };
 
 struct Gone {

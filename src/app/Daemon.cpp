@@ -171,6 +171,7 @@ void Daemon::connectWindow() {
   };
   connect(&window_, &PreviewWindow::closeRequested, this, close);
   connect(&previewState_, &PreviewState::sideSwitched, &session_, &Session::switchSide);
+  connect(&previewState_, &PreviewState::stepped, &session_, &Session::step);
   connect(&previewState_, &PreviewState::contentChanged, &textSizes_, &TextSizes::nextFile);
   connect(&session_, &Session::saved, &previewState_, &PreviewState::sayNext);
   connect(&previewState_, &PreviewState::linkOpened, this, &Daemon::openLink);
@@ -205,12 +206,12 @@ void Daemon::prepareIcons(const FileInfo& info) {
   }
 }
 
-void Daemon::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, qint64 timeNs) {
+void Daemon::preview(std::optional<ipc::ViewId> view, const QList<QByteArray>& uris, ipc::Place place, qint64 timeNs) {
   trace::eventAt("key", timeNs);
   trace::event("request");
   const bool wasVisible = session_.isVisible();
   if (!wasVisible) compositor_->rememberOrigin();
-  session_.preview(view, uris);
+  session_.preview(view, uris, place);
   if (wasVisible && !session_.isVisible()) compositor_->focusOrigin();
 }
 

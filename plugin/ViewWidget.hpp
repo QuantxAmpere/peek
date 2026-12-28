@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gtk/gtk.h>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,14 @@ bool isView(gpointer widget);
 GtkWidget* findAround(GtkWidget* widget);
 
 std::vector<std::string> selectedUris(GtkWidget* view, std::size_t limit);
+
+struct Place {
+  int index = 0;
+  int count = 0;
+};
+
+// Where the current file is among all that the view shows.
+std::optional<Place> placeOfCurrent(GtkWidget* view);
 // Selects the neighbor of the current file.
 void move(GtkWidget* view, int dx, int dy);
 // Goes into a selected folder.

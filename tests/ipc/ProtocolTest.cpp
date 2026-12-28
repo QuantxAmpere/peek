@@ -22,6 +22,15 @@ TEST_CASE("The command line has no view") {
   CHECK_FALSE(std::get<Preview>(*parsed).view);
 }
 
+TEST_CASE("A place that cannot be is none") {
+  for (const QByteArray place : {"", R"(,"index":13,"count":13)", R"(,"index":-1,"count":13)", R"(,"count":13)", R"(,"index":"1","count":"2")"}) {
+    CAPTURE(place.toStdString());
+    const auto parsed = parse(R"({"type":"selection","view":1,"uris":["file:///a"])" + place + "}");
+    REQUIRE(parsed);
+    CHECK(std::get<Selection>(*parsed).place == Place());
+  }
+}
+
 TEST_CASE("Unknown and broken messages are ignored") {
   for (const QByteArray line : {"", "[]", "{", R"({"type":"dance"})", R"({"type":"selection"})", R"({"type":"gone","view":-1})", R"({"type":"preview","view":1,"uris":[]})", R"({"type":"preview","uris":"x"})"}) {
     CAPTURE(line.toStdString());

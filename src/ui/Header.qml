@@ -6,6 +6,9 @@ import Peek.Theme
 Rectangle {
   id: root
 
+  // Where the name and the facts have to end.
+  readonly property real limit: steps.visible ? steps.x : right.x
+
   color: Theme.surface
   height: 44
 
@@ -36,7 +39,7 @@ Rectangle {
     font.pixelSize: 14
     font.weight: Font.DemiBold
     text: Preview.name
-    width: Math.min(implicitWidth, right.x - x - 24 - Math.min(facts.implicitWidth, root.width * 0.35))
+    width: Math.min(implicitWidth, (root.limit - x - 24) - Math.min(facts.implicitWidth, (root.limit - x - 24) * 0.45))
   }
   // Something was changed and is not in the file yet.
   Rectangle {
@@ -66,11 +69,19 @@ Rectangle {
 
     anchors.left: name.right
     anchors.leftMargin: dot.visible ? 28 : 16
-    anchors.right: right.left
-    anchors.rightMargin: 16
+    anchors.right: parent.right
+    anchors.rightMargin: root.width - root.limit + 16
     anchors.verticalCenter: parent.verticalCenter
     color: Theme.textDim
     text: Preview.document?.facts ?? ""
+  }
+  Steps {
+    id: steps
+
+    anchors.verticalCenter: parent.verticalCenter
+    visible: Preview.canMove
+    // In the middle, unless the window is too narrow for that.
+    x: Math.round(Math.min((parent.width - width) / 2, right.x - width - 12))
   }
   Row {
     id: right
@@ -109,12 +120,6 @@ Rectangle {
         shown: sideHover.hovered
         text: "Text or bytes"
       }
-    }
-    Label {
-      anchors.verticalCenter: parent.verticalCenter
-      color: Theme.textDim
-      text: Preview.position
-      visible: text !== ""
     }
     IconButton {
       icon: "settings"

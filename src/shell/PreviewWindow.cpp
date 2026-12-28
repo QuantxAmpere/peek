@@ -72,9 +72,7 @@ void PreviewWindow::present(const Content& content) {
   }
   current_ = viewer;
   if (content.viewer != nullptr) keys_ = content.viewer->keys;
-  QString position;
-  if (content.count > 1) position = u"%1 / %2"_s.arg(content.index + 1).arg(content.count);
-  state_.setContent(content.document, content.name, position, sideName(content.side));
+  state_.setContent(content.document, content.name, content.place, content.canMove, sideName(content.side));
   if (viewer != nullptr) {
     const bool isAgain = !state_.isOpen() && content.document != nullptr && viewer->property("document").value<Document*>() == content.document;
     viewer->setProperty("document", QVariant::fromValue(content.document));

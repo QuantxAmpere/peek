@@ -20,6 +20,15 @@ std::string uriList(const std::vector<std::string>& uris) {
   return "[" + list + "]";
 }
 
+// The selected files of a view, and where the current one is.
+std::string filesOf(GtkWidget* view, const std::vector<std::string>& uris) {
+  std::string fields = R"(,"uris":)" + uriList(uris);
+  if (uris.size() != 1) return fields;
+  const auto place = view_widget::placeOfCurrent(view);
+  if (place) fields += R"(,"index":)" + std::to_string(place->index) + R"(,"count":)" + std::to_string(place->count);
+  return fields;
+}
+
 // True the first time it is asked about a widget.
 bool isNew(gpointer widget) {
   if (g_object_get_data(G_OBJECT(widget), kKnown) != nullptr) return false;
@@ -112,7 +121,7 @@ bool Extension::spacePressed(GtkWindow* window) {
   const std::vector<std::string> uris = view_widget::selectedUris(view, kMaxUris);
   if (uris.empty()) return false;
   active_ = view;
-  connection_.sendPreview(R"({"type":"preview","view":)" + std::to_string(addView(view)) + R"(,"uris":)" + uriList(uris) + R"(,"time":)" + std::to_string(now * 1000) + "}\n");
+  connection_.sendPreview(R"({"type":"preview","view":)" + std::to_string(addView(view)) + filesOf(view, uris) + R"(,"time":)" + std::to_string(now * 1000) + "}\n");
   return true;
 }
 
@@ -129,7 +138,7 @@ void Extension::selectionChanged(GtkWidget* view) {
 
 void Extension::sendSelection() {
   if (active_ == nullptr) return;
-  connection_.send(R"({"type":"selection","view":)" + std::to_string(addView(active_)) + R"(,"uris":)" + uriList(view_widget::selectedUris(active_, kMaxUris)) + "}\n");
+  connection_.send(R"({"type":"selection","view":)" + std::to_string(addView(active_)) + filesOf(active_, view_widget::selectedUris(active_, kMaxUris)) + "}\n");
 }
 
 void Extension::receive(const std::string& line) {

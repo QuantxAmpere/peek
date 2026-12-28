@@ -5,6 +5,7 @@
 #include <QQmlEngine>
 #include <QUrl>
 
+#include "ipc/Protocol.hpp"
 #include "session/Document.hpp"
 
 namespace peek {
@@ -16,7 +17,9 @@ class PreviewState : public QObject {
   QML_SINGLETON
   Q_PROPERTY(peek::Document* document READ document NOTIFY contentChanged)
   Q_PROPERTY(QString name READ name NOTIFY contentChanged)
-  Q_PROPERTY(QString position READ position NOTIFY contentChanged)
+  Q_PROPERTY(bool canMove READ canMove NOTIFY contentChanged)  // whether there may be other files to go to
+  Q_PROPERTY(qint64 index READ index NOTIFY contentChanged)    // of the file among them, from 0
+  Q_PROPERTY(qint64 count READ count NOTIFY contentChanged)    // 0 if it is not known
   // "text" or "binary" for files that can be switched between the two, else empty.
   Q_PROPERTY(QString side READ side NOTIFY contentChanged)
   Q_PROPERTY(bool open READ isOpen NOTIFY openChanged)
@@ -34,7 +37,11 @@ class PreviewState : public QObject {
 
   QString name() const { return name_; }
 
-  QString position() const { return position_; }
+  bool canMove() const { return canMove_; }
+
+  qint64 index() const { return place_.index; }
+
+  qint64 count() const { return place_.count; }
 
   QString side() const { return side_; }
 
@@ -42,7 +49,7 @@ class PreviewState : public QObject {
 
   bool settingsOpen() const { return settingsOpen_; }
 
-  void setContent(Document* document, const QString& name, const QString& position, const QString& side);
+  void setContent(Document* document, const QString& name, ipc::Place place, bool canMove, const QString& side);
   void setOpen(bool open);
   void setSettingsOpen(bool open);
 
@@ -58,6 +65,7 @@ class PreviewState : public QObject {
 
   // From the interface
   void closeRequested();
+  void stepped(int direction);  // to the next file, or with -1 to the one before
   void sideSwitched();
   void moveRequested();
   void resizeRequested(int edges);
@@ -66,7 +74,8 @@ class PreviewState : public QObject {
  private:
   Document* document_ = nullptr;
   QString name_;
-  QString position_;
+  ipc::Place place_;
+  bool canMove_ = false;
   QString side_;
   bool open_ = false;
   bool settingsOpen_ = false;

@@ -44,7 +44,7 @@ A change of the theme fades over 160 ms and must not load the document again.
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│ ▣  report.pdf        PDF · 2.4 MB · 21 pages     3 / 12  ⚙ │  header, 44 px, drag to move the window
+│ ▣  report.pdf  PDF · 2.4 MB   ‹  3 / 12  ›               ⚙ │  header, 44 px, drag to move the window
 ├────────────────────────────────────────────────────────────┤
 │                                                            │
 │                         content                            │  reaches all edges, no margin
@@ -54,7 +54,9 @@ A change of the theme fades over 160 ms and must not load the document again.
 ```
 
 - Header: icon from the icon theme (the same as in Thunar), name (cut in the middle when
-  too long, so that the extension stays), facts from the viewer, position when several files are selected, gear.
+  too long, so that the extension stays), facts from the viewer, gear.
+- In the middle of the header: `‹` and `›` for the previous and next file, and between them which one of how many this is, in
+  the folder or among the selected files. Dimmed at the ends, and not there for a file from the command line.
 - The toolbar fades in when the mouse moves and out after 1.5 seconds. Every button shows its key in a tooltip.
 - The icons of files are found by `IconTheme` and drawn in jobs, when a file is selected. `QIcon::fromTheme` can only do that
   on the GUI thread, and drawing an SVG of some themes takes 100 ms.

@@ -44,8 +44,8 @@ class Server : public QObject {
   void sendForWindow(QLatin1StringView type, ViewId view);  // see encodeForWindow()
 
  Q_SIGNALS:
-  void selectionChanged(peek::ipc::ViewId view, const QList<QByteArray>& uris);
-  void previewRequested(std::optional<peek::ipc::ViewId> view, const QList<QByteArray>& uris, qint64 timeNs);
+  void selectionChanged(peek::ipc::ViewId view, const QList<QByteArray>& uris, peek::ipc::Place place);
+  void previewRequested(std::optional<peek::ipc::ViewId> view, const QList<QByteArray>& uris, peek::ipc::Place place, qint64 timeNs);
   void viewGone(peek::ipc::ViewId view);
   void clientGone(quint64 client);
   void quitRequested();

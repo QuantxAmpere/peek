@@ -41,7 +41,7 @@ Bench::Bench(Daemon& daemon, const QByteArray& name, QByteArray uri) : daemon_(d
 
 void Bench::start() {
   sinceStart_.start();
-  daemon_.preview(std::nullopt, {uri_}, 0);
+  daemon_.preview(std::nullopt, {uri_}, {}, 0);
   connect(&timer_, &QTimer::timeout, this, &Bench::waitForContent);
   timer_.start(kPoll);
 }

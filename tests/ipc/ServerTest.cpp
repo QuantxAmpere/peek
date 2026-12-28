@@ -18,8 +18,9 @@ const QByteArray kHello = encode(Hello{.fromThunar = true, .version = kVersion})
 struct Fixture {
   Fixture() {
     REQUIRE(server.listen(path));
-    QObject::connect(&server, &Server::selectionChanged, [this](ViewId view, const QList<QByteArray>& uris) {
+    QObject::connect(&server, &Server::selectionChanged, [this](ViewId view, const QList<QByteArray>& uris, Place place) {
       lastView = view;
+      lastPlace = place;
       selections.append(uris);
     });
     QObject::connect(&server, &Server::clientGone, [this] { ++gone; });
@@ -31,6 +32,7 @@ struct Fixture {
   Server server;
   QLocalSocket socket;
   ViewId lastView;
+  Place lastPlace;
   QList<QList<QByteArray>> selections;
   int gone = 0;
 };
@@ -45,9 +47,10 @@ TEST_CASE("The socket belongs to the user alone") {
 
 TEST_CASE("Messages go both ways") {
   Fixture fixture;
-  fixture.socket.write(kHello + R"({"type":"selection","view":3,"uris":["file:///a"]})" + '\n');
+  fixture.socket.write(kHello + R"({"type":"selection","view":3,"uris":["file:///a"],"index":3,"count":13})" + '\n');
   REQUIRE(test::waitFor([&] { return !fixture.selections.isEmpty(); }));
   CHECK(fixture.lastView.view == 3);
+  CHECK(fixture.lastPlace == Place{.index = 3, .count = 13});
   fixture.server.sendMove(fixture.lastView, 1, 0);
   REQUIRE(test::waitFor([&] { return fixture.socket.canReadLine(); }));
   CHECK(fixture.socket.readLine() == encodeMove(3, 1, 0));

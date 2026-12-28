@@ -56,6 +56,12 @@ is an object that implements `ThunarxFileInfo`.
 `exo_icon_view_get_item_row()` looks at one item at a time, so searching is linear. Start at the current item and go
 outwards; that keeps it fast in folders with 100 000 files.
 
+With `dx` and `dy` both set, the icon and the compact view go to the next item in their order, whichever way they fill.
+
+The place of the current file goes along with `selection` and `preview`: the index of its row and the number of all rows. In the
+details view, the rows of open folders count, too. It is only sent when the selection changes, so a file that is added later
+counts from the next move on.
+
 ## Entering a folder
 
 `enter` sets the window's `current-directory` property to the selected file object, after checking that its URI matches.

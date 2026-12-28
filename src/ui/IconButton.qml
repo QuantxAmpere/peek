@@ -34,6 +34,7 @@ Item {
     anchors.centerIn: parent
     color: root.active ? Theme.link : hover.hovered ? Theme.text : Theme.textDim
     name: root.icon
+    opacity: root.enabled ? 1 : 0.35
   }
   HoverHandler {
     id: hover

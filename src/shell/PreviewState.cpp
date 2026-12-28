@@ -19,10 +19,11 @@ void PreviewState::setInstance(PreviewState* instance) {
   instanceSlot() = instance;
 }
 
-void PreviewState::setContent(Document* document, const QString& name, const QString& position, const QString& side) {
+void PreviewState::setContent(Document* document, const QString& name, ipc::Place place, bool canMove, const QString& side) {
   document_ = document;
   name_ = name;
-  position_ = position;
+  place_ = place;
+  canMove_ = canMove;
   side_ = side;
   Q_EMIT contentChanged();
   if (const QString text = std::exchange(next_, {}); !text.isEmpty()) Q_EMIT message(text);
