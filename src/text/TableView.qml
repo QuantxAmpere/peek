@@ -14,6 +14,9 @@ Item {
     long.close();
     return view.act(name, pressed, held);
   }
+  function replay() {
+    view.replay();
+  }
   function restart() {
     long.close();
     view.restart();

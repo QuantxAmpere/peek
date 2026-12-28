@@ -20,6 +20,9 @@ Viewer {
     outline.finish();
     pages.act(name, pressed, held);
   }
+  function replay() {
+    outline.restart();
+  }
 
   scrollX: pages.horizontal.position
   scrollY: pages.vertical.position

@@ -72,6 +72,7 @@ class GcodePlayer : public QObject {
 
   Q_INVOKABLE void toggle();
   Q_INVOKABLE void stepMove(int count);
+  Q_INVOKABLE void replay();  // builds itself again, up to where it is now
   Q_INVOKABLE void finish();  // all of it, at once
 
   // The end of the last line or move; nothing if there is none yet.
@@ -98,7 +99,8 @@ class GcodePlayer : public QObject {
   QPointer<GcodeDocument> gcode_;
   bool isAnimated_ = true;
   double time_ = 0;
-  double built_ = 0;  // seconds since it began to build itself
+  double built_ = 0;             // seconds since it began to build itself
+  std::optional<double> until_;  // what it builds itself up to; nothing for all of it
   bool isBuilding_ = false;
   bool isPlaying_ = false;
   double rate_ = 0;

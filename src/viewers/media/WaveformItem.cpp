@@ -100,6 +100,14 @@ void WaveformItem::measure() {
   update();
 }
 
+void WaveformItem::replay() {
+  if (growing_ == 0) return;
+  for (Bar& bar : bars_)
+    bar.grown = 0;
+  clock_.start();
+  update();
+}
+
 void WaveformItem::grow(double seconds) {
   bool isGrowing = false;
   for (Bar& bar : bars_) {

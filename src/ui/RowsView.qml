@@ -68,6 +68,9 @@ Item {
   function goToRow(row: real) {
     scroller.jumpTo(inset + row * rowHeight - height / 3);
   }
+  function replay() {
+    reveal.restart();
+  }
 
   // Another document: from its beginning, with a short reveal as soon as there is something.
   function restart() {

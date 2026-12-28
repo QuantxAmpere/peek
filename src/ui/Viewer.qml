@@ -15,5 +15,10 @@ Item {
   function act(name: string, pressed: bool, held: bool) {
   }
 
+  // The window opens again with the document that it closed with: what built itself up does so once more. Everything else stays
+  // as it is. With another document that is up to onDocumentChanged.
+  function replay() {
+  }
+
   anchors.fill: parent
 }

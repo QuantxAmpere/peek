@@ -9,6 +9,9 @@ Viewer {
   function act(name: string, pressed: bool, held: bool) {
     text.act(name, pressed, held);
   }
+  function replay() {
+    text.replay();
+  }
 
   scrollY: text.scroller.position
   zoom: text.size.zoom

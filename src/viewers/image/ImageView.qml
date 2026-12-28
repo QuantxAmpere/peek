@@ -70,6 +70,10 @@ Viewer {
       break;
     }
   }
+  function replay() {
+    reveal.done = false;
+    revealIfReady();
+  }
 
   // Something is there now. A blurred picture that turns into it covers the change, unless one was there before.
   function revealIfReady() {

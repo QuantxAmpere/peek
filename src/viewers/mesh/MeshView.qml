@@ -31,6 +31,23 @@ Viewer {
     building.to = (document as MeshDocument).source.triangles;
     building.restart();
   }
+  function replay() {
+    if (!document?.ready)
+      return;
+    stop();
+    // A model that came in as points does so again. One from the cache never had any.
+    streamed = source.cloudKnowsEdges;
+    view.reveal = streamed ? 1 : 0;
+    view.built = streamed ? 0 : 1e18;
+    view.settled = 0;
+    view.cloud = streamed ? 1 : 0;
+    if (streamed) {
+      settle();
+      rebuilding.start();
+    } else {
+      reveal.restart();
+    }
+  }
   function revealIfReady() {
     if (!document?.loading) {
       sweep.stop();
@@ -46,15 +63,20 @@ Viewer {
     if (streamed && (document as MeshDocument).source.cloudKnowsEdges && view.settled === 0 && !settling.running)
       settling.start();
   }
+  function stop() {
+    reveal.stop();
+    building.stop();
+    settling.stop();
+    rebuilding.stop();
+    view.drawn = 1;
+  }
 
   scrollX: orbit.yaw
   scrollY: orbit.pitch
   zoom: orbit.zoom
 
   onDocumentChanged: {
-    reveal.stop();
-    building.stop();
-    settling.stop();
+    stop();
     reveal.done = false;
     // Not `step`: that may still be the one before.
     streamed = document instanceof StepDocument && !document.ready;
@@ -144,6 +166,21 @@ Viewer {
       }
     }
   }
+  // The edges and faces of a model that is there already, one after the other, as if it was being converted.
+  SequentialAnimation {
+    id: rebuilding
+
+    NumberAnimation {
+      duration: Motion.reveal
+      from: 0
+      property: "drawn"
+      target: view
+      to: 1
+    }
+    ScriptAction {
+      script: root.build()
+    }
+  }
   NumberAnimation {
     id: sweep
 
@@ -169,6 +206,8 @@ Viewer {
   MeshItem {
     id: view
 
+    property real drawn: 1
+    property real outlined: showsEdges && (root.source?.hasEdges ?? false) ? 1 : 0
     property bool showsEdges: true
     property bool showsWires: false
 
@@ -176,7 +215,7 @@ Viewer {
     anchors.fill: parent
     background: Theme.background
     camera: orbit
-    edges: showsEdges && (root.source?.hasEdges ?? false) ? 1 : 0
+    edges: outlined * drawn
     line: Theme.line
     // Goes up through the points, as far as the conversion is.
     scan: root.streamed && !(root.source?.hasEdges ?? false) ? root.step?.progress ?? 0 : -1
@@ -184,7 +223,7 @@ Viewer {
     text: Theme.text
     wireframe: showsWires ? 1 : 0
 
-    Behavior on edges {
+    Behavior on outlined {
       NumberAnimation {
         duration: Motion.slow
       }

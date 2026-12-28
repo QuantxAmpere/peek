@@ -9,6 +9,9 @@ Viewer {
   function act(name: string, pressed: bool, held: bool) {
     hex.act(name, pressed, held);
   }
+  function replay() {
+    hex.replay();
+  }
 
   scrollX: hex.sideways.position
   scrollY: hex.scroller.position

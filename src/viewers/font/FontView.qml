@@ -31,6 +31,10 @@ Viewer {
     }
     samples.act(name, pressed, held);
   }
+  function replay() {
+    if (document && Motion.enabled)
+      reveal.restart();
+  }
   function resize(to: real) {
     zoom = Math.max(0.5, Math.min(4, to));
   }

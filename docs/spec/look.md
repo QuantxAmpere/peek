@@ -72,6 +72,8 @@ A change of the theme fades over 160 ms and must not load the document again.
 - Was the content ready before the window opened, the reveal is short (`normal`). It only runs long while something is
   still loading.
 - An animation that shows loading is driven by real progress wherever there is some.
+- Every opening plays the reveal, also of what was closed a moment ago and is still loaded. Nothing is loaded again for that, and
+  the camera, the place in a text, the layer of a print and the place in a film stay (`Viewer.replay`).
 - The first input (scroll, zoom, key) finishes any running reveal at once.
 - Animations run on the render thread: shader uniforms, or `Animator` types for opacity, scale and position. No animated
   layout, no animated width of a text.

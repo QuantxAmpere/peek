@@ -72,6 +72,34 @@ TEST_CASE("A print builds itself, however long it takes") {
   CHECK(!print.player.isBuilding());
 }
 
+TEST_CASE("A print builds itself again, up to where it was") {
+  Print print(true);
+  GcodePlayer& player = print.player;
+  player.finish();
+  player.replay();
+  CHECK(player.isBuilding());
+  CHECK(player.time() == 0);
+  player.advance(GcodePlayer::kBuilding);
+  CHECK(player.isAtEnd());
+
+  player.setLayer(1);
+  const double there = player.time();
+  player.replay();
+  player.advance(GcodePlayer::kBuilding / 2);
+  CHECK(player.time() == Approx(there / 2).epsilon(0.01));
+  // Before it is done.
+  player.replay();
+  CHECK(player.time() == 0);
+  player.advance(GcodePlayer::kBuilding);
+  CHECK(!player.isBuilding());
+  CHECK(player.time() == Approx(there));
+
+  player.setProperty("animated", false);
+  player.replay();
+  CHECK(!player.isBuilding());
+  CHECK(player.time() == Approx(there));
+}
+
 TEST_CASE("Layers and moves follow the sliders") {
   Print print(true);
   GcodePlayer& player = print.player;

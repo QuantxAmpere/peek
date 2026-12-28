@@ -16,6 +16,10 @@ Viewer {
   function act(name: string, pressed: bool, held: bool) {
     current.act(name, pressed, held);
   }
+  function replay() {
+    if (settled)
+      pages.replay();
+  }
   function settle() {
     // Not `office`: that may still be the one before.
     const now = document as OfficeDocument;

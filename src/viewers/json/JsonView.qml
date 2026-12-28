@@ -25,6 +25,10 @@ Viewer {
     }
     (showsSource ? source : tree).act(name, pressed, held);
   }
+  function replay() {
+    tree.replay();
+    source.replay();
+  }
 
   scrollX: (showsSource ? source : tree).sideways.position
   scrollY: (showsSource ? source : tree).scroller.position

@@ -68,6 +68,11 @@ Viewer {
     if (showsWaveform)
       media?.wantWaveform();
   }
+  function replay() {
+    card.replay();
+    bar.replay();
+    fading.restart();
+  }
   function toggleWaveform() {
     Settings.videoWaveform = !Settings.videoWaveform;
     bar.wake();
@@ -141,13 +146,25 @@ Viewer {
   Item {
     id: picture
 
+    // Of what is there.
+    property real faded: 1
+    property real shown: there ? 1 : 0
     readonly property bool there: root.media !== null && (root.media.ready || root.media.firstShown)
 
     anchors.fill: parent
-    opacity: there ? 1 : 0
+    opacity: shown * faded
     visible: opacity > 0 && !root.listens
 
-    Behavior on opacity {
+    NumberAnimation on faded {
+      id: fading
+
+      duration: Motion.normal
+      easing: Motion.curve
+      from: 0
+      running: false
+      to: 1
+    }
+    Behavior on shown {
       enabled: picture.there
 
       NumberAnimation {

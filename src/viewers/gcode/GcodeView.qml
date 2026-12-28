@@ -56,6 +56,10 @@ Viewer {
     const at = modes.findIndex(mode => Number(mode.value) === gcode.colorMode);
     gcode.colorMode = Number(modes[(at + 1) % modes.length].value);
   }
+  function replay() {
+    bed.restart();
+    moment.replay();
+  }
 
   scrollX: orbit.yaw
   scrollY: moment.layer

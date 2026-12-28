@@ -76,8 +76,10 @@ void PreviewWindow::present(const Content& content) {
   if (content.count > 1) position = u"%1 / %2"_s.arg(content.index + 1).arg(content.count);
   state_.setContent(content.document, content.name, position, sideName(content.side));
   if (viewer != nullptr) {
+    const bool isAgain = !state_.isOpen() && content.document != nullptr && viewer->property("document").value<Document*>() == content.document;
     viewer->setProperty("document", QVariant::fromValue(content.document));
     viewer->setVisible(true);
+    if (isAgain) QMetaObject::invokeMethod(viewer, "replay");
   }
   awaitsContent_ = content.document != nullptr;
   if (content.fade) Q_EMIT state_.fadeRequested();

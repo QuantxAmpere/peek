@@ -30,6 +30,8 @@ class WaveformItem : public QQuickItem {
   void setPosition(double seconds);
   void setColor(const QColor& color);
 
+  Q_INVOKABLE void replay();  // all bars grow again
+
  Q_SIGNALS:
   void documentChanged();
   void changed();

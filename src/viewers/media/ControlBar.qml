@@ -18,6 +18,9 @@ Rectangle {
 
   signal waveformToggled
 
+  function replay() {
+    sound.replay();
+  }
   function wake() {
     recentlyMoved = true;
     rest.restart();
@@ -61,6 +64,8 @@ Rectangle {
     onTriggered: root.recentlyMoved = false
   }
   Timeline {
+    id: sound
+
     anchors.left: parent.left
     anchors.leftMargin: 12
     anchors.right: parent.right

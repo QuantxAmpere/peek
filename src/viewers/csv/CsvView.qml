@@ -9,6 +9,9 @@ Viewer {
   function act(name: string, pressed: bool, held: bool) {
     table.act(name, pressed, held);
   }
+  function replay() {
+    table.replay();
+  }
 
   scrollX: table.view.sideways.position
   scrollY: table.view.scroller.position

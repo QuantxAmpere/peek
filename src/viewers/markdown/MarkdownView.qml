@@ -47,6 +47,10 @@ Viewer {
     if (url.toString() !== "")
       Preview.linkOpened(url);
   }
+  function replay() {
+    source.replay();
+    reveal.restart();
+  }
   function updateView() {
     markdown?.setView(column * Math.max(1, size), size);
   }

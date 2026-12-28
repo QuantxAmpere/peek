@@ -23,8 +23,13 @@ Item {
     const start = hours > 0 ? hours + ":" + two(minutes) : String(minutes);
     return start + ":" + two(whole % 60);
   }
+  function replay() {
+    (sound.item as WaveformItem)?.replay();
+  }
 
   Loader {
+    id: sound
+
     active: root.waveform
     anchors.fill: parent
 

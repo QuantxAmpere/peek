@@ -58,6 +58,7 @@ void GcodePlayer::setGcode(GcodeDocument* gcode) {
   clock_.stop();
   time_ = 0;
   built_ = 0;
+  until_.reset();
   cooled_ = kCold;
   setPlaying(false);
   isBuilding_ = false;
@@ -88,6 +89,20 @@ void GcodePlayer::grow() {
     }
   }
   Q_EMIT changed();
+}
+
+void GcodePlayer::replay() {
+  // Something that is being played moves anyway.
+  if (model() == nullptr || !isAnimated_ || isPlaying_) return;
+  // Interrupted while it was building, it still goes to the same place.
+  if (!isBuilding_) until_ = isAtEnd() ? std::nullopt : std::optional(time_);
+  isBuilding_ = true;
+  built_ = 0;
+  time_ = 0;
+  cooled_ = 0;
+  Q_EMIT playingChanged();
+  Q_EMIT changed();
+  clock_.start();
 }
 
 void GcodePlayer::finish() {
@@ -174,7 +189,7 @@ double GcodePlayer::speed() const {
   const GcodeModel* print = model();
   if (print == nullptr) return 1;
   const auto whole = static_cast<double>(print->seconds);
-  if (isBuilding_) return std::max(1.0, whole / std::max(0.01, gcode_->progress()) / kBuilding);
+  if (isBuilding_) return std::max(1.0, until_.value_or(whole) / std::max(0.01, gcode_->progress()) / kBuilding);
   if (rate_ <= 0) return std::max(1e-3, whole / kWhole);
   return rate_ / gcode_->timeScale();
 }
@@ -262,9 +277,10 @@ void GcodePlayer::advance(double seconds) {
     const double part = std::min(1.0, built_ / kBuilding);
     const double eased = part * part * (3 - (2 * part));
     // What has not been read yet follows as soon as it is there.
-    time_ = std::min(whole, eased * whole / std::max(0.01, gcode_->progress()));
+    const double end = until_.value_or(whole);
+    time_ = std::min(end, eased * end / std::max(0.01, gcode_->progress()));
     if (part >= 1 && print->isDone) {
-      time_ = whole;
+      time_ = end;
       isBuilding_ = false;
       Q_EMIT playingChanged();
     }

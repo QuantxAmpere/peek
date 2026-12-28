@@ -12,14 +12,32 @@ Item {
   required property real position
   readonly property alias timeline: timeline
 
+  function replay() {
+    timeline.replay();
+    fading.restart();
+  }
+
   PictureItem {
+    id: backdrop
+
+    property real faded: 1
+    property real there: root.hasCover ? 1 : 0
+
     anchors.fill: parent
     blurred: true
     image: root.media?.cover
-    opacity: root.hasCover ? 0.18 : 0
+    opacity: 0.18 * there * faded
 
-    Behavior on opacity {
-      OpacityAnimator {
+    NumberAnimation on faded {
+      id: fading
+
+      duration: Motion.slow
+      from: 0
+      running: false
+      to: 1
+    }
+    Behavior on there {
+      NumberAnimation {
         duration: Motion.slow
       }
     }

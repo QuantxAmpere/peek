@@ -21,6 +21,9 @@ Viewer {
     }
     table.act(name, pressed, held);
   }
+  function replay() {
+    table.replay();
+  }
   function show(index: int) {
     book.sheet = index;
     table.restart();
